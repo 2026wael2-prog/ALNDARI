@@ -58,7 +58,7 @@ export const BondVoucherSheet: React.FC<BondVoucherSheetProps> = ({
             {meta.personLabel.replace(/:$/, '')}
           </td>
           <td className="alnadary-td-right" style={{ fontWeight: 900, fontSize: '13px' }}>
-            {bond.party_name || bond.account_name}
+            {bond.party_name || bond.account_name || '—'}
           </td>
         </tr>
         <tr>
@@ -67,7 +67,7 @@ export const BondVoucherSheet: React.FC<BondVoucherSheetProps> = ({
           </td>
           <td className="alnadary-td-right" style={{ fontWeight: 900, fontSize: '14px' }}>
             <span dir="ltr">{formatCurrency(bond.amount, bond.currency_code)}</span>
-            {bond.currency_code !== 'SAR' && bond.base_amount !== undefined && (
+            {(bond.currency_code || 'SAR').toUpperCase() !== 'SAR' && bond.base_amount != null && (
               <span style={{ fontSize: '11px', marginInlineStart: '10px', fontWeight: 700 }}>
                 (يعادل {formatCurrency(bond.base_amount, 'SAR')})
               </span>

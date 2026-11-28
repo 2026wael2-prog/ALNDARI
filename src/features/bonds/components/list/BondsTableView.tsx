@@ -3,6 +3,7 @@ import { CustomizableTableWrapper } from '@/ui/table-settings/TableSettingsButto
 import {
   ArrowDownCircle,
   ArrowUpCircle,
+  Download,
   Eye,
   MessageCircle,
   Printer,
@@ -17,6 +18,7 @@ interface BondsTableViewProps {
   bonds: Bond[];
   pageTotals: BondsPageTotals;
   onPreviewBond?: ((bond: Bond) => void) | undefined;
+  onPrintBond?: ((bond: Bond) => void) | undefined;
   onWhatsAppShare: (bond: Bond) => void;
   onExport: (bond: Bond) => void;
   onDelete: (id: string, number: string) => void;
@@ -29,6 +31,7 @@ export const BondsTableView: React.FC<BondsTableViewProps> = ({
   bonds,
   pageTotals,
   onPreviewBond,
+  onPrintBond,
   onWhatsAppShare,
   onExport,
   onDelete,
@@ -189,11 +192,20 @@ export const BondsTableView: React.FC<BondsTableViewProps> = ({
                     <MessageCircle size={15} />
                   </button>
                   <button
-                    onClick={() => onExport(bond)}
+                    type="button"
+                    onClick={() => (onPrintBond ?? onPreviewBond)?.(bond)}
                     className="rounded-lg p-1.5 text-gray-400 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-900/30"
-                    title="تصدير إكسل / طباعة"
+                    title="طباعة السند الرسمي"
                   >
                     <Printer size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onExport(bond)}
+                    className="rounded-lg p-1.5 text-gray-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
+                    title="تصدير إكسل"
+                  >
+                    <Download size={15} />
                   </button>
                   <button
                     onClick={() => {

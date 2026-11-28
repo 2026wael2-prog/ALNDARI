@@ -26,13 +26,23 @@ interface BondVoucherModalProps {
   isOpen: boolean;
   onClose: () => void;
   bond: Bond | null;
+  autoPrint?: boolean;
+  onAutoPrintConsumed?: () => void;
 }
 
-export const BondVoucherModal: React.FC<BondVoucherModalProps> = ({ isOpen, onClose, bond }) => {
+export const BondVoucherModal: React.FC<BondVoucherModalProps> = ({
+  isOpen,
+  onClose,
+  bond,
+  autoPrint = false,
+  onAutoPrintConsumed,
+}) => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [isWhatsAppModalOpen, setIsWhatsAppModalOpen] = useState(false);
   const [voucherBalance, setVoucherBalance] = useState<VoucherBalanceSnapshot | null>(null);
+  const [isBalanceReady, setIsBalanceReady] = useState(true);
+  const autoPrintTriggeredRef = useRef(false);
   const printRef = useRef<HTMLDivElement>(null);
   const pdfCaptureRef = useRef<HTMLDivElement>(null);
   const { data: settingsCompany } = useCompany();
@@ -44,9 +54,11 @@ export const BondVoucherModal: React.FC<BondVoucherModalProps> = ({ isOpen, onCl
     let cancelled = false;
     if (!isOpen || !bond || !bond.party_id || !companyId || bond.type === 'transfer') {
       setVoucherBalance(null);
+      setIsBalanceReady(true);
       return;
     }
 
+    setIsBalanceReady(false);
     const loadBalance = async () => {
       try {
         const movements = await partiesService.getStatement(
@@ -70,6 +82,8 @@ export const BondVoucherModal: React.FC<BondVoucherModalProps> = ({ isOpen, onCl
       } catch (err) {
         logger.warn('BondVoucherModal', 'Failed to load party balance for voucher', err);
         if (!cancelled) setVoucherBalance(null);
+      } finally {
+        if (!cancelled) setIsBalanceReady(true);
       }
     };
 
@@ -93,6 +107,23 @@ export const BondVoucherModal: React.FC<BondVoucherModalProps> = ({ isOpen, onCl
     contentRef: printRef,
     documentTitle: `سند_${bond?.payment_number || 'مالي'}`,
   });
+
+  useEffect(() => {
+    if (!isOpen || !bond || !autoPrint) {
+      autoPrintTriggeredRef.current = false;
+      return;
+    }
+    if (!isBalanceReady || autoPrintTriggeredRef.current) return;
+
+    autoPrintTriggeredRef.current = true;
+    const timer = window.setTimeout(() => {
+      handlePrint();
+      onAutoPrintConsumed?.();
+    }, 80);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [isOpen, bond, autoPrint, isBalanceReady, handlePrint, onAutoPrintConsumed]);
 
   if (!isOpen || !bond) return null;
 
@@ -162,7 +193,7 @@ export const BondVoucherModal: React.FC<BondVoucherModalProps> = ({ isOpen, onCl
     <>
       <div
         className={cn(
-          'font-cairo fixed inset-0 z-50 flex items-end justify-center bg-slate-950/70 p-0 backdrop-blur-sm transition-all duration-300 sm:items-center sm:p-4',
+          'no-print font-cairo fixed inset-0 z-50 flex items-end justify-center bg-slate-950/70 p-0 backdrop-blur-sm transition-all duration-300 sm:items-center sm:p-4',
           isFullscreen && 'p-0'
         )}
         onClick={onClose}
@@ -214,7 +245,7 @@ export const BondVoucherModal: React.FC<BondVoucherModalProps> = ({ isOpen, onCl
 
       {/* Off-screen dedicated print target (never clipped by modal overflow) */}
       <div
-        className="pointer-events-none fixed -left-[10000px] top-0 w-[210mm] opacity-0"
+        className="pointer-events-none fixed -left-[10000px] top-0 w-[210mm] opacity-0 print:pointer-events-auto print:static print:left-auto print:top-auto print:w-full print:opacity-100"
         aria-hidden="true"
       >
         <div ref={printRef} id="bond-printable-voucher-isolated">

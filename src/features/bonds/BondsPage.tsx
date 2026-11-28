@@ -111,6 +111,7 @@ const BondsPage: React.FC = () => {
   const [viewType, setViewType] = useState<ViewType>('list');
   const [displayMode, setDisplayMode] = useState<'table' | 'cards'>('table');
   const [previewBond, setPreviewBond] = useState<Bond | null>(null);
+  const [autoPrintBond, setAutoPrintBond] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const { t } = useTranslation();
 
@@ -454,7 +455,14 @@ const BondsPage: React.FC = () => {
                 isLoading={isLoading}
                 searchTerm={searchTerm}
                 displayMode={displayMode}
-                onPreviewBond={bond => setPreviewBond(bond)}
+                onPreviewBond={bond => {
+                  setAutoPrintBond(false);
+                  setPreviewBond(bond);
+                }}
+                onPrintBond={bond => {
+                  setAutoPrintBond(true);
+                  setPreviewBond(bond);
+                }}
               />
 
               {hasNextPage && (
@@ -507,8 +515,13 @@ const BondsPage: React.FC = () => {
         {previewBond && (
           <BondVoucherModal
             isOpen={!!previewBond}
-            onClose={() => setPreviewBond(null)}
+            onClose={() => {
+              setAutoPrintBond(false);
+              setPreviewBond(null);
+            }}
             bond={previewBond}
+            autoPrint={autoPrintBond}
+            onAutoPrintConsumed={() => setAutoPrintBond(false)}
           />
         )}
       </Suspense>

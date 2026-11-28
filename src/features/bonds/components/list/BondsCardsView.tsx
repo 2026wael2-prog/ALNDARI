@@ -3,6 +3,7 @@ import {
   ArrowDownCircle,
   ArrowUpCircle,
   Calendar,
+  Download,
   Eye,
   FileText,
   MessageCircle,
@@ -17,6 +18,7 @@ import { cn, formatCurrency } from '../../../../core/utils';
 interface BondsCardsViewProps {
   bonds: Bond[];
   onPreviewBond?: ((bond: Bond) => void) | undefined;
+  onPrintBond?: ((bond: Bond) => void) | undefined;
   onWhatsAppShare: (bond: Bond) => void;
   onExport: (bond: Bond) => void;
   onDelete: (id: string, number: string) => void;
@@ -25,6 +27,7 @@ interface BondsCardsViewProps {
 export const BondsCardsView: React.FC<BondsCardsViewProps> = ({
   bonds,
   onPreviewBond,
+  onPrintBond,
   onWhatsAppShare,
   onExport,
   onDelete,
@@ -133,11 +136,20 @@ export const BondsCardsView: React.FC<BondsCardsViewProps> = ({
                 <MessageCircle size={14} />
               </button>
               <button
-                onClick={() => onExport(bond)}
+                type="button"
+                onClick={() => (onPrintBond ?? onPreviewBond)?.(bond)}
                 className="rounded-lg p-1.5 text-gray-400 hover:bg-indigo-50 hover:text-indigo-500 dark:hover:bg-indigo-900/20"
-                title="تصدير إكسل / طباعة"
+                title="طباعة السند الرسمي"
               >
                 <Printer size={14} />
+              </button>
+              <button
+                type="button"
+                onClick={() => onExport(bond)}
+                className="rounded-lg p-1.5 text-gray-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
+                title="تصدير إكسل"
+              >
+                <Download size={14} />
               </button>
               <button
                 onClick={() => {

@@ -529,6 +529,15 @@ export const useStatementController = ({
       // Fall back to constructing a read-only bond view from the statement row.
     }
 
+    const rawType = (movement.reference_type || movement.type || '').toLowerCase();
+    const fallbackType: Bond['type'] = rawType.includes('receipt')
+      ? 'receipt'
+      : rawType.includes('payment')
+        ? 'payment'
+        : movement.credit > 0
+          ? 'receipt'
+          : 'payment';
+
     setActiveBond({
       id: bondId,
       payment_number: movement.ref,
@@ -536,7 +545,8 @@ export const useStatementController = ({
       description: movement.desc || '',
       amount: movement.debit || movement.credit,
       currency_code: movement.currency,
-      type: movement.debit > 0 ? 'receipt' : 'payment',
+      type: fallbackType,
+      party_id: selectedParty?.id ?? null,
       party_name: selectedParty?.name || '',
       account_name: '',
       status: 'posted',

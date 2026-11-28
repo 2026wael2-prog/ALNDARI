@@ -11,6 +11,7 @@ interface Props {
   searchTerm: string;
   displayMode?: 'table' | 'cards';
   onPreviewBond?: (bond: Bond) => void;
+  onPrintBond?: (bond: Bond) => void;
 }
 
 const BondsList: React.FC<Props> = ({
@@ -19,6 +20,7 @@ const BondsList: React.FC<Props> = ({
   searchTerm,
   displayMode = 'cards',
   onPreviewBond,
+  onPrintBond,
 }) => {
   const { filteredBonds, pageTotals, handleDelete, handleWhatsAppShare, handleExport } =
     useBondActions(bonds, searchTerm);
@@ -49,6 +51,7 @@ const BondsList: React.FC<Props> = ({
         bonds={filteredBonds}
         pageTotals={pageTotals}
         onPreviewBond={onPreviewBond}
+        onPrintBond={onPrintBond}
         onWhatsAppShare={bond => {
           void handleWhatsAppShare(bond);
         }}
@@ -64,6 +67,7 @@ const BondsList: React.FC<Props> = ({
     <BondsCardsView
       bonds={filteredBonds}
       onPreviewBond={onPreviewBond}
+      onPrintBond={onPrintBond}
       onWhatsAppShare={bond => {
         void handleWhatsAppShare(bond);
       }}

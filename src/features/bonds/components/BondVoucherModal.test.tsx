@@ -1,7 +1,15 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { BondVoucherModal } from './BondVoucherModal';
 import type { Bond } from '../types';
+
+const printSpy = vi.fn();
+
+vi.mock('react-to-print', () => ({
+  useReactToPrint: () => printSpy,
+}));
 
 vi.mock('../../settings/hooks', () => ({
   useCompany: () => ({
@@ -52,6 +60,14 @@ const samplePaymentBond: Bond = {
 };
 
 describe('BondVoucherModal', () => {
+  beforeEach(() => {
+    printSpy.mockClear();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('renders official Al-Nadary payment voucher with banner, person label, tafqeet, and printRef', () => {
     render(<BondVoucherModal isOpen={true} onClose={vi.fn()} bond={samplePaymentBond} />);
 
@@ -71,7 +87,42 @@ describe('BondVoucherModal', () => {
 
     // Toolbar actions including PDF export
     expect(screen.getByRole('button', { name: /تصدير PDF/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /طباعة/i })).toBeInTheDocument();
+    const printBtn = screen.getByRole('button', { name: /طباعة/i });
+    expect(printBtn).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /إكسل/i })).toBeInTheDocument();
+
+    fireEvent.click(printBtn);
+    expect(printSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('triggers handlePrint automatically when opened with autoPrint=true', () => {
+    vi.useFakeTimers();
+    const onConsumed = vi.fn();
+
+    render(
+      <BondVoucherModal
+        isOpen={true}
+        onClose={vi.fn()}
+        bond={samplePaymentBond}
+        autoPrint={true}
+        onAutoPrintConsumed={onConsumed}
+      />
+    );
+
+    vi.advanceTimersByTime(100);
+    expect(printSpy).toHaveBeenCalledTimes(1);
+    expect(onConsumed).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps #bond-printable-voucher-isolated visible inside react-to-print iframe CSS rules', () => {
+    const cssPath = path.resolve(process.cwd(), 'src/index.css');
+    const css = fs.readFileSync(cssPath, 'utf8');
+
+    expect(css).toContain(
+      'body:has(#bond-printable-voucher-isolated) > *:not(#bond-printable-voucher-isolated):not(:has(#bond-printable-voucher-isolated))'
+    );
+    expect(css).toMatch(
+      /#bond-printable-voucher-isolated\s*\{[\s\S]*?display:\s*block\s*!important/
+    );
   });
 });

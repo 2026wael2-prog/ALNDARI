@@ -1457,14 +1457,16 @@ a:focus-visible {
     display: none !important;
   }
 
-  /* Universal modal print isolation */
-  body:has(#bond-printable-voucher) > *:not(:has(#bond-printable-voucher)),
-  body:has(#bond-printable-voucher-isolated) > *:not(:has(#bond-printable-voucher-isolated)) {
+  /* Universal modal print isolation — exclude self as well as ancestors so react-to-print iframes (where the target is a direct child of body) are never hidden */
+  body:has(#bond-printable-voucher) > *:not(#bond-printable-voucher):not(:has(#bond-printable-voucher)),
+  body:has(#bond-printable-voucher-isolated) > *:not(#bond-printable-voucher-isolated):not(:has(#bond-printable-voucher-isolated)) {
     display: none !important;
   }
 
   #bond-printable-voucher,
   #bond-printable-voucher-isolated {
+    display: block !important;
+    visibility: visible !important;
     position: static !important;
     left: auto !important;
     top: auto !important;
@@ -1703,6 +1705,7 @@ html:root[data-preset] :is(
   .quotation-print-root,
   .requisitions-print-wrapper,
   #bond-printable-voucher,
+  #bond-printable-voucher-isolated,
   #supplier-quotation-printable,
   #reconciliation-print-receipt,
   .thermal-receipt-print
@@ -1718,6 +1721,7 @@ html:root[data-preset] :is(
   .quotation-print-root,
   .requisitions-print-wrapper,
   #bond-printable-voucher,
+  #bond-printable-voucher-isolated,
   #supplier-quotation-printable
 ) header {
   background: transparent !important;
@@ -2036,6 +2040,7 @@ html[data-preset='espresso-cream-blue'] .font-mono {
     .printable-invoice-container,
     .quotation-print-root,
     #bond-printable-voucher,
+    #bond-printable-voucher-isolated,
     #supplier-quotation-printable
   ) :is(h1, h2, h3, h4, h5, h6, strong, b, p, span, td, th) {
     color: #000000 !important;

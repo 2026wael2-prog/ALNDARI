@@ -173,12 +173,25 @@ export const bondsService = {
   getBondById: async (bondId: string): Promise<Bond | null> => {
     const { data, error } = await bondsApi.getBondById(bondId);
     if (error || !data) return null;
+    const rawAmount = Number(data.amount) || 0;
+    const safeRate = Number(data.exchange_rate) > 0 ? Number(data.exchange_rate) : 1;
+    let baseAmount = rawAmount;
+    try {
+      baseAmount = toBaseCurrency({
+        amount: rawAmount,
+        currency_code: data.currency_code ?? 'SAR',
+        exchange_rate: safeRate,
+      });
+    } catch {
+      baseAmount = rawAmount;
+    }
     return {
       id: data.id,
       payment_number: data.payment_number ?? '-',
       date: data.payment_date,
       description: data.notes ?? '',
-      amount: Number(data.amount) || 0,
+      amount: rawAmount,
+      base_amount: baseAmount,
       currency_code: data.currency_code ?? 'SAR',
       type: (data.type === 'disbursement' ? 'payment' : data.type) as BondType,
       party_id: (data as { party_id?: string | null }).party_id ?? null,
@@ -186,7 +199,7 @@ export const bondsService = {
       account_name: (data.account as { name_ar?: string } | null)?.name_ar ?? '',
       status: data.status as Bond['status'],
       payment_method: data.payment_method,
-      exchange_rate: data.exchange_rate,
+      exchange_rate: safeRate,
     };
   },
 };

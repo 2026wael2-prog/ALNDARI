@@ -22,7 +22,7 @@ interface RawPaymentRow {
   status: string;
   party_id?: string | null;
   foreign_amount?: number;
-  party?: { name: string } | null;
+  party?: { name: string; phone?: string | null } | null;
   account?: { name_ar: string; code: string } | null;
 }
 
@@ -75,6 +75,7 @@ export const bondsService = {
         type: (p.type === 'disbursement' ? 'payment' : p.type) as BondType,
         party_id: p.party_id ?? null,
         party_name: p.party?.name ?? '',
+        party_phone: p.party?.phone ?? null,
         account_name: p.account?.name_ar ?? p.account?.code ?? '',
         status: p.status as Bond['status'],
         payment_method: p.payment_method,
@@ -196,10 +197,15 @@ export const bondsService = {
       type: (data.type === 'disbursement' ? 'payment' : data.type) as BondType,
       party_id: (data as { party_id?: string | null }).party_id ?? null,
       party_name: (data.party as { name?: string } | null)?.name ?? '',
+      party_phone: (data.party as { phone?: string | null } | null)?.phone ?? null,
       account_name: (data.account as { name_ar?: string } | null)?.name_ar ?? '',
       status: data.status as Bond['status'],
       payment_method: data.payment_method,
       exchange_rate: safeRate,
     };
+  },
+
+  getPartyPhone: async (companyId: string, partyId: string): Promise<string | null> => {
+    return await bondsApi.getPartyPhone(companyId, partyId);
   },
 };

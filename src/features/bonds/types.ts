@@ -35,6 +35,7 @@ export interface Bond {
   type: BondType;
   party_id?: string | null;
   party_name?: string;
+  party_phone?: string | null;
   account_name: string;
   status: 'posted' | 'draft' | 'void';
   exchange_rate?: number;

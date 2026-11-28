@@ -10,6 +10,8 @@ import { logger } from '../../../core/utils/logger';
 import WhatsAppShareChoiceModal from '@/ui/common/WhatsAppShareChoiceModal';
 import { useAuthStore } from '../../auth/store';
 import { partiesService } from '../../parties/service';
+import { bondsService } from '../service';
+import { Printer, FileText, MessageCircle, Download } from 'lucide-react';
 import {
   resolveVoucherBalanceFromStatement,
   type VoucherBalanceSnapshot,
@@ -42,6 +44,7 @@ export const BondVoucherModal: React.FC<BondVoucherModalProps> = ({
   const [isWhatsAppModalOpen, setIsWhatsAppModalOpen] = useState(false);
   const [voucherBalance, setVoucherBalance] = useState<VoucherBalanceSnapshot | null>(null);
   const [isBalanceReady, setIsBalanceReady] = useState(true);
+  const [resolvedPartyPhone, setResolvedPartyPhone] = useState<string>('');
   const autoPrintTriggeredRef = useRef(false);
   const printRef = useRef<HTMLDivElement>(null);
   const pdfCaptureRef = useRef<HTMLDivElement>(null);
@@ -102,6 +105,37 @@ export const BondVoucherModal: React.FC<BondVoucherModalProps> = ({
     bond?.status,
     companyId,
   ]);
+
+  // Resolve customer/supplier phone for direct WhatsApp chat routing
+  useEffect(() => {
+    let cancelled = false;
+    if (!isOpen || bond === null) {
+      setResolvedPartyPhone('');
+      return;
+    }
+    const inlinePhone = (bond.party_phone ?? '').trim();
+    if (inlinePhone !== '') {
+      setResolvedPartyPhone(inlinePhone);
+      return;
+    }
+    const targetPartyId = bond.party_id ?? '';
+    const targetCompanyId = companyId ?? '';
+    if (targetPartyId === '' || targetCompanyId === '') {
+      setResolvedPartyPhone('');
+      return;
+    }
+    void bondsService
+      .getPartyPhone(targetCompanyId, targetPartyId)
+      .then(phone => {
+        if (!cancelled) setResolvedPartyPhone((phone ?? '').trim());
+      })
+      .catch(() => {
+        if (!cancelled) setResolvedPartyPhone('');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, bond, companyId]);
 
   const handlePrint = useReactToPrint({
     contentRef: printRef,
@@ -230,8 +264,8 @@ export const BondVoucherModal: React.FC<BondVoucherModalProps> = ({
             onClose={onClose}
           />
 
-          <div className="flex-1 overflow-y-auto bg-slate-100/70 p-1.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:bg-slate-950 sm:p-6">
-            <div className="mx-auto max-w-3xl overflow-hidden rounded-lg border border-slate-300 bg-white p-1 shadow-lg sm:p-2">
+          <div className="flex-1 overflow-y-auto bg-slate-100/70 p-2 dark:bg-slate-950 sm:p-6">
+            <div className="mx-auto max-w-3xl overflow-hidden rounded-xl border border-slate-300 bg-white p-1.5 shadow-lg sm:p-2">
               <BondVoucherSheet
                 bond={bond}
                 company={company}
@@ -239,6 +273,51 @@ export const BondVoucherModal: React.FC<BondVoucherModalProps> = ({
                 voucherBalance={voucherBalance}
               />
             </div>
+          </div>
+
+          {/* Mobile Thumb-Friendly Bottom Action Bar */}
+          <div className="no-print grid grid-cols-4 gap-1.5 border-t border-slate-200 bg-white px-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] pt-2 dark:border-slate-800 dark:bg-slate-900 sm:hidden">
+            <button
+              type="button"
+              onClick={() => {
+                setIsWhatsAppModalOpen(true);
+              }}
+              className="flex min-h-[42px] flex-col items-center justify-center gap-0.5 rounded-xl bg-emerald-600 px-1 py-1.5 text-[10px] font-bold text-white shadow-xs active:scale-[0.98]"
+            >
+              <MessageCircle size={16} />
+              <span>واتساب</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                handlePrint();
+              }}
+              className="flex min-h-[42px] flex-col items-center justify-center gap-0.5 rounded-xl bg-indigo-600 px-1 py-1.5 text-[10px] font-bold text-white shadow-xs active:scale-[0.98]"
+            >
+              <Printer size={16} />
+              <span>طباعة</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                void handleExportPdf();
+              }}
+              disabled={isExportingPdf}
+              className="flex min-h-[42px] flex-col items-center justify-center gap-0.5 rounded-xl border border-rose-200 bg-rose-50 px-1 py-1.5 text-[10px] font-bold text-rose-700 active:scale-[0.98] disabled:opacity-50 dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-300"
+            >
+              <FileText size={16} />
+              <span>{isExportingPdf ? 'جارٍ...' : 'PDF'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                void handleExportExcel();
+              }}
+              className="flex min-h-[42px] flex-col items-center justify-center gap-0.5 rounded-xl border border-slate-200 bg-slate-50 px-1 py-1.5 text-[10px] font-bold text-slate-700 active:scale-[0.98] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            >
+              <Download size={16} />
+              <span>إكسل</span>
+            </button>
           </div>
         </div>
       </div>
@@ -276,6 +355,7 @@ export const BondVoucherModal: React.FC<BondVoucherModalProps> = ({
           setIsWhatsAppModalOpen(false);
         }}
         title={`${meta.voucherTitle} #${bond.payment_number}`}
+        defaultPhone={resolvedPartyPhone}
         textMessage={bondWhatsAppText}
         pdfFileName={`${meta.voucherTitle.replace(/\s+/g, '_')}_${bond.payment_number}`}
         pdfCaption={`مرفق ${meta.voucherTitle} رقم ${bond.payment_number} بصيغة PDF`}

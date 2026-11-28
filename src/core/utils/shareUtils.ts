@@ -22,7 +22,7 @@ export const shareExcelFile = async (
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   });
 
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+  if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
     await navigator.share({ files: [file], title, text });
   } else {
     // Fallback: trigger download + open WhatsApp web
@@ -105,9 +105,31 @@ export interface SharePdfOptions {
   preOpenedWindow?: Window | null | undefined;
 }
 
+const LOCAL_COUNTRY_RULES: Array<{ len: number; prefix: RegExp; country: string; stripZero: boolean }> = [
+  { len: 10, prefix: /^07/, country: '967', stripZero: true },
+  { len: 9, prefix: /^7[01378]/, country: '967', stripZero: false },
+  { len: 10, prefix: /^05/, country: '966', stripZero: true },
+  { len: 9, prefix: /^5/, country: '966', stripZero: false },
+];
+
+/**
+ * Normalizes Yemeni / Saudi / international phone numbers (including Arabic digits)
+ * into clean international digits suitable for https://wa.me/<phone>.
+ */
+export const normalizeWhatsAppPhone = (phone?: string | null): string => {
+  if (phone == null || phone === '') return '';
+  const western = phone.replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660));
+  const raw = western.replace(/[^\d]/g, '');
+  const digits = raw.startsWith('00') ? raw.slice(2) : raw;
+  const matched = LOCAL_COUNTRY_RULES.find(r => digits.length === r.len && r.prefix.test(digits));
+  if (matched) {
+    return `${matched.country}${matched.stripZero ? digits.slice(1) : digits}`;
+  }
+  return digits;
+};
+
 const buildWaLink = (text: string, phone?: string): string => {
-  const digits = (phone || '').replace(/[^\d]/g, '');
-  const cleanPhone = digits.startsWith('00') ? digits.slice(2) : digits;
+  const cleanPhone = normalizeWhatsAppPhone(phone);
   const encoded = encodeURIComponent(text);
   return cleanPhone.length >= 9
     ? `https://wa.me/${cleanPhone}?text=${encoded}`
@@ -154,7 +176,9 @@ export const sharePdfViaWhatsApp = async ({
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 4000);
 
   const waUrl = buildWaLink(shareText, phone);
   if (preOpenedWindow && !preOpenedWindow.closed) {

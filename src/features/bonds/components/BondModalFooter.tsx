@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import { Keyboard, Save } from 'lucide-react';
 import type { BondType } from '../types';
 import Button from '../../../ui/base/Button';
@@ -10,9 +10,14 @@ interface BondModalFooterProps {
   onSave: React.MouseEventHandler<HTMLButtonElement>;
 }
 
-export function BondModalFooter({ type, loading, onCancel, onSave }: BondModalFooterProps) {
+export function BondModalFooter({
+  type,
+  loading,
+  onCancel,
+  onSave,
+}: BondModalFooterProps): React.ReactElement {
   return (
-    <div className="flex w-full items-center justify-between gap-3 p-1">
+    <div className="flex w-full items-center justify-between gap-2.5 p-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] sm:gap-3">
       <div className="hidden items-center gap-3 text-xs text-slate-400 lg:flex">
         <span className="flex items-center gap-1 font-mono">
           <Keyboard size={14} />
@@ -29,11 +34,11 @@ export function BondModalFooter({ type, loading, onCancel, onSave }: BondModalFo
         </span>
       </div>
 
-      <div className="flex w-full items-center gap-3 lg:w-auto">
+      <div className="flex w-full items-center gap-2.5 sm:gap-3 lg:w-auto">
         <Button
           onClick={onCancel}
           variant="outline"
-          className="flex-1 px-6 py-3 text-xs font-bold uppercase transition-all hover:bg-gray-100 dark:hover:bg-slate-800 lg:flex-none"
+          className="min-h-[44px] flex-1 px-4 py-2.5 text-xs font-bold uppercase transition-all hover:bg-gray-100 dark:hover:bg-slate-800 sm:px-6 sm:py-3 lg:flex-none"
         >
           إلغاء
         </Button>
@@ -42,7 +47,7 @@ export function BondModalFooter({ type, loading, onCancel, onSave }: BondModalFo
           isLoading={loading}
           disabled={loading}
           variant={type === 'receipt' ? 'success' : type === 'transfer' ? 'primary' : 'danger'}
-          className="flex-2 px-8 py-3 text-xs font-bold uppercase shadow-xl shadow-blue-500/10 lg:flex-none"
+          className="min-h-[44px] flex-[2] px-5 py-2.5 text-xs font-bold uppercase shadow-xl shadow-blue-500/10 sm:px-8 sm:py-3 lg:flex-none"
           leftIcon={<Save size={18} className="transition-transform group-hover:scale-110" />}
         >
           اعتماد السند وحفظه

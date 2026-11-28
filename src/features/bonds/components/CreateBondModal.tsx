@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Calendar, FileText, Maximize2, Minimize2, Tag, DollarSign } from 'lucide-react';
+import { Calendar, FileText, Maximize2, Minimize2, Tag, DollarSign, ChevronDown, ChevronUp } from 'lucide-react';
 import type { BondFormData, BondType } from '../types';
 import { useBondForm, type BondPrefill } from '../hooks/useBondForm';
 
@@ -36,6 +36,8 @@ const CreateBondModal: React.FC<CreateBondModalProps> = ({
   prefill,
 }) => {
   const [isFullscreen, setIsFullscreen] = useState(true);
+  const [showCommission, setShowCommission] = useState(false);
+  const [showMobileInsights, setShowMobileInsights] = useState(false);
 
   const bond = useBondForm(isOpen, type, defaultAccountId, onSubmit, prefill);
   const {
@@ -254,20 +256,36 @@ const CreateBondModal: React.FC<CreateBondModalProps> = ({
                 </div>
               </div>
 
-              {/* Commission / Discount (Optional) */}
+              {/* Commission / Discount (Optional — collapsible on mobile to reduce scroll clutter) */}
               {(type === 'receipt' || type === 'payment') && (
-                <div className="flex flex-col gap-3 rounded-2xl border border-amber-100 bg-amber-50/30 p-4 shadow-sm dark:border-amber-900/30 dark:bg-amber-900/10">
-                  <div className="flex items-center gap-2">
-                    <div className="rounded-lg bg-amber-100 p-1.5 text-amber-600 dark:bg-amber-900/50 dark:text-amber-400">
-                      <Tag size={14} />
+                <div className="flex flex-col gap-3 rounded-2xl border border-amber-100 bg-amber-50/30 p-3.5 shadow-sm dark:border-amber-900/30 dark:bg-amber-900/10 sm:p-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowCommission(prev => !prev);
+                    }}
+                    className="flex w-full items-center justify-between gap-2 text-right"
+                  >
+                    <div className="flex items-center gap-2">
+                      <div className="rounded-lg bg-amber-100 p-1.5 text-amber-600 dark:bg-amber-900/50 dark:text-amber-400">
+                        <Tag size={14} />
+                      </div>
+                      <div className="text-xs font-bold text-amber-900 dark:text-amber-100">
+                        {type === 'receipt'
+                          ? 'إضافة عمولة أو خصم مسموح به (اختياري)'
+                          : 'توثيق خصم مكتسب من المورد (اختياري)'}
+                      </div>
                     </div>
-                    <div className="text-xs font-bold text-amber-900 dark:text-amber-100">
-                      {type === 'receipt'
-                        ? 'إضافة عمولة أو خصم مسموح به للعميل (اختياري)'
-                        : 'توثيق خصم مكتسب من المورد (اختياري)'}
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <span className="text-amber-600 dark:text-amber-400 sm:hidden">
+                      {showCommission || commissionAmount > 0 ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                    </span>
+                  </button>
+                  <div
+                    className={cn(
+                      'grid grid-cols-1 gap-3 sm:grid sm:grid-cols-2',
+                      !(showCommission || commissionAmount > 0) && 'hidden'
+                    )}
+                  >
                     <div className="space-y-1">
                       <span className="px-1 text-[10px] font-bold uppercase tracking-widest text-gray-400">
                         مبلغ الخصم / العمولة
@@ -326,33 +344,47 @@ const CreateBondModal: React.FC<CreateBondModalProps> = ({
                   </div>
                 )}
 
-              {/* Live Journal Simulation Card (محاكي القيد المحاسبي المباشر) */}
-              <BondJournalPreview
-                type={type}
-                enteredAmount={enteredAmount}
-                commissionAmount={commissionAmount}
-                selectedCurrency={selectedCurrency}
-                selectedCashAccount={selectedCashAccount}
-                selectedCounterpartyAccount={selectedCounterpartyAccount}
-                selectedParty={selectedParty}
-                selectedCommissionAccount={selectedCommissionAccount}
-              />
+              {/* Mobile Toggle for Journal Preview & Executive Summary */}
+              <button
+                type="button"
+                onClick={() => {
+                  setShowMobileInsights(prev => !prev);
+                }}
+                className="flex w-full items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs font-bold text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 lg:hidden"
+              >
+                <span>معاينة القيد المحاسبي وملخص السند</span>
+                {showMobileInsights ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+              </button>
 
-              {/* Executive Summary Card */}
-              <BondSummary
-                type={type}
-                themeTitle={theme.title}
-                counterpartyType={counterpartyType}
-                enteredAmount={enteredAmount}
-                selectedCurrency={selectedCurrency}
-                selectedCashAccount={selectedCashAccount}
-                selectedCounterpartyAccount={selectedCounterpartyAccount}
-                selectedParty={selectedParty}
-                partyBalanceSummary={partyBalanceSummary}
-                selectedInvoiceId={selectedInvoiceId}
-                selectedInvoice={selectedInvoice}
-                invoiceSettlementPreview={invoiceSettlementPreview}
-              />
+              <div className={cn('space-y-5 lg:block', !showMobileInsights && 'hidden')}>
+                {/* Live Journal Simulation Card (محاكي القيد المحاسبي المباشر) */}
+                <BondJournalPreview
+                  type={type}
+                  enteredAmount={enteredAmount}
+                  commissionAmount={commissionAmount}
+                  selectedCurrency={selectedCurrency}
+                  selectedCashAccount={selectedCashAccount}
+                  selectedCounterpartyAccount={selectedCounterpartyAccount}
+                  selectedParty={selectedParty}
+                  selectedCommissionAccount={selectedCommissionAccount}
+                />
+
+                {/* Executive Summary Card */}
+                <BondSummary
+                  type={type}
+                  themeTitle={theme.title}
+                  counterpartyType={counterpartyType}
+                  enteredAmount={enteredAmount}
+                  selectedCurrency={selectedCurrency}
+                  selectedCashAccount={selectedCashAccount}
+                  selectedCounterpartyAccount={selectedCounterpartyAccount}
+                  selectedParty={selectedParty}
+                  partyBalanceSummary={partyBalanceSummary}
+                  selectedInvoiceId={selectedInvoiceId}
+                  selectedInvoice={selectedInvoice}
+                  invoiceSettlementPreview={invoiceSettlementPreview}
+                />
+              </div>
             </div>
           </div>
         </form>

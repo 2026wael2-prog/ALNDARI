@@ -97,18 +97,18 @@ export const BondsCardsView: React.FC<BondsCardsViewProps> = ({
           </div>
 
           <div
-            className="flex items-center justify-between pt-1"
+            className="flex flex-wrap items-center justify-between gap-2 pt-1.5"
             onClick={e => {
               e.stopPropagation();
             }}
           >
             <div className="flex items-center gap-2">
               <div className="flex items-center gap-1 font-mono text-[10px] font-bold text-gray-400 dark:text-slate-500">
-                <Calendar size={10} />
+                <Calendar size={11} />
                 {bond.date}
               </div>
               <div className="flex items-center gap-1 text-[10px] font-bold uppercase text-blue-500">
-                <Wallet size={10} />
+                <Wallet size={11} />
                 {bond.payment_method === 'cash'
                   ? 'نقداً'
                   : bond.payment_method === 'bank'
@@ -116,49 +116,53 @@ export const BondsCardsView: React.FC<BondsCardsViewProps> = ({
                     : bond.payment_method || 'نقداً'}
               </div>
             </div>
-            <div className="flex items-center gap-1 opacity-80 transition-all group-hover:opacity-100">
+            <div className="flex items-center gap-1">
               {onPreviewBond && (
                 <button
+                  type="button"
                   onClick={() => {
                     onPreviewBond(bond);
                   }}
-                  className="rounded-lg p-1.5 text-gray-400 hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-900/20"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-50 text-slate-500 hover:bg-blue-50 hover:text-blue-600 dark:bg-slate-800/60 dark:hover:bg-blue-900/20 sm:h-7 sm:w-7 sm:rounded-lg sm:bg-transparent"
                   title="معاينة السند"
                 >
-                  <Eye size={14} />
+                  <Eye size={15} />
                 </button>
               )}
               <button
+                type="button"
                 onClick={() => onWhatsAppShare(bond)}
-                className="rounded-lg p-1.5 text-gray-400 hover:bg-emerald-50 hover:text-emerald-500 dark:hover:bg-emerald-900/20"
-                title="واتساب"
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50/70 text-emerald-600 hover:bg-emerald-100 dark:bg-emerald-950/30 dark:text-emerald-400 sm:h-7 sm:w-7 sm:rounded-lg sm:bg-transparent sm:text-gray-400 sm:hover:text-emerald-500"
+                title="إرسال عبر واتساب للعميل"
               >
-                <MessageCircle size={14} />
+                <MessageCircle size={15} />
               </button>
               <button
                 type="button"
                 onClick={() => (onPrintBond ?? onPreviewBond)?.(bond)}
-                className="rounded-lg p-1.5 text-gray-400 hover:bg-indigo-50 hover:text-indigo-500 dark:hover:bg-indigo-900/20"
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50/70 text-indigo-600 hover:bg-indigo-100 dark:bg-indigo-950/30 dark:text-indigo-400 sm:h-7 sm:w-7 sm:rounded-lg sm:bg-transparent sm:text-gray-400 sm:hover:text-indigo-500"
                 title="طباعة السند الرسمي"
               >
-                <Printer size={14} />
+                <Printer size={15} />
               </button>
               <button
                 type="button"
                 onClick={() => onExport(bond)}
-                className="rounded-lg p-1.5 text-gray-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-50 text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:bg-slate-800/60 dark:hover:bg-slate-800 sm:h-7 sm:w-7 sm:rounded-lg sm:bg-transparent sm:text-gray-400"
                 title="تصدير إكسل"
               >
-                <Download size={14} />
+                <Download size={15} />
               </button>
+              <span className="mx-0.5 h-4 w-px bg-slate-200 dark:bg-slate-700" />
               <button
+                type="button"
                 onClick={() => {
                   onDelete(bond.id, bond.payment_number);
                 }}
-                className="rounded-lg p-1.5 text-gray-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-900/20"
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50/60 text-rose-500 hover:bg-rose-100 dark:bg-rose-950/20 sm:h-7 sm:w-7 sm:rounded-lg sm:bg-transparent sm:text-gray-400 sm:hover:text-rose-500"
                 title="حذف"
               >
-                <Trash2 size={14} />
+                <Trash2 size={15} />
               </button>
             </div>
           </div>

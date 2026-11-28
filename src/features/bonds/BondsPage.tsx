@@ -109,7 +109,9 @@ const BondsPage: React.FC = () => {
     };
   }, [searchParams, activeTab, setSearchParams]);
   const [viewType, setViewType] = useState<ViewType>('list');
-  const [displayMode, setDisplayMode] = useState<'table' | 'cards'>('table');
+  const [displayMode, setDisplayMode] = useState<'table' | 'cards'>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 768 ? 'cards' : 'table'
+  );
   const [previewBond, setPreviewBond] = useState<Bond | null>(null);
   const [autoPrintBond, setAutoPrintBond] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);

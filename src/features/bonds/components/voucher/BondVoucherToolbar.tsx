@@ -1,4 +1,5 @@
-import React from 'react';
+/* eslint-disable max-lines-per-function */
+import type React from 'react';
 import {
   FileText,
   Printer,
@@ -79,41 +80,39 @@ export const BondVoucherToolbar: React.FC<BondVoucherToolbarProps> = ({
       <button
         type="button"
         onClick={onPrint}
-        className="flex items-center gap-1 rounded-xl bg-indigo-600 px-2.5 py-1.5 text-[11px] font-bold text-white shadow-sm transition-all hover:bg-indigo-700 sm:px-3.5 sm:text-xs"
+        className="hidden items-center gap-1 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-indigo-700 sm:flex"
         title="طباعة السند"
       >
         <Printer size={14} />
-        <span className="hidden sm:inline">طباعة</span>
+        <span>طباعة</span>
       </button>
       <button
         type="button"
         onClick={onExportPdf}
         disabled={isExportingPdf}
-        className="flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 shadow-sm transition-all hover:bg-rose-100 disabled:opacity-50 dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-400 sm:px-3 sm:text-xs"
+        className="hidden items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 shadow-sm transition-all hover:bg-rose-100 disabled:opacity-50 dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-400 sm:flex"
         title="تصدير السند بصيغة PDF"
       >
         <FileText size={14} />
-        <span className="hidden sm:inline">
-          {isExportingPdf ? 'جارٍ التصدير...' : 'تصدير PDF'}
-        </span>
+        <span>{isExportingPdf ? 'جارٍ التصدير...' : 'تصدير PDF'}</span>
       </button>
       <button
         type="button"
         onClick={onWhatsApp}
-        className="flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-bold text-emerald-700 shadow-sm transition-all hover:bg-emerald-100 dark:border-emerald-900/40 dark:bg-emerald-950/30 dark:text-emerald-400 sm:px-3 sm:text-xs"
+        className="hidden items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 shadow-sm transition-all hover:bg-emerald-100 dark:border-emerald-900/40 dark:bg-emerald-950/30 dark:text-emerald-400 sm:flex"
         title="مشاركة عبر واتساب"
       >
         <MessageCircle size={14} />
-        <span className="hidden sm:inline">واتساب</span>
+        <span>واتساب</span>
       </button>
       <button
         type="button"
         onClick={onExportExcel}
-        className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 shadow-sm transition-all hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 sm:px-3 sm:text-xs"
+        className="hidden items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm transition-all hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 sm:flex"
         title="تصدير إكسل"
       >
         <Download size={14} />
-        <span className="hidden sm:inline">إكسل</span>
+        <span>إكسل</span>
       </button>
       <button
         type="button"

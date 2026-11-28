@@ -426,13 +426,13 @@ export const ALNADARY_PRINT_CSS = `
     }
 
     .alnadary-company-title {
-      font-size: 13px;
-      line-height: 1.2;
+      font-size: 13.5px;
+      line-height: 1.25;
       margin-bottom: 2px;
     }
 
     .alnadary-tagline {
-      font-size: 9px;
+      font-size: 10px;
       line-height: 1.3;
     }
 
@@ -442,15 +442,15 @@ export const ALNADARY_PRINT_CSS = `
     }
 
     .alnadary-address-block {
-      font-size: 9px;
+      font-size: 10px;
       line-height: 1.35;
       margin-bottom: 3px;
     }
 
     .alnadary-date-row {
-      font-size: 9.5px;
+      font-size: 10px;
       gap: 3px;
-      padding: 1px 5px;
+      padding: 2px 6px;
     }
 
     .alnadary-doc-title {

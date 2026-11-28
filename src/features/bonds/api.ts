@@ -95,7 +95,7 @@ export const bondsApi = {
       .select(
         `id, payment_number, payment_date, created_at, amount, currency_code, exchange_rate,
          payment_method, type, notes, status, party_id,
-         party:parties!fk_payments_company_party(name),
+         party:parties!fk_payments_company_party(name, phone),
          account:accounts!fk_payments_company_account(name_ar, code)`,
         { count: 'exact' }
       )
@@ -238,6 +238,20 @@ export const bondsApi = {
     }
 
     return { error: null };
+  },
+
+  getPartyPhone: async (companyId: string, partyId: string): Promise<string | null> => {
+    const { data, error } = await supabase
+      .from('parties')
+      .select('phone')
+      .eq('company_id', companyId)
+      .eq('id', partyId)
+      .maybeSingle();
+    if (error) {
+      logger.warn('bondsApi', 'getPartyPhone failed', error);
+      return null;
+    }
+    return (data as { phone?: string | null } | null)?.phone ?? null;
   },
 
   getBondsStats: async (companyId: string, branchId?: string | null, period?: string) => {

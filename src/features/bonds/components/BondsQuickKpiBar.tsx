@@ -1,5 +1,5 @@
 /* eslint-disable complexity, max-lines-per-function, @typescript-eslint/explicit-function-return-type, @typescript-eslint/strict-boolean-expressions, @typescript-eslint/prefer-nullish-coalescing */
-import React from 'react';
+import type React from 'react';
 import { ArrowDownCircle, ArrowUpCircle, Wallet, Activity, Filter, RotateCcw } from 'lucide-react';
 import { cn, formatCurrency } from '../../../core/utils';
 
@@ -51,7 +51,7 @@ export const BondsQuickKpiBar: React.FC<BondsQuickKpiBarProps> = ({
           )}
         </div>
       )}
-      <div className="grid grid-cols-4 gap-1 sm:gap-2.5 lg:gap-3">
+      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 sm:gap-2.5 lg:gap-3">
         {/* Total Receipts Card */}
         <div
           className={cn(

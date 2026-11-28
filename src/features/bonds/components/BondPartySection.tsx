@@ -1,4 +1,5 @@
-import React from 'react';
+/* eslint-disable complexity, max-lines-per-function */
+import type React from 'react';
 import { Search, Landmark, Building, Wallet } from 'lucide-react';
 import type { UseFormRegister } from 'react-hook-form';
 import { cn, formatCurrency } from '../../../core/utils';
@@ -276,7 +277,7 @@ const PartySearchDropdown: React.FC<PartySearchDropdownProps> = ({
                 onClick={() => {
                   handlePartySelect(p);
                 }}
-                className="flex w-full cursor-pointer items-center justify-between gap-2 border-b p-3.5 text-right transition-colors last:border-0 hover:bg-slate-50 dark:border-slate-700/50 dark:hover:bg-slate-700/50"
+                className="flex w-full cursor-pointer flex-col items-start justify-between gap-1.5 border-b p-3 text-right transition-colors last:border-0 hover:bg-slate-50 dark:border-slate-700/50 dark:hover:bg-slate-700/50 sm:flex-row sm:items-center sm:gap-2 sm:p-3.5"
               >
                 <div className="flex min-w-0 flex-col">
                   <span className="truncate text-sm font-black text-gray-800 dark:text-slate-100">

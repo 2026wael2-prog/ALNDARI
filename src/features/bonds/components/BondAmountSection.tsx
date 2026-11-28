@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import { Tag, Calculator, Coins } from 'lucide-react';
 import type { UseFormRegister, UseFormWatch } from 'react-hook-form';
 import { cn, formatCurrency, formatNumber } from '../../../core/utils';
@@ -93,13 +93,13 @@ export const BondAmountSection: React.FC<BondAmountSectionProps> = ({
       )}
     >
       {/* Currency quick switcher tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/60 pb-3 dark:border-slate-800/60">
-        <div className="flex items-center gap-1.5">
-          <Coins size={15} className="text-slate-500 dark:text-slate-400" />
-          <span className="text-[11px] font-black text-slate-700 dark:text-slate-300">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/60 pb-2.5 dark:border-slate-800/60 sm:pb-3">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:flex-none">
+          <Coins size={15} className="hidden shrink-0 text-slate-500 dark:text-slate-400 sm:block" />
+          <span className="hidden text-[11px] font-black text-slate-700 dark:text-slate-300 sm:inline">
             عملة السند:
           </span>
-          <div className="flex items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+          <div className="flex flex-1 items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800 sm:flex-none">
             {CURRENCY_TABS.map(tab => {
               const isActive = (selectedCurrency || 'SAR').toUpperCase() === tab.code;
               return (
@@ -110,28 +110,29 @@ export const BondAmountSection: React.FC<BondAmountSectionProps> = ({
                     handleCurrencyQuickSwitch(tab.code);
                   }}
                   className={cn(
-                    'rounded-lg px-2.5 py-1 font-mono text-[11px] font-black transition-all',
+                    'flex-1 rounded-lg px-2 py-1.5 font-mono text-[11px] font-black transition-all sm:flex-none sm:px-2.5 sm:py-1',
                     isActive
                       ? 'bg-blue-600 text-white shadow-sm dark:bg-blue-500'
                       : 'text-slate-600 hover:bg-white/80 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-700'
                   )}
                 >
-                  {tab.label}
+                  <span className="sm:hidden">{tab.code}</span>
+                  <span className="hidden sm:inline">{tab.label}</span>
                 </button>
               );
             })}
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="text-[10px] font-bold text-slate-400">عملات أخرى:</span>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <span className="hidden text-[10px] font-bold text-slate-400 sm:inline">عملات أخرى:</span>
           <div className="relative">
             <select
               {...register('currency_code')}
               onChange={e => {
                 handleCurrencyQuickSwitch(e.target.value);
               }}
-              className="cursor-pointer appearance-none rounded-lg border border-slate-200 bg-white px-3 py-1 pr-6 text-xs font-bold text-slate-800 outline-none hover:border-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              className="cursor-pointer appearance-none rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 pr-6 text-xs font-bold text-slate-800 outline-none hover:border-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:px-3 sm:py-1"
             >
               <option value="SAR">SAR</option>
               <option value="YER">YER</option>
@@ -165,7 +166,7 @@ export const BondAmountSection: React.FC<BondAmountSectionProps> = ({
             >
               المبلغ المطلوب ({selectedCurrency})
             </span>
-            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
+            <span className="hidden text-[10px] font-bold text-slate-500 dark:text-slate-400 sm:inline">
               {selectedCurrency === 'YER'
                 ? '⚡ يدعم مبالغ YER والحاسبة (+ - × ÷)'
                 : '🧮 يدعم الحاسبة مباشرة (+ - × ÷)'}
@@ -223,7 +224,7 @@ export const BondAmountSection: React.FC<BondAmountSectionProps> = ({
                 )}
               </div>
               <CalculatorInput
-                value={Number(watch('exchange_rate')) || 1}
+                value={watch('exchange_rate') || 1}
                 rawValue={rateInputStr}
                 onRawChange={setRateInputStr}
                 onValueChange={setRateNumeric}
@@ -259,7 +260,9 @@ export const BondAmountSection: React.FC<BondAmountSectionProps> = ({
                 value={Number(equivalentSarInputStr) || 0}
                 rawValue={equivalentSarInputStr}
                 onRawChange={setEquivalentSarInputStr}
-                onValueChange={val => setEquivalentSarInputStr(val > 0 ? String(val) : '')}
+                onValueChange={val => {
+                  setEquivalentSarInputStr(val > 0 ? String(val) : '');
+                }}
                 compact={true}
                 placeholder="0.00"
                 className="w-full rounded-xl border-2 border-dashed border-blue-300 bg-blue-50/60 px-2 py-1.5 text-center font-mono text-xs font-black text-blue-700 outline-none transition-colors focus:border-blue-500 dark:border-blue-800/60 dark:bg-blue-900/20 dark:text-blue-300"
@@ -272,9 +275,9 @@ export const BondAmountSection: React.FC<BondAmountSectionProps> = ({
         )}
       </div>
 
-      {/* Quick Presets row adaptive to currency */}
-      <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-200/50 pt-2 dark:border-slate-800/50">
-        <span className="ml-1 text-[10px] font-bold text-slate-400">
+      {/* Quick Presets row adaptive to currency (horizontal scroll on mobile) */}
+      <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto border-t border-slate-200/50 pt-2 dark:border-slate-800/50 sm:flex-wrap">
+        <span className="hidden shrink-0 ml-1 text-[10px] font-bold text-slate-400 sm:inline">
           إضافة سريعة ({selectedCurrency}):
         </span>
         {quickAmounts.map(val => (
@@ -284,7 +287,7 @@ export const BondAmountSection: React.FC<BondAmountSectionProps> = ({
             onClick={() => {
               handleQuickAmount(val);
             }}
-            className="rounded-lg border border-slate-200 bg-white px-2 py-1 font-mono text-[11px] font-bold text-slate-600 transition-all hover:border-blue-400 hover:text-blue-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+            className="shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-[11px] font-bold text-slate-600 transition-all hover:border-blue-400 hover:text-blue-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 sm:px-2 sm:py-1"
           >
             {formatPresetValue(val)}
           </button>
@@ -292,7 +295,7 @@ export const BondAmountSection: React.FC<BondAmountSectionProps> = ({
         <button
           type="button"
           onClick={handleClearAmount}
-          className="mr-auto rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[10px] font-bold text-rose-600 transition-all hover:bg-rose-100 dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-400"
+          className="mr-auto shrink-0 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[10px] font-bold text-rose-600 transition-all hover:bg-rose-100 dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-400 sm:px-2 sm:py-1"
         >
           تصفير
         </button>

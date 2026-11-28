@@ -109,10 +109,9 @@ export const BondVoucherSheet: React.FC<BondVoucherSheetProps> = ({
         <tbody>
           <tr>
             <td
+              className="alnadary-td-center"
               style={{
-                textAlign: 'center',
                 fontWeight: 900,
-                fontSize: '13px',
                 color: directionColor(voucherBalance.previousDirection.status),
               }}
             >
@@ -121,14 +120,13 @@ export const BondVoucherSheet: React.FC<BondVoucherSheetProps> = ({
               </span>{' '}
               <span>({voucherBalance.previousDirection.label})</span>
             </td>
-            <td style={{ textAlign: 'center', fontWeight: 900, fontSize: '13px' }}>
+            <td className="alnadary-td-center" style={{ fontWeight: 900 }}>
               <span dir="ltr">{formatCurrency(bond.amount, bond.currency_code)}</span>
             </td>
             <td
+              className="alnadary-td-center"
               style={{
-                textAlign: 'center',
                 fontWeight: 900,
-                fontSize: '13px',
                 color: directionColor(voucherBalance.afterDirection.status),
               }}
             >

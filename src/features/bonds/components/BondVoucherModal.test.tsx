@@ -85,13 +85,14 @@ describe('BondVoucherModal', () => {
     const isolatedPrint = document.getElementById('bond-printable-voucher-isolated');
     expect(isolatedPrint).not.toBeNull();
 
-    // Toolbar actions including PDF export
+    // Toolbar actions (desktop toolbar + mobile thumb bar both expose print/excel)
     expect(screen.getByRole('button', { name: /تصدير PDF/i })).toBeInTheDocument();
-    const printBtn = screen.getByRole('button', { name: /طباعة/i });
-    expect(printBtn).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /إكسل/i })).toBeInTheDocument();
+    const printButtons = screen.getAllByRole('button', { name: /طباعة/i });
+    expect(printButtons.length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByRole('button', { name: /إكسل/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole('button', { name: /واتساب/i }).length).toBeGreaterThanOrEqual(2);
 
-    fireEvent.click(printBtn);
+    fireEvent.click(printButtons[0] as HTMLElement);
     expect(printSpy).toHaveBeenCalledTimes(1);
   });
 

@@ -324,9 +324,9 @@ const SettingsPage: React.FC = () => {
         );
       case 'security':
         return (
-          <div className="space-y-8">
+          <div className="mx-auto max-w-6xl space-y-6 p-4 pb-20 md:p-6">
             <SecuritySettings />
-            <div className="px-4">
+            <div className="border-t border-slate-200 pt-6 dark:border-slate-800">
               <BackupPage />
             </div>
           </div>

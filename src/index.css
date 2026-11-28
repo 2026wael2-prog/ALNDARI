@@ -764,7 +764,10 @@ input.is-modified {
   /* ارتفاع الشاشة ناقص مساحة الترويسة والفلاتر — ليبقى الشريط السفلي مرئياً */
   max-height: min(calc(100dvh - 22rem), 46rem);
   overflow: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior-x: contain;
+  overscroll-behavior-y: auto;
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
 }
 
 .table-scroll-viewport > table > thead {
@@ -822,10 +825,38 @@ input.is-modified {
   }
 }
 
-/* Enhanced scrollbar for notifications on mobile */
+/* Enhanced scrollbar and native touch scrolling on mobile */
 @media (max-width: 768px) {
   .custom-scrollbar {
     -webkit-overflow-scrolling: touch;
+  }
+
+  /* تمكين التمرير الرأسي والأفقي الحر باللمس لجميع الجداول وحاوياتها على الهاتف */
+  .table-scroll-viewport {
+    max-height: none;
+    overscroll-behavior: auto;
+    overscroll-behavior-y: auto;
+    touch-action: pan-x pan-y !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  .table-scroll-viewport,
+  .excel-table-container,
+  [data-table-scroll='true'],
+  div:has(> table) {
+    touch-action: pan-x pan-y !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior-y: auto !important;
+  }
+
+  table,
+  table thead,
+  table tbody,
+  table tr,
+  table td,
+  table th,
+  .excel-cell-content {
+    touch-action: pan-x pan-y !important;
   }
 
   .custom-scrollbar::-webkit-scrollbar {

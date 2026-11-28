@@ -339,21 +339,28 @@ function ExcelTable<T>({
           onMouseDown={handleTableDragStart}
         >
           {enableResize && !isZoomed && (
-            <ExcelTableResizeHandles onResizeStart={handleWrapperResizeStart} />
+            <div className="hidden md:block">
+              <ExcelTableResizeHandles onResizeStart={handleWrapperResizeStart} />
+            </div>
           )}
           {enableDrag && !isZoomed && (
-            <div className="absolute left-2 top-2 z-20 cursor-grab text-[var(--app-text-secondary)] hover:text-blue-500 active:cursor-grabbing">
+            <div className="hidden md:block absolute left-2 top-2 z-20 cursor-grab text-[var(--app-text-secondary)] hover:text-blue-500 active:cursor-grabbing">
               <GripVertical size={14} />
             </div>
           )}
 
           <div
             ref={tableRef}
+            data-table-scroll="true"
             tabIndex={0}
             className={cn(
-              'custom-scrollbar scroll-x-hint-surface min-h-0 flex-1 overflow-auto overscroll-contain outline-none',
+              'custom-scrollbar scroll-x-hint-surface min-h-0 flex-1 overflow-auto overscroll-x-contain overscroll-y-auto touch-pan-x touch-pan-y outline-none md:overscroll-contain',
               isPanMode && (isPanning ? 'cursor-grabbing select-none' : 'cursor-grab select-none')
             )}
+            style={{
+              WebkitOverflowScrolling: 'touch',
+              touchAction: 'pan-x pan-y',
+            }}
             onWheel={handleWheel}
             onMouseDown={handleContainerMouseDown}
             onMouseMove={handleContainerMouseMove}

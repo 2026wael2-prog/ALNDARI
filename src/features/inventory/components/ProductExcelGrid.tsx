@@ -167,7 +167,7 @@ const ProductExcelGrid: React.FC<Props> = ({
             });
           }
         }}
-        onOrderChange={onOrderChange || (() => undefined)}
+        onOrderChange={onOrderChange}
         onCellUpdate={onCellUpdate || handleCellUpdate}
         enableSelection={!hideBulkActions}
         selectedRowIds={selectedRowIds}

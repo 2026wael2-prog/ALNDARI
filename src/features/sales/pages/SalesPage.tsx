@@ -7,6 +7,7 @@ import {
   RefreshCw,
   BarChart3,
   FileText,
+  FileEdit,
   ClipboardList,
   Users,
 } from 'lucide-react';
@@ -22,6 +23,7 @@ import { useSalesStore } from '@/features/sales/store';
 
 const CreateInvoiceView = lazy(() => import('@/features/sales/components/create/CreateInvoiceView'));
 const InvoiceListView = lazy(() => import('@/features/sales/components/list/InvoiceListView'));
+const SalesDraftsTab = lazy(() => import('@/features/sales/components/drafts/SalesDraftsTab'));
 const SalesReturnsView = lazy(() => import('@/features/sales/components/Returns/SalesReturnsView'));
 const QuotationsTab = lazy(() => import('@/features/sales/components/quotations/QuotationsTab'));
 const InvoiceDetailsModal = lazy(
@@ -46,6 +48,7 @@ const CustomerBiView = lazy(() =>
 type SalesViewTab =
   | 'create'
   | 'list'
+  | 'drafts'
   | 'returns'
   | 'quotations'
   | 'requisitions'
@@ -56,6 +59,7 @@ const isSalesViewTab = (value: string): value is SalesViewTab =>
   [
     'create',
     'list',
+    'drafts',
     'returns',
     'quotations',
     'requisitions',
@@ -103,6 +107,7 @@ const SalesPage: React.FC = () => {
   const TABS = [
     { id: 'list' as const, label: t('sales_log'), icon: History },
     { id: 'create' as const, label: t('new_sale'), icon: Plus },
+    { id: 'drafts' as const, label: 'المسودات', icon: FileEdit },
     { id: 'requisitions' as const, label: 'المطلوبات', icon: ClipboardList },
     { id: 'returns' as const, label: t('returns'), icon: RefreshCw },
     { id: 'quotations' as const, label: t('quotations'), icon: FileText },
@@ -202,6 +207,16 @@ const SalesPage: React.FC = () => {
             onViewDetails={setViewInvoiceId}
           />
         );
+      case 'drafts':
+        return (
+          <SalesDraftsTab
+            searchTerm={searchTerm}
+            onViewDetails={setViewInvoiceId}
+            onResumeDraft={() => {
+              setActiveTab('create');
+            }}
+          />
+        );
       case 'returns':
         return <SalesReturnsView searchTerm={searchTerm} onViewDetails={setViewInvoiceId} />;
       case 'quotations':
@@ -266,7 +281,7 @@ const SalesPage: React.FC = () => {
           setActiveTab(id as SalesViewTab);
         }}
       />
-      <div className="custom-scrollbar flex-1 overflow-y-auto px-2 pb-16 pt-2">
+      <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto px-2 pb-16 pt-2">
         <div className="mx-auto max-w-none">
           <Suspense fallback={<PageLoader />}>{renderContent()}</Suspense>
         </div>

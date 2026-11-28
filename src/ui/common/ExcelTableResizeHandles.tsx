@@ -37,7 +37,7 @@ export const ExcelTableResizeHandles = ({
       <div
         key={direction}
         role="presentation"
-        className={`absolute z-10 transition-colors hover:bg-blue-500/30 ${className}`}
+        className={`hidden md:block absolute z-10 transition-colors hover:bg-blue-500/30 ${className}`}
         onMouseDown={e => {
           onResizeStart(direction, e);
         }}

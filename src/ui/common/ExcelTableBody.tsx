@@ -177,6 +177,12 @@ export function ExcelTableBody<T>({
       ? rowVirtualizer.getTotalSize() - (virtualItems?.[virtualItems.length - 1]?.end || 0)
       : 0;
 
+  const isDesktopPointer =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: fine)').matches;
+  const isRowDraggable = Boolean(onOrderChange) && isDesktopPointer;
+
   return (
     <tbody>
       {paddingTop > 0 && (
@@ -207,14 +213,18 @@ export function ExcelTableBody<T>({
             key={rowId}
             ref={rowVirtualizer.measureElement}
             data-index={virtualRow.index}
-            draggable={!!onOrderChange}
+            draggable={isRowDraggable}
+            style={{ touchAction: 'pan-x pan-y' }}
             onDragStart={e => {
+              if (!isRowDraggable) return;
               handleDragStart(e, rowIdx);
             }}
             onDragEnter={e => {
+              if (!isRowDraggable) return;
               handleDragEnter(e, rowIdx);
             }}
             onDragOver={e => {
+              if (!isRowDraggable) return;
               if (handleDragOver) {
                 handleDragOver(e, rowIdx);
               } else {
@@ -222,13 +232,19 @@ export function ExcelTableBody<T>({
                 if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
               }
             }}
-            onDragEnd={handleDragEnd}
-            onDrop={handleDrop}
+            onDragEnd={e => {
+              if (!isRowDraggable) return;
+              handleDragEnd(e);
+            }}
+            onDrop={() => {
+              if (!isRowDraggable) return;
+              handleDrop();
+            }}
             onClick={() => onRowClick?.(row)}
             className={cn(
-              'group select-none border-b border-[var(--app-border)] bg-[var(--app-surface)] text-[var(--app-text)] transition-colors',
+              'group border-b border-[var(--app-border)] bg-[var(--app-surface)] text-[var(--app-text)] transition-colors md:select-none',
               onRowClick ? 'cursor-pointer' : '',
-              !!onOrderChange && 'cursor-grab active:cursor-grabbing',
+              isRowDraggable && 'cursor-grab active:cursor-grabbing',
               currentTheme.hover,
               isSelected ? 'bg-blue-50/80 dark:bg-blue-900/40' : '',
               isInSelection ? 'bg-blue-30/30 dark:bg-blue-900/20' : ''

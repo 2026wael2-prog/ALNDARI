@@ -766,7 +766,7 @@ input.is-modified {
   overflow: auto;
   overscroll-behavior-x: contain;
   overscroll-behavior-y: auto;
-  touch-action: pan-x pan-y;
+  touch-action: pan-x pan-y pinch-zoom;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -826,7 +826,7 @@ input.is-modified {
 }
 
 /* Enhanced scrollbar and native touch scrolling on mobile */
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .custom-scrollbar {
     -webkit-overflow-scrolling: touch;
   }
@@ -836,7 +836,7 @@ input.is-modified {
     max-height: none;
     overscroll-behavior: auto;
     overscroll-behavior-y: auto;
-    touch-action: pan-x pan-y !important;
+    touch-action: pan-x pan-y pinch-zoom !important;
     -webkit-overflow-scrolling: touch !important;
   }
 
@@ -844,7 +844,7 @@ input.is-modified {
   .excel-table-container,
   [data-table-scroll='true'],
   div:has(> table) {
-    touch-action: pan-x pan-y !important;
+    touch-action: pan-x pan-y pinch-zoom !important;
     -webkit-overflow-scrolling: touch !important;
     overscroll-behavior-y: auto !important;
   }
@@ -856,7 +856,7 @@ input.is-modified {
   table td,
   table th,
   .excel-cell-content {
-    touch-action: pan-x pan-y !important;
+    touch-action: pan-x pan-y pinch-zoom !important;
   }
 
   .custom-scrollbar::-webkit-scrollbar {

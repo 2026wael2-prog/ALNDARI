@@ -354,12 +354,12 @@ function ExcelTable<T>({
             data-table-scroll="true"
             tabIndex={0}
             className={cn(
-              'custom-scrollbar scroll-x-hint-surface min-h-0 flex-1 overflow-auto overscroll-x-contain overscroll-y-auto touch-pan-x touch-pan-y outline-none md:overscroll-contain',
+              'custom-scrollbar scroll-x-hint-surface min-h-0 flex-1 overflow-auto overscroll-x-contain overscroll-y-auto touch-pan-x touch-pan-y touch-pinch-zoom outline-none md:overscroll-contain',
               isPanMode && (isPanning ? 'cursor-grabbing select-none' : 'cursor-grab select-none')
             )}
             style={{
               WebkitOverflowScrolling: 'touch',
-              touchAction: 'pan-x pan-y',
+              touchAction: 'pan-x pan-y pinch-zoom',
             }}
             onWheel={handleWheel}
             onMouseDown={handleContainerMouseDown}

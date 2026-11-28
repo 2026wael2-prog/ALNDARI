@@ -214,7 +214,7 @@ export function ExcelTableBody<T>({
             ref={rowVirtualizer.measureElement}
             data-index={virtualRow.index}
             draggable={isRowDraggable}
-            style={{ touchAction: 'pan-x pan-y' }}
+            style={{ touchAction: 'pan-x pan-y pinch-zoom' }}
             onDragStart={e => {
               if (!isRowDraggable) return;
               handleDragStart(e, rowIdx);
@@ -271,7 +271,7 @@ export function ExcelTableBody<T>({
                 focusedCell?.row === rowIdx ? currentTheme.glow : ''
               )}
             >
-              {onOrderChange ? (
+              {isRowDraggable ? (
                 <div className="flex items-center justify-center gap-1">
                   <GripVertical
                     size={12}

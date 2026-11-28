@@ -232,7 +232,9 @@ const BackupPage: React.FC = () => {
                   type="text"
                   dir="ltr"
                   value={edgeUrlDraft}
-                  onChange={e => setEdgeUrlDraft(e.target.value)}
+                  onChange={e => {
+                    setEdgeUrlDraft(e.target.value);
+                  }}
                   placeholder="http://127.0.0.1:8787"
                   className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 font-mono text-xs font-bold text-slate-900 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                 />
@@ -250,7 +252,9 @@ const BackupPage: React.FC = () => {
                   type="password"
                   dir="ltr"
                   value={edgeSecretDraft}
-                  onChange={e => setEdgeSecretDraft(e.target.value)}
+                  onChange={e => {
+                    setEdgeSecretDraft(e.target.value);
+                  }}
                   placeholder="اختياري إذا كان مفعلاً في .env.edge"
                   className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 font-mono text-xs font-bold text-slate-900 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                 />
@@ -277,8 +281,8 @@ const BackupPage: React.FC = () => {
                         </span>
                       </div>
                       <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 font-bold text-slate-500 dark:text-slate-400">
-                        <span>الأصناف: {node.mirror_products_count.toLocaleString('en-US')}</span>
-                        <span>الأطراف: {node.mirror_parties_count.toLocaleString('en-US')}</span>
+                        <span>الأصناف: {(node.mirror_products_count ?? 0).toLocaleString('en-US')}</span>
+                        <span>الأطراف: {(node.mirror_parties_count ?? 0).toLocaleString('en-US')}</span>
                         <span>الذاكرة: {node.memory_rss_mb ?? '--'} MB</span>
                       </div>
                     </div>
@@ -336,7 +340,13 @@ const BackupPage: React.FC = () => {
             <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900/60">
               <div>
                 <p className="text-xs font-extrabold text-slate-900 dark:text-white">
-                  النسخ التلقائي اليومي (23:30)
+                  النسخ التلقائي{' '}
+                  {autoConfig.frequency === 'daily'
+                    ? 'اليومي'
+                    : autoConfig.frequency === 'weekly'
+                      ? 'الأسبوعي'
+                      : 'الشهري'}{' '}
+                  (23:30)
                 </p>
                 <p className="text-[10px] font-bold text-slate-500">
                   يرفع إلى Google Drive ويحتفظ بالقرص المحلي
@@ -488,7 +498,7 @@ const BackupPage: React.FC = () => {
         </div>
 
         {serverBackupRuns.length > 0 ? (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto overscroll-x-contain overscroll-y-auto touch-pan-x touch-pan-y touch-pinch-zoom">
             <table className="w-full text-right text-xs">
               <thead className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-extrabold text-slate-600 dark:border-slate-800 dark:bg-slate-900/40 dark:text-slate-300">
                 <tr>
@@ -521,17 +531,17 @@ const BackupPage: React.FC = () => {
                         </p>
                       )}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="whitespace-nowrap px-4 py-3">
                       <span className="inline-block rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-extrabold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
-                        {DESTINATION_LABELS[run.destination]}
+                        {DESTINATION_LABELS[run.destination] ?? run.destination}
                       </span>
                     </td>
-                    <td className="px-4 py-3 font-mono text-[11px] font-bold text-slate-700 dark:text-slate-300" dir="ltr">
-                      {(run.compressed_bytes / 1024 / 1024).toFixed(2)} MB ·{' '}
-                      {run.total_rows.toLocaleString('en-US')} rows
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] font-bold text-slate-700 dark:text-slate-300" dir="ltr">
+                      {((run.compressed_bytes ?? 0) / 1024 / 1024).toFixed(2)} MB ·{' '}
+                      {(run.total_rows ?? 0).toLocaleString('en-US')} rows
                     </td>
-                    <td className="px-4 py-3 font-mono text-[11px] font-bold text-slate-500" dir="ltr">
-                      {new Date(run.started_at).toLocaleString('en-GB')}
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] font-bold text-slate-500" dir="ltr">
+                      {run.started_at ? new Date(run.started_at).toLocaleString('en-GB') : '--'}
                     </td>
                     <td className="px-4 py-3">
                       <span
@@ -614,8 +624,8 @@ const BackupPage: React.FC = () => {
                         className={cn(
                           'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold',
                           log.status === 'Success'
-                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                            : 'border-rose-200 bg-rose-50 text-rose-700'
+                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300'
+                            : 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300'
                         )}
                       >
                         {log.status === 'Success' ? <CheckCircle2 size={10} /> : <XCircle size={10} />}

@@ -127,7 +127,8 @@ const SettingsPage: React.FC = () => {
   const { t } = useTranslation();
   const isDesktop = useBreakpoint('lg');
 
-  const menuGroups: MenuGroup[] = [
+  const menuGroups: MenuGroup[] = useMemo(
+    () => [
     {
       title: t('settings_section_general'),
       items: [
@@ -246,7 +247,9 @@ const SettingsPage: React.FC = () => {
         },
       ],
     },
-  ];
+  ],
+    [t]
+  );
 
   const filteredGroups = useMemo(() => {
     if (!searchQuery.trim()) return menuGroups;
@@ -374,7 +377,7 @@ const SettingsPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="custom-scrollbar flex-1 overflow-y-auto pb-20">
+        <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto pb-20">
           <div className="animate-in fade-in duration-500">
             <Suspense fallback={<PageLoader variant="form" />}>{renderActiveSection()}</Suspense>
           </div>
@@ -541,8 +544,8 @@ const SettingsPage: React.FC = () => {
         </div>
 
         {/* Content Area */}
-        <div className="custom-scrollbar h-full flex-1 overflow-y-auto bg-white/20 dark:bg-slate-950/20">
-          <div className="animate-in fade-in flex h-full flex-col duration-300">
+        <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto bg-white/20 dark:bg-slate-950/20">
+          <div className="animate-in fade-in flex min-h-full flex-col duration-300">
             <Suspense fallback={<PageLoader variant="form" />}>{renderActiveSection()}</Suspense>
           </div>
         </div>

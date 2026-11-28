@@ -137,7 +137,7 @@ const PartiesStats: React.FC<Props> = ({
       {perCurrencyCards.length > 0 && (
         <div
           data-testid="parties-per-currency-cards"
-          className="grid grid-cols-1 gap-1.5 sm:grid-cols-2"
+          className="grid grid-cols-2 gap-1.5"
         >
           {perCurrencyCards.map(cur => {
             const isSar = cur.currency === 'SAR';

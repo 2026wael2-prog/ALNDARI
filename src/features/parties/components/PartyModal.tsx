@@ -266,7 +266,7 @@ const PartyModal: React.FC<PartyModalProps> = ({
               {t('contact_info')}
             </h4>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-2 gap-2.5 md:gap-4">
               <Input
                 label={t('phone_number')}
                 {...register('phone')}

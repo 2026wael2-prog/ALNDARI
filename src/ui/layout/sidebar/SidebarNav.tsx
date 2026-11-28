@@ -117,10 +117,10 @@ const SidebarNav: React.FC<SidebarNavProps> = ({ isCollapsed }) => {
         aria-label={t(item.labelKey)}
         aria-current={isActive ? 'page' : undefined}
         className={cn(
-          'group relative flex w-full items-center gap-3 rounded-xl border px-2.5 py-2 text-start text-xs font-bold transition-all duration-150',
+          'group relative flex w-full items-center gap-3 rounded-xl border px-2.5 py-2.5 text-start text-[13.5px] font-extrabold transition-all duration-150 sm:text-sm',
           isActive
             ? 'border-[#6b452a] bg-[#432918] text-white shadow-sm'
-            : 'border-transparent text-white/90 hover:bg-white/10 hover:text-white',
+            : 'border-transparent text-white/95 hover:bg-white/10 hover:text-white',
           isCollapsed ? 'justify-center px-0' : ''
         )}
       >
@@ -178,7 +178,7 @@ const SidebarNav: React.FC<SidebarNavProps> = ({ isCollapsed }) => {
       ) : (
         groupedSections.map(section => (
           <div key={section.id} className="space-y-1">
-            <div className="px-2.5 pb-0.5 text-[10px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
+            <div className="px-2.5 pb-1 text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
               {section.label}
             </div>
             <div className="space-y-1">{section.items.map(renderItem)}</div>

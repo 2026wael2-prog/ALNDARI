@@ -142,7 +142,7 @@ const CreateQuotationModal: React.FC<Props> = ({
           </div>
         )}
         {/* Customer & Date Section */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4">
           <div className="space-y-1.5">
             <label className="flex items-center gap-1.5 text-xs font-bold text-gray-600 dark:text-gray-400">
               <User size={12} /> العميل
@@ -312,7 +312,7 @@ const CreateQuotationModal: React.FC<Props> = ({
         <QuotationTotals total={totals.total} currencyCode={currencyCode} />
 
         {/* Terms & Notes */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-2 gap-2.5 md:gap-4">
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-gray-600 dark:text-gray-400">شروط الدفع</label>
             <input

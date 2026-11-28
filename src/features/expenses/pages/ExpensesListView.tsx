@@ -327,7 +327,7 @@ const ExpensesListView: React.FC<ExpensesListViewProps> = ({
         )}
       </div>
 
-      <div className="animate-in fade-in grid grid-cols-1 gap-2.5 duration-500 md:grid-cols-2 md:gap-6">
+      <div className="animate-in fade-in grid grid-cols-2 gap-2 duration-500 md:gap-6">
         <Card className="p-2.5 md:p-6">
           <h3 className="mb-2 flex items-center gap-2 text-xs font-bold text-gray-700 dark:text-slate-300 md:mb-6 md:text-sm">
             توزيع المصاريف حسب الفئة

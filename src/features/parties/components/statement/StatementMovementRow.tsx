@@ -82,22 +82,22 @@ export const StatementMovementRow: React.FC<StatementMovementRowProps> = ({
   // Payment Status Meta
   const statusBadge =
     row.payment_status === 'paid' ? (
-      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
-        <CheckCircle2 size={10} />
+      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-100 px-2.5 py-0.5 text-xs font-extrabold text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+        <CheckCircle2 size={11} />
         خالص
       </span>
     ) : row.payment_status === 'partially_paid' || row.payment_status === 'partial' ? (
-      <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
-        <Clock size={10} />
+      <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-xs font-extrabold text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+        <Clock size={11} />
         جزئي
       </span>
     ) : row.payment_status === 'unpaid' ? (
-      <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-800 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300">
-        <AlertCircle size={10} />
+      <span className="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-100 px-2.5 py-0.5 text-xs font-extrabold text-rose-900 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300">
+        <AlertCircle size={11} />
         غير مسدد
       </span>
     ) : (
-      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
         تسوية
       </span>
     );
@@ -153,7 +153,7 @@ export const StatementMovementRow: React.FC<StatementMovementRowProps> = ({
 
         {/* Date */}
         <td
-          className="whitespace-nowrap border-l border-[var(--app-border)] p-3 text-center font-mono text-xs text-slate-600 dark:text-slate-300"
+          className="whitespace-nowrap border-l border-[var(--app-border)] p-3 text-center font-mono text-[13px] font-bold text-slate-800 dark:text-slate-200"
           dir="ltr"
         >
           {row.date}
@@ -161,7 +161,7 @@ export const StatementMovementRow: React.FC<StatementMovementRowProps> = ({
 
         {/* Reference No */}
         <td
-          className="whitespace-nowrap border-l border-[var(--app-border)] p-3 text-center font-mono font-bold text-blue-600"
+          className="whitespace-nowrap border-l border-[var(--app-border)] p-3 text-center font-mono text-[13px] font-black text-blue-700 dark:text-blue-400 sm:text-sm"
           dir="ltr"
         >
           <div className="inline-flex items-center justify-center gap-1.5">
@@ -201,15 +201,17 @@ export const StatementMovementRow: React.FC<StatementMovementRowProps> = ({
         {/* Operation Type & Currency */}
         <td className="whitespace-nowrap border-l border-[var(--app-border)] p-3 text-center">
           <div className="flex flex-col items-center">
-            <span className="font-bold text-slate-800 dark:text-slate-200">
+            <span className="text-[13px] font-extrabold text-slate-900 dark:text-white">
               {row.operation_type}
             </span>
-            <span className="font-mono text-[10px] font-bold text-slate-400">{row.currency}</span>
+            <span className="font-mono text-[11px] font-bold text-slate-500 dark:text-slate-400">
+              {row.currency}
+            </span>
           </div>
         </td>
 
         {/* Description */}
-        <td className="border-l border-[var(--app-border)] p-3 text-slate-600 dark:text-slate-300">
+        <td className="border-l border-[var(--app-border)] p-3 text-[13px] font-semibold text-slate-800 dark:text-slate-100 sm:text-sm">
           <span className="line-clamp-1" title={row.desc}>
             {row.desc}
           </span>
@@ -224,7 +226,7 @@ export const StatementMovementRow: React.FC<StatementMovementRowProps> = ({
               (row.payment_status === 'partial' ||
                 row.payment_status === 'partially_paid' ||
                 row.payment_status === 'unpaid') && (
-                <span className="font-mono text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                <span className="font-mono text-[11px] font-bold text-slate-600 dark:text-slate-300">
                   متبقي: {formatCurrency(row.remaining_amount, row.currency)}
                 </span>
               )}
@@ -233,7 +235,7 @@ export const StatementMovementRow: React.FC<StatementMovementRowProps> = ({
 
         {/* Debit */}
         <td
-          className="whitespace-nowrap border-l border-[var(--app-border)] p-3 text-center font-mono font-black text-rose-700 dark:text-rose-300"
+          className="whitespace-nowrap border-l border-[var(--app-border)] p-3 text-center font-mono text-sm font-black text-rose-700 dark:text-rose-300 sm:text-[15px]"
           dir="ltr"
         >
           {row.debit > 0 ? formatCurrency(row.debit, row.currency) : '-'}
@@ -241,7 +243,7 @@ export const StatementMovementRow: React.FC<StatementMovementRowProps> = ({
 
         {/* Credit */}
         <td
-          className="whitespace-nowrap border-l border-[var(--app-border)] p-3 text-center font-mono font-black text-emerald-700 dark:text-emerald-300"
+          className="whitespace-nowrap border-l border-[var(--app-border)] p-3 text-center font-mono text-sm font-black text-emerald-700 dark:text-emerald-300 sm:text-[15px]"
           dir="ltr"
         >
           {row.credit > 0 ? formatCurrency(row.credit, row.currency) : '-'}
@@ -250,10 +252,10 @@ export const StatementMovementRow: React.FC<StatementMovementRowProps> = ({
         {/* Balance */}
         <td
           className={cn(
-            'whitespace-nowrap border-l border-[var(--app-border)] p-3 text-center font-mono font-bold',
+            'whitespace-nowrap border-l border-[var(--app-border)] p-3 text-center font-mono text-sm font-black sm:text-[15px]',
             (row.balance || 0) >= 0
-              ? 'text-emerald-700 dark:text-emerald-400'
-              : 'text-rose-700 dark:text-rose-400'
+              ? 'text-emerald-700 dark:text-emerald-300'
+              : 'text-rose-700 dark:text-rose-300'
           )}
           dir="ltr"
         >

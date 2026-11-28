@@ -209,7 +209,7 @@ const VatReturnView: React.FC<Props> = ({ dateRange }) => {
               </h4>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
+            <div className="grid grid-cols-3 gap-2 text-xs sm:gap-3">
               <div className="rounded-lg border border-slate-100 bg-slate-50/50 p-3 dark:border-slate-800 dark:bg-slate-900/30">
                 <div className="text-[11px] text-gray-500">حركات دائنة (ضريبة مبيعات)</div>
                 <div className="mt-1 font-mono text-sm font-bold text-gray-800 dark:text-slate-100">

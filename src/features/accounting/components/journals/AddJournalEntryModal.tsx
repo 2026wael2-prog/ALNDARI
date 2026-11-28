@@ -78,7 +78,7 @@ const AddJournalEntryModal: React.FC<AddJournalEntryModalProps> = ({
       <form id="add-journal-entry-form" onSubmit={handleSubmit} className="flex flex-col">
         <div className="flex-1 space-y-4">
           {/* Header Fields */}
-          <div className="grid grid-cols-1 gap-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-hover)]/40 p-3 max-md:gap-3 md:grid-cols-4 md:p-4">
+          <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-hover)]/40 p-2.5 md:grid-cols-4 md:gap-3 md:p-4">
             <div className="space-y-1.5 md:col-span-1">
               <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--app-text-secondary)]">
                 تاريخ القيد *

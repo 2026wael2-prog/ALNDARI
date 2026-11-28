@@ -39,7 +39,7 @@ export const useInvoiceListColumns = ({
               )}
               <span
                 dir="ltr"
-                className={`font-mono font-bold ${row.type === 'sale_return' ? 'text-rose-600' : 'text-blue-600'}`}
+                className={`font-mono text-[13px] font-black sm:text-sm ${row.type === 'sale_return' ? 'text-rose-700 dark:text-rose-400' : 'text-blue-700 dark:text-blue-400'}`}
               >
                 #{row.invoiceNumber}
               </span>
@@ -67,12 +67,15 @@ export const useInvoiceListColumns = ({
         header: 'العميل',
         accessorKey: 'customerName' as keyof InvoiceListItem,
         accessor: (row: InvoiceListItem) => (
-          <div className="flex flex-col gap-1">
-            <span className="font-bold text-gray-800 dark:text-slate-100" title={row.customerName}>
+          <div className="flex flex-col gap-0.5">
+            <span
+              className="text-[13.5px] font-extrabold text-slate-900 dark:text-white sm:text-sm"
+              title={row.customerName}
+            >
               {row.customerName}
             </span>
             {row.partyPhone && (
-              <span className="font-mono text-[10px] text-gray-500 dark:text-slate-400">
+              <span className="font-mono text-xs font-bold text-slate-600 dark:text-slate-300">
                 {row.partyPhone}
               </span>
             )}
@@ -91,25 +94,27 @@ export const useInvoiceListColumns = ({
         header: 'التاريخ',
         accessorKey: 'date' as keyof InvoiceListItem,
         accessor: (row: InvoiceListItem) => (
-          <span className="font-mono text-xs text-gray-500 dark:text-slate-400">{row.date}</span>
+          <span className="font-mono text-[13px] font-bold text-slate-700 dark:text-slate-300">
+            {row.date}
+          </span>
         ),
-        width: 'w-24',
+        width: 'w-28',
       },
       {
         header: 'طريقة الدفع',
         accessorKey: 'paymentMethod' as keyof InvoiceListItem,
         accessor: (row: InvoiceListItem) => (
           <span
-            className={`rounded px-2 py-0.5 text-[10px] font-bold ${
+            className={`inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-extrabold ${
               row.paymentMethod === 'cash'
-                ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
+                ? 'border-emerald-200 bg-emerald-100 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
+                : 'border-rose-200 bg-rose-100 text-rose-800 dark:border-rose-800 dark:bg-rose-900/40 dark:text-rose-300'
             }`}
           >
-            {row.paymentMethod === 'cash' ? 'نقدي' : 'أجل'}
+            {row.paymentMethod === 'cash' ? 'نقدي' : 'آجل'}
           </span>
         ),
-        width: 'w-20',
+        width: 'w-24',
         className: 'text-center',
       },
       {
@@ -126,19 +131,19 @@ export const useInvoiceListColumns = ({
             <div className="flex flex-col items-end leading-tight">
               <span
                 dir="ltr"
-                className={`font-mono text-sm font-bold md:text-base ${row.type === 'sale_return' ? 'text-rose-600' : 'text-emerald-600'}`}
+                className={`font-mono text-sm font-black md:text-base ${row.type === 'sale_return' ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'}`}
               >
                 {formatCurrency(row.total, row.currencyCode)}
               </span>
               {showBaseLine && (
-                <span dir="ltr" className="mt-0.5 text-xs font-bold text-blue-500">
+                <span dir="ltr" className="mt-0.5 text-xs font-extrabold text-blue-600 dark:text-blue-400">
                   ≈ {formatCurrency(row.baseTotal, 'SAR')}
                 </span>
               )}
             </div>
           );
         },
-        width: 'w-32',
+        width: 'w-36',
         className: 'text-left',
       },
       {
@@ -148,7 +153,9 @@ export const useInvoiceListColumns = ({
         accessor: (row: InvoiceListItem) => {
           const s = getStatusLabel(row.status || '');
           return (
-            <span className={`rounded px-2 py-1 text-[10px] font-bold ${s.cls}`}>{s.label}</span>
+            <span className={`inline-flex items-center rounded-md px-2.5 py-1 text-xs font-extrabold ${s.cls}`}>
+              {s.label}
+            </span>
           );
         },
         width: 'w-24',

@@ -106,7 +106,7 @@ const WarehouseModal: React.FC<Props> = ({ isOpen, onClose, onSave, isSaving, in
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
           <Input
             label="رمز / كود المستودع (اختياري)"
             placeholder="WH-01"

@@ -75,7 +75,7 @@ const FollowUpSettingsForm: React.FC = () => {
         <h4 className="mb-3 text-xs font-bold text-[var(--app-text)]">
           فترات محرك المتابعة وتصنيف الديون
         </h4>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4">
           <div>
             <label
               htmlFor="debt-due-soon-days"
@@ -152,7 +152,7 @@ const FollowUpSettingsForm: React.FC = () => {
         <h4 className="mb-3 text-xs font-bold text-[var(--app-text)]">
           عتبات مراحل التصعيد (أيام بعد الاستحقاق)
         </h4>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4">
           <div>
             <label
               htmlFor="debt-stage-call-days"
@@ -225,7 +225,7 @@ const FollowUpSettingsForm: React.FC = () => {
       </div>
 
       {/* ── إعدادات واتساب والتوقيع ── */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-2 gap-2.5 md:gap-4">
         <div className="flex items-center justify-between rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-hover)] p-4">
           <div>
             <span className="block text-xs font-bold text-[var(--app-text)]">

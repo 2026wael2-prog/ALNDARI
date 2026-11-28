@@ -75,7 +75,7 @@ export const StatementMovementsTable: React.FC<StatementMovementsTableProps> = (
       <div className="table-scroll-viewport overflow-x-auto">
         <table className="w-full border-collapse border border-[var(--app-border)] text-right">
           <thead>
-            <tr className="border-b border-[var(--app-border)] bg-slate-100 text-[11px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+            <tr className="border-b border-[var(--app-border)] bg-slate-100 text-xs font-extrabold text-slate-800 dark:bg-slate-800 dark:text-slate-100 sm:text-[13px]">
               {/* Checkbox All */}
               <th className="no-print w-10 border-l border-[var(--app-border)] p-3 text-center">
                 <button
@@ -114,7 +114,7 @@ export const StatementMovementsTable: React.FC<StatementMovementsTableProps> = (
               <th className="no-print w-20 p-3 text-center">إجراءات</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[var(--app-border)] text-xs">
+          <tbody className="divide-y divide-[var(--app-border)] text-[13px] sm:text-sm">
             {filteredMovements.length === 0 ? (
               <tr>
                 <td colSpan={11} className="p-12 text-center italic text-slate-400">

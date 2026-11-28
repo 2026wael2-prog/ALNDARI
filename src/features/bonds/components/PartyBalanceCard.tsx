@@ -105,7 +105,7 @@ export const PartyBalanceCard: React.FC<PartyBalanceCardProps> = ({
         </span>
       </div>
 
-      <div className={cn('grid gap-2.5', hasAmount ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1')}>
+      <div className={cn('grid gap-2', hasAmount ? 'grid-cols-2' : 'grid-cols-1')}>
         {/* Previous Balance */}
         <div className="rounded-xl border border-white/80 bg-white/90 p-2.5 shadow-sm dark:border-slate-700/60 dark:bg-slate-900/80">
           <div className="flex items-center justify-between gap-2">

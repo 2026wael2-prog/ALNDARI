@@ -51,7 +51,7 @@ export const EditInvoiceMetaBar: React.FC<EditInvoiceMetaBarProps> = ({
   const { data: filteredParties } = useParties('all', partySearchQuery);
 
   return (
-    <div className="grid grid-cols-1 gap-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-bg)] p-3.5 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-[var(--app-border)] bg-[var(--app-bg)] p-2.5 sm:gap-3 sm:p-3.5 lg:grid-cols-4">
       {/* Customer Selector */}
       <div className="relative">
         <label className="mb-1 block text-xs font-bold text-[var(--app-text-secondary)]">

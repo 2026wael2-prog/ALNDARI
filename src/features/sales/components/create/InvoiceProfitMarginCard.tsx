@@ -135,7 +135,7 @@ export const InvoiceProfitMarginCard: React.FC<Props> = ({
       </div>
 
       {/* Metrics Row */}
-      <div className="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2">
+      <div className="mt-2 grid grid-cols-3 gap-1.5 sm:gap-2">
         {/* Estimated Profit */}
         <div className="flex flex-col">
           <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">

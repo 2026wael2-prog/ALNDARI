@@ -90,7 +90,8 @@ const getPartyBalanceDisplay = (
 };
 
 const CustomerSelector: React.FC<Props> = ({ compact = false, onAddNewCustomer }) => {
-  const { selectedCustomer, setCustomer, currency } = useSalesStore();
+  const { selectedCustomer, setCustomer, setMetadata, setCurrencyPreservingPrices, currency } =
+    useSalesStore();
   const [query, setQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [isSwitching, setIsSwitching] = useState(false);
@@ -184,6 +185,23 @@ const CustomerSelector: React.FC<Props> = ({ compact = false, onAddNewCustomer }
       ...(customer.phone ? { phone: customer.phone } : {}),
       type: customer.type || 'customer',
     });
+    const isGeneralCustomer =
+      !customer.id ||
+      /^(الزبون العام|عميل نقدي|عميل عام|نقدي|cash customer|general customer)$/i.test(
+        (customer.name || '').trim()
+      );
+    if (!isGeneralCustomer) {
+      // عند اختيار أي عميل مسجّل بدلاً من الزبون العام: تحويل تلقائي إلى آجل + ريال سعودي
+      setMetadata('invoiceType', 'credit');
+      if ((currency || 'SAR').toUpperCase() !== 'SAR') {
+        setCurrencyPreservingPrices('SAR', 1, 'multiply');
+      } else {
+        setMetadata('currency', 'SAR');
+        setMetadata('exchangeRate', 1);
+      }
+    } else {
+      setMetadata('invoiceType', 'cash');
+    }
     const infoStore = useAccompanyingInfoStore.getState();
     if (infoStore.isOpen) {
       infoStore.setTarget({
@@ -288,6 +306,7 @@ const CustomerSelector: React.FC<Props> = ({ compact = false, onAddNewCustomer }
               onClick={e => {
                 e.stopPropagation();
                 setCustomer(null);
+                setMetadata('invoiceType', 'cash');
                 setIsSwitching(false);
                 setIsOpen(false);
               }}

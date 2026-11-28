@@ -201,7 +201,7 @@ const CreateBondModal: React.FC<CreateBondModalProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
                   <div>
                     <div className="mb-1 flex items-center justify-between">
                       <span className="text-[10px] font-bold uppercase text-gray-400">
@@ -282,7 +282,7 @@ const CreateBondModal: React.FC<CreateBondModalProps> = ({
                   </button>
                   <div
                     className={cn(
-                      'grid grid-cols-1 gap-3 sm:grid sm:grid-cols-2',
+                      'grid grid-cols-2 gap-2.5 sm:grid sm:gap-3',
                       !(showCommission || commissionAmount > 0) && 'hidden'
                     )}
                   >

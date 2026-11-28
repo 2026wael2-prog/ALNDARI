@@ -85,7 +85,7 @@ const CategoriesView: React.FC<{ partyType: PartyType }> = ({ partyType }) => {
           <p className="mt-1 text-xs">يمكنك الضغط على زر "إضافة فئة جديدة" لإنشاء تصنيف للجهات.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 lg:grid-cols-4">
           {filteredCategories.map(cat => (
             <CategoryCard
               key={cat.id}

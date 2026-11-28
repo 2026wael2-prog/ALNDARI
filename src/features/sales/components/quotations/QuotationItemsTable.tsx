@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import { Plus, Trash2, Search } from 'lucide-react';
 import type { ItemRow } from '../../hooks/useQuotationForm';
 import { formatCurrency } from '../../../../core/utils';
@@ -23,20 +23,33 @@ const QuotationItemsTable: React.FC<QuotationItemsTableProps> = ({
   return (
     <div className="overflow-hidden rounded-xl border border-gray-200 bg-[var(--app-surface)] shadow-sm dark:border-slate-700">
       {/* Header bar */}
-      <div className="flex items-center justify-between border-b border-gray-200 bg-gradient-to-l from-indigo-50 to-blue-50/60 px-3 py-2 dark:border-slate-700 dark:from-indigo-900/20 dark:to-blue-900/10">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 bg-gradient-to-l from-indigo-50 to-blue-50/60 px-3 py-2 dark:border-slate-700 dark:from-indigo-900/20 dark:to-blue-900/10">
         <h3 className="flex items-center gap-1.5 text-sm font-bold text-indigo-700 dark:text-indigo-300">
           بنود العرض
           <span className="rounded-full bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold text-indigo-600 dark:bg-indigo-900/40">
             {items.length}
           </span>
         </h3>
-        <button
-          type="button"
-          onClick={addItem}
-          className="flex items-center gap-1 rounded-lg border border-indigo-200 bg-white px-3 py-1 text-xs font-bold text-indigo-600 shadow-sm transition-all hover:bg-indigo-600 hover:text-white dark:border-indigo-700 dark:bg-slate-800 dark:hover:bg-indigo-600"
-        >
-          <Plus size={12} /> إضافة بند
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              const emptyIdx = items.findIndex(i => !i.description.trim());
+              const targetIdx = emptyIdx >= 0 ? emptyIdx : items.length - 1;
+              handleOpenProductSearch(Math.max(0, targetIdx), '');
+            }}
+            className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1 text-xs font-extrabold text-white shadow-sm transition-all hover:bg-indigo-700"
+          >
+            <Search size={12} /> المستكشف الذكي للأصناف
+          </button>
+          <button
+            type="button"
+            onClick={addItem}
+            className="flex items-center gap-1 rounded-lg border border-indigo-200 bg-white px-3 py-1 text-xs font-bold text-indigo-600 shadow-sm transition-all hover:bg-indigo-600 hover:text-white dark:border-indigo-700 dark:bg-slate-800 dark:hover:bg-indigo-600"
+          >
+            <Plus size={12} /> إضافة بند
+          </button>
+        </div>
       </div>
 
       {/* Excel-like table */}
@@ -108,10 +121,11 @@ const QuotationItemsTable: React.FC<QuotationItemsTableProps> = ({
                       />
                       <button
                         type="button"
+                        title="فتح المستكشف الذكي للأصناف (F2)"
                         onClick={() => {
                           handleOpenProductSearch(idx, item.description);
                         }}
-                        className="absolute left-0 top-1/2 -translate-y-1/2 rounded p-0.5 text-gray-300 opacity-0 transition-all hover:bg-indigo-100 hover:text-indigo-600 group-hover/search:opacity-100 dark:hover:bg-indigo-900/30 max-md:opacity-100"
+                        className="absolute left-0 top-1/2 -translate-y-1/2 rounded p-1 text-indigo-500 transition-all hover:bg-indigo-100 hover:text-indigo-700 dark:hover:bg-indigo-900/30"
                       >
                         <Search size={13} />
                       </button>

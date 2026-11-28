@@ -21,7 +21,7 @@ export const DefaultPrinterSettings: React.FC<DefaultPrinterSettingsProps> = ({
           {t.default_printer || 'الطابعة الافتراضية'}
         </h3>
       </div>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-2 gap-2.5 md:gap-4">
         <div>
           <label className="mb-1 block text-[10px] font-bold text-slate-500">
             {t.printer_type || 'نوع الطابعة'}

@@ -70,7 +70,7 @@ export const POSSettings: React.FC = () => {
                         {t.payment_settings || 'إعدادات الدفع'}
                     </h3>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-2.5 md:gap-4">
                     <div>
                         <label className="block text-sm font-medium text-slate-600 dark:text-slate-300 mb-2">
                             {t.default_payment_method || 'طريقة الدفع الافتراضية'}
@@ -123,7 +123,7 @@ export const POSSettings: React.FC = () => {
                         {t.printer_settings || 'إعدادات الطابعة'}
                     </h3>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-2.5 md:gap-4">
                     <div>
                         <label className="block text-sm font-medium text-slate-600 dark:text-slate-300 mb-2">
                             {t.default_printer || 'الطابعة الافتراضية'}
@@ -218,7 +218,7 @@ export const POSSettings: React.FC = () => {
                         {t.employee_discount || 'خصم الموظف'}
                     </h3>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-2.5 md:gap-4">
                     <div className="flex items-center gap-2">
                         <input
                             type="checkbox"

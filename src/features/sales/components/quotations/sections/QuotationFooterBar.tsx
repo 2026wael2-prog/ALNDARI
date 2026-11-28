@@ -19,44 +19,49 @@ export interface StatusAction {
   nextStatus: string;
 }
 
-export const statusActions = (status: string): StatusAction[] => {
-  switch (status) {
-    case 'draft':
-      return [
-        {
-          label: 'إرسال للعميل',
-          icon: <Send size={14} />,
-          color: 'bg-blue-600 hover:bg-blue-700',
-          nextStatus: 'sent',
-        },
-      ];
-    case 'sent':
-      return [
-        {
-          label: 'قبول',
-          icon: <CheckCircle size={14} />,
-          color: 'bg-emerald-600 hover:bg-emerald-700',
-          nextStatus: 'accepted',
-        },
-        {
-          label: 'رفض',
-          icon: <XCircle size={14} />,
-          color: 'bg-rose-600 hover:bg-rose-700',
-          nextStatus: 'rejected',
-        },
-      ];
-    case 'accepted':
-      return [
-        {
-          label: 'تحويل لفاتورة',
-          icon: <ArrowRightLeft size={14} />,
-          color: 'bg-indigo-600 hover:bg-indigo-700',
-          nextStatus: 'converted',
-        },
-      ];
-    default:
-      return [];
+const SALES_EXTRA_ACTIONS = new Map<string, StatusAction[]>([
+  [
+    'draft',
+    [
+      {
+        label: 'إرسال للعميل',
+        icon: <Send size={14} />,
+        color: 'bg-blue-600 hover:bg-blue-700',
+        nextStatus: 'sent',
+      },
+    ],
+  ],
+  [
+    'sent',
+    [
+      {
+        label: 'قبول',
+        icon: <CheckCircle size={14} />,
+        color: 'bg-emerald-600 hover:bg-emerald-700',
+        nextStatus: 'accepted',
+      },
+      {
+        label: 'رفض',
+        icon: <XCircle size={14} />,
+        color: 'bg-rose-600 hover:bg-rose-700',
+        nextStatus: 'rejected',
+      },
+    ],
+  ],
+]);
+
+export const statusActions = (status: string, type = 'sales'): StatusAction[] => {
+  if (status === '' || status === 'converted' || status === 'rejected' || status === 'expired') {
+    return [];
   }
+  const convertAction: StatusAction = {
+    label: type === 'purchase' ? 'تحويل لفاتورة مشتريات' : 'تحويل لفاتورة مبيعات',
+    icon: <ArrowRightLeft size={14} />,
+    color: 'bg-indigo-600 hover:bg-indigo-700',
+    nextStatus: 'converted',
+  };
+  if (type === 'purchase') return [convertAction];
+  return [...(SALES_EXTRA_ACTIONS.get(status) ?? []), convertAction];
 };
 
 const FooterButton = ({
@@ -137,9 +142,7 @@ export const QuotationFooterBar: FC<QuotationFooterBarProps> = ({
   run,
 }) => {
   const actions =
-    quotation !== null && quotation.type === 'purchase'
-      ? []
-      : statusActions(quotation?.status ?? '');
+    quotation !== null ? statusActions(quotation.status, quotation.type) : [];
 
   return (
     <div className="no-print flex w-full flex-wrap items-center justify-between gap-1.5 sm:gap-2">

@@ -281,7 +281,7 @@ export const VinDecodeTab: React.FC<VinDecodeTabProps> = ({
             <h4 className="mb-3 text-xs font-bold text-slate-800 dark:text-slate-200">
               الخطوة التالية الموصى بها لهذه المركبة:
             </h4>
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
               {onNavigateToInventory && (
                 <Button
                   size="md"

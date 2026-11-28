@@ -108,6 +108,8 @@ interface QuotationsTableProps {
   hasActiveFilter: boolean;
   onCreateNew: () => void;
   onOpenDetails: (id: string, action: QuotationRowAction | null) => void;
+  onConvertToInvoice?: (id: string) => void;
+  onDuplicate?: (id: string) => void;
 }
 
 export const QuotationsTable: React.FC<QuotationsTableProps> = ({
@@ -116,6 +118,8 @@ export const QuotationsTable: React.FC<QuotationsTableProps> = ({
   hasActiveFilter,
   onCreateNew,
   onOpenDetails,
+  onConvertToInvoice,
+  onDuplicate,
 }) => {
   if (loading) {
     return (
@@ -274,6 +278,21 @@ export const QuotationsTable: React.FC<QuotationsTableProps> = ({
                         onAction={action => {
                           onOpenDetails(q.id, action);
                         }}
+                        convertTitle="تحويل لفاتورة مبيعات"
+                        onConvert={
+                          onConvertToInvoice && q.status !== 'converted' && q.status !== 'rejected'
+                            ? () => {
+                                onConvertToInvoice(q.id);
+                              }
+                            : undefined
+                        }
+                        onDuplicate={
+                          onDuplicate
+                            ? () => {
+                                onDuplicate(q.id);
+                              }
+                            : undefined
+                        }
                       />
                     </td>
                   </tr>

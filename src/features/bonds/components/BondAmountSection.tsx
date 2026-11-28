@@ -210,7 +210,7 @@ export const BondAmountSection: React.FC<BondAmountSectionProps> = ({
 
         {/* Foreign Currency & Auto Exchange Rate Controls */}
         {selectedCurrency !== 'SAR' && (
-          <div className="flex w-full flex-col items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-850 sm:w-auto sm:flex-row">
+          <div className="grid w-full grid-cols-2 items-start gap-2.5 rounded-2xl border border-slate-200/80 bg-white p-2.5 shadow-sm dark:border-slate-800 dark:bg-slate-850 sm:flex sm:w-auto sm:flex-row sm:items-center sm:gap-3 sm:p-3">
             {/* Exchange Rate Input */}
             <div className="w-full sm:w-36">
               <div className="mb-1 flex items-center justify-between">

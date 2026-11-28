@@ -1,5 +1,5 @@
 /* eslint-disable max-lines-per-function, complexity */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FC } from 'react';
 import { FileText, Loader2 } from 'lucide-react';
 import { purchaseQuotationsApi } from '../../api/quotationsApi';
 import { shipmentsApi } from '../../api/shipmentsApi';
@@ -26,7 +26,7 @@ interface Props {
   onConvertToPurchase?: () => void;
 }
 
-export const PurchaseQuotationsTab: React.FC<Props> = ({ onConvertToPurchase }) => {
+export const PurchaseQuotationsTab: FC<Props> = ({ onConvertToPurchase }) => {
   const { user } = useAuthStore();
   const [quotations, setQuotations] = useState<QuotationListRow[]>([]);
   const [shipments, setShipments] = useState<PurchaseQuotationShipment[]>([]);
@@ -91,24 +91,33 @@ export const PurchaseQuotationsTab: React.FC<Props> = ({ onConvertToPurchase }) 
     void fetchShipments();
   }, [fetchQuotations, fetchShipments]);
 
-  // تحويل الشحنة المستلمة في المهرة مباشرة لفاتورة مشتريات
+  // تحويل عرض المورد مباشرة إلى فاتورة مشتريات (من الصف أو من تتبع الشحنة)
   const handleConvertFromShipment = useCallback(
     async (quotationId: string): Promise<void> => {
       const targetQuotation = quotations.find(q => q.id === quotationId);
       if (!targetQuotation) return;
 
-      const { resetCart, setSupplier, bulkLoadItems } = usePurchaseStore.getState();
+      const { resetCart, setSupplier, setMetadata, bulkLoadItems } = usePurchaseStore.getState();
       resetCart();
-      setSupplier({ id: 'temp', name: targetQuotation.supplier_name });
+      if (targetQuotation.party_id !== null) {
+        setSupplier({ id: targetQuotation.party_id, name: targetQuotation.supplier_name });
+      }
+      setMetadata('currency', targetQuotation.currency_code || 'SAR');
+      if (targetQuotation.exchange_rate > 0) {
+        setMetadata('exchangeRate', targetQuotation.exchange_rate);
+      }
 
       if (targetQuotation.items.length > 0) {
         bulkLoadItems(
           targetQuotation.items.map(item => ({
-            productId: '',
+            productId: item.product_id ?? '',
+            sku: item.sku ?? '',
+            partNumber: item.part_number ?? '',
+            brand: item.brand ?? '',
             name: item.description,
             quantity: item.quantity,
-            unitPrice: item.unit_price,
             costPrice: item.unit_price,
+            discount: 0,
           }))
         );
       }
@@ -235,6 +244,9 @@ export const PurchaseQuotationsTab: React.FC<Props> = ({ onConvertToPurchase }) 
           quotations={filteredFlatQuotations}
           onQuotationAction={handleQuotationAction}
           onOpenShipment={handleOpenShipment}
+          onConvertToPurchase={id => {
+            void handleConvertFromShipment(id);
+          }}
         />
       ) : (
         <div className="space-y-3">
@@ -252,12 +264,15 @@ export const PurchaseQuotationsTab: React.FC<Props> = ({ onConvertToPurchase }) 
               }}
               onQuotationAction={handleQuotationAction}
               onOpenShipment={handleOpenShipment}
+              onConvertToPurchase={id => {
+                void handleConvertFromShipment(id);
+              }}
             />
           ))}
         </div>
       )}
 
-      {/* نافذة تفاصيل العرض (طباعة / إكسل / مشاركة) */}
+      {/* نافذة تفاصيل العرض (طباعة / إكسل / مشاركة / تحويل لفاتورة) */}
       {quotationAction !== null && (
         <QuotationDetailsModal
           quotationId={quotationAction.quotationId}
@@ -268,6 +283,7 @@ export const PurchaseQuotationsTab: React.FC<Props> = ({ onConvertToPurchase }) 
           onRefresh={() => {
             void fetchQuotations();
           }}
+          {...(onConvertToPurchase !== undefined ? { onConvertToInvoice: onConvertToPurchase } : {})}
         />
       )}
 

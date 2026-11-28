@@ -17,7 +17,7 @@ export const PaperSettings: React.FC<PaperSettingsProps> = ({ print, handleUpdat
           {t.paper_settings || 'إعدادات الورق'}
         </h3>
       </div>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-3 gap-2 md:gap-4">
         <div>
           <label className="mb-1 block text-[10px] font-bold text-slate-500">
             {t.paper_size || 'حجم الورق'}

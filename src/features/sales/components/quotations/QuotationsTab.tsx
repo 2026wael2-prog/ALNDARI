@@ -7,6 +7,9 @@ import { useBranchFilter } from '@/features/branches/hooks/useBranchFilter';
 import CreateQuotationModal from '@/features/sales/components/quotations/CreateQuotationModal';
 import QuotationDetailsModal from '@/features/sales/components/quotations/QuotationDetailsModal';
 import type { QuotationRowAction } from '@/features/sales/components/quotations/QuotationActionIcons';
+import { applyQuotationToCart } from '@/features/sales/components/quotations/hooks/useQuotationAction';
+import type { ItemRow } from '@/features/sales/hooks/useQuotationForm';
+import { useFeedbackStore } from '@/features/feedback/store';
 import { computeQuotationStats } from './tab/quotationsTabHelpers';
 import { QuotationsKpiBar } from './tab/QuotationsKpiBar';
 import { QuotationsFilterBar, QuotationsTable } from './tab/QuotationsListSection';
@@ -18,11 +21,16 @@ interface Props {
 export const QuotationsTab: React.FC<Props> = ({ onConvertToInvoice }) => {
   const { user } = useAuthStore();
   const { branchId } = useBranchFilter();
+  const { showToast } = useFeedbackStore();
   const [quotations, setQuotations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [duplicateDraft, setDuplicateDraft] = useState<{
+    items: ItemRow[];
+    notes: string;
+  } | null>(null);
   const [selectedQuotationId, setSelectedQuotationId] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<QuotationRowAction | null>(null);
 
@@ -38,6 +46,55 @@ export const QuotationsTab: React.FC<Props> = ({ onConvertToInvoice }) => {
     setQuotations(data || []);
     setLoading(false);
   }, [user?.company_id, branchId]);
+
+  const handleDirectConvert = useCallback(
+    async (quotationId: string): Promise<void> => {
+      try {
+        const { data, error } = await salesQuotationsApi.getQuotationDetails(quotationId);
+        if (error !== null || data === null) {
+          showToast('تعذر تحميل تفاصيل عرض السعر للتحويل', 'error');
+          return;
+        }
+        applyQuotationToCart(data);
+        await salesQuotationsApi.markAsConverted(quotationId);
+        showToast('تم تحميل عرض السعر في فاتورة المبيعات بنجاح', 'success');
+        void fetchQuotations();
+        if (onConvertToInvoice) onConvertToInvoice();
+      } catch {
+        showToast('حدث خطأ أثناء تحويل عرض السعر إلى فاتورة', 'error');
+      }
+    },
+    [fetchQuotations, onConvertToInvoice, showToast]
+  );
+
+  const handleDuplicate = useCallback(
+    async (quotationId: string): Promise<void> => {
+      try {
+        const { data, error } = await salesQuotationsApi.getQuotationDetails(quotationId);
+        if (error !== null || data === null) {
+          showToast('تعذر تحميل العرض لتكراره', 'error');
+          return;
+        }
+        const items: ItemRow[] = data.quotation_items.map(item => ({
+          productId: item.product_id ?? '',
+          description: item.product?.name_ar ?? item.description,
+          partNumber: item.product?.part_number ?? '',
+          size: item.product?.size ?? '',
+          quantity: item.quantity,
+          unitPrice: item.unit_price,
+          discountPercent: item.discount_percent,
+        }));
+        setDuplicateDraft({
+          items: items.length > 0 ? items : [],
+          notes: data.notes ?? '',
+        });
+        setShowCreateModal(true);
+      } catch {
+        showToast('حدث خطأ أثناء نسخ عرض السعر', 'error');
+      }
+    },
+    [showToast]
+  );
 
   useEffect(() => {
     void fetchQuotations();
@@ -119,20 +176,31 @@ export const QuotationsTab: React.FC<Props> = ({ onConvertToInvoice }) => {
         filtered={filtered}
         hasActiveFilter={searchTerm !== '' || statusFilter !== 'all'}
         onCreateNew={() => {
+          setDuplicateDraft(null);
           setShowCreateModal(true);
         }}
         onOpenDetails={openDetails}
+        onConvertToInvoice={id => {
+          void handleDirectConvert(id);
+        }}
+        onDuplicate={id => {
+          void handleDuplicate(id);
+        }}
       />
 
       {showCreateModal && (
         <CreateQuotationModal
           onClose={() => {
             setShowCreateModal(false);
+            setDuplicateDraft(null);
           }}
           onSuccess={() => {
             setShowCreateModal(false);
+            setDuplicateDraft(null);
             void fetchQuotations();
           }}
+          {...(duplicateDraft?.items.length ? { initialItems: duplicateDraft.items } : {})}
+          {...(duplicateDraft?.notes ? { initialNotes: duplicateDraft.notes } : {})}
         />
       )}
 

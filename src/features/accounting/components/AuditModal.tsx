@@ -151,7 +151,7 @@ export const AuditModal: React.FC<Props> = ({ onClose }) => {
         {!isLoading && summary.total > 0 && (
           <div className="animate-in slide-in-from-bottom-4 space-y-4 duration-500">
             {/* Summary Cards */}
-            <div className="grid grid-cols-1 gap-3 max-md:gap-3 md:grid-cols-3">
+            <div className="grid grid-cols-3 gap-2 md:gap-3">
               <Card variant="ledger" className="p-3 max-md:p-2">
                 <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--app-text-secondary)]">
                   إجمالي القيود

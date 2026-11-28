@@ -1,18 +1,16 @@
 /* eslint-disable complexity, max-lines-per-function, @typescript-eslint/explicit-function-return-type, @typescript-eslint/strict-boolean-expressions, @typescript-eslint/prefer-nullish-coalescing */
-import React from 'react';
-import { Calendar, RotateCcw } from 'lucide-react';
+import { useId, useState, type FC } from 'react';
+import { Calendar, ChevronDown, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import type { DatePreset } from '../../../core/types/invoiceSearch';
 import { getDateRangeForPreset } from '../../../core/utils/dateUtils';
 import type { BondSortBy, BondSortOrder } from '../hooks/useBondsFilter';
 
 export const BOND_DATE_PRESETS: Array<{ id: DatePreset; label: string }> = [
-  { id: 'this_year', label: 'الفترة الحالية' },
   { id: 'today', label: 'اليوم' },
   { id: 'this_week', label: 'آخر 7 أيام' },
   { id: 'this_month', label: 'هذا الشهر' },
-  { id: 'last_month', label: 'الشهر الماضي' },
-  { id: 'all', label: 'كل الفترات' },
-  { id: 'custom', label: 'مخصص' },
+  { id: 'this_year', label: 'الفترة الحالية' },
+  { id: 'all', label: 'الكل' },
 ];
 
 interface BondsToolbarProps {
@@ -34,7 +32,7 @@ interface BondsToolbarProps {
   onResetFilters: () => void;
 }
 
-export const BondsToolbar: React.FC<BondsToolbarProps> = ({
+export const BondsToolbar: FC<BondsToolbarProps> = ({
   datePreset,
   setDatePreset,
   dateFrom,
@@ -52,15 +50,21 @@ export const BondsToolbar: React.FC<BondsToolbarProps> = ({
   hasActiveFilters,
   onResetFilters,
 }) => {
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const fromId = useId();
+  const toId = useId();
+
+  const advancedCount =
+    (currencyFilter !== 'all' ? 1 : 0) +
+    (sortBy !== 'date' || sortOrder !== 'desc' ? 1 : 0) +
+    (datePreset === 'custom' ? 1 : 0);
+
   return (
-    <div className="mb-2 flex flex-col gap-1.5 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] p-1.5 shadow-xs sm:mb-3 sm:gap-2 sm:rounded-xl sm:p-2.5">
-      <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2">
-        {/* Date Presets Pills */}
-        <div className="no-scrollbar flex w-full flex-nowrap items-center gap-1 overflow-x-auto sm:w-auto sm:flex-wrap">
-          <span className="hidden shrink-0 items-center gap-1 text-[11px] font-bold text-[var(--app-text-secondary)] sm:flex">
-            <Calendar size={12} />
-            <span>الفترة:</span>
-          </span>
+    <div className="mb-2 flex flex-col gap-2 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-2 shadow-xs sm:mb-3 sm:p-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* 5 Essential Date Presets */}
+        <div className="no-scrollbar flex items-center gap-1 overflow-x-auto">
+          <Calendar size={12} className="hidden shrink-0 text-[var(--app-text-secondary)] sm:block" />
           {BOND_DATE_PRESETS.map(preset => {
             const isActive = datePreset === preset.id;
             return (
@@ -73,7 +77,7 @@ export const BondsToolbar: React.FC<BondsToolbarProps> = ({
                   setDateFrom(range.from);
                   setDateTo(range.to);
                 }}
-                className={`shrink-0 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[10px] font-bold transition-all sm:px-2 sm:py-1 sm:text-[11px] ${
+                className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-bold transition-all ${
                   isActive
                     ? 'bg-blue-600 text-white shadow-xs'
                     : 'bg-[var(--app-bg)] text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text)]'
@@ -85,16 +89,61 @@ export const BondsToolbar: React.FC<BondsToolbarProps> = ({
           })}
         </div>
 
-        {/* Currency, Sort & Counter in 1 Compact Row */}
-        <div className="grid grid-cols-3 items-center gap-1 sm:flex sm:flex-wrap sm:gap-2">
-          {/* Currency Filter */}
+        {/* Advanced Filter Toggle, Count & Reset */}
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setShowAdvanced(prev => !prev);
+            }}
+            className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition-colors ${
+              showAdvanced || advancedCount > 0
+                ? 'border-blue-300 bg-blue-50 text-blue-700 dark:border-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
+                : 'border-[var(--app-border)] bg-[var(--app-bg)] text-[var(--app-text-secondary)] hover:text-[var(--app-text)]'
+            }`}
+          >
+            <SlidersHorizontal size={13} />
+            <span>تصفية متقدمة</span>
+            {advancedCount > 0 && (
+              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 font-mono text-[10px] font-black text-white">
+                {advancedCount}
+              </span>
+            )}
+            <ChevronDown size={12} className={showAdvanced ? 'rotate-180 transition-transform' : 'transition-transform'} />
+          </button>
+
+          <span className="truncate rounded-full bg-blue-50 px-2 py-1 font-mono text-[11px] font-extrabold text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
+            {totalServerCount && totalServerCount > displayedCount
+              ? `${String(displayedCount)}/${String(totalServerCount)}`
+              : `${String(displayedCount)} سند`}
+          </span>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={onResetFilters}
+              className="flex h-8 items-center gap-1 rounded-lg border border-rose-200 bg-rose-50/70 px-2 text-xs font-bold text-rose-600 transition-colors hover:bg-rose-100 dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-400"
+              title="مسح الفلاتر"
+            >
+              <RotateCcw size={12} />
+              <span className="hidden sm:inline">مسح</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Collapsible Advanced Filters */}
+      {showAdvanced && (
+        <div className="border-[var(--app-border)]/70 grid grid-cols-2 gap-2 border-t pt-2 sm:flex sm:flex-wrap sm:items-center">
           <select
             value={currencyFilter}
-            onChange={e => setCurrencyFilter(e.target.value)}
+            onChange={e => {
+              setCurrencyFilter(e.target.value);
+            }}
             aria-label="تصفية حسب العملة"
-            className="focus:outline-hidden h-7 min-w-0 rounded-md border border-[var(--app-border)] bg-[var(--app-bg)] px-1.5 text-[10px] font-bold text-[var(--app-text)] focus:border-blue-500 sm:h-8 sm:rounded-lg sm:px-2 sm:text-xs"
+            className="focus:outline-hidden h-8 min-w-0 rounded-lg border border-[var(--app-border)] bg-[var(--app-bg)] px-2 text-xs font-bold text-[var(--app-text)] focus:border-blue-500"
           >
-            <option value="all">العملة</option>
+            <option value="all">كل العملات</option>
             <option value="SAR">ر.س (SAR)</option>
             <option value="YER">ر.ي (YER)</option>
             <option value="USD">دولار (USD)</option>
@@ -102,7 +151,6 @@ export const BondsToolbar: React.FC<BondsToolbarProps> = ({
             <option value="CNY">يوان (CNY)</option>
           </select>
 
-          {/* Sort Selector */}
           <select
             value={`${sortBy}_${sortOrder}`}
             onChange={e => {
@@ -111,7 +159,7 @@ export const BondsToolbar: React.FC<BondsToolbarProps> = ({
               setSortOrder(order as BondSortOrder);
             }}
             aria-label="ترتيب وفرز السندات"
-            className="focus:outline-hidden h-7 min-w-0 rounded-md border border-[var(--app-border)] bg-[var(--app-bg)] px-1.5 text-[10px] font-bold text-[var(--app-text)] focus:border-blue-500 sm:h-8 sm:rounded-lg sm:px-2 sm:text-xs"
+            className="focus:outline-hidden h-8 min-w-0 rounded-lg border border-[var(--app-border)] bg-[var(--app-bg)] px-2 text-xs font-bold text-[var(--app-text)] focus:border-blue-500"
           >
             <option value="date_desc">الأحدث</option>
             <option value="date_asc">الأقدم</option>
@@ -121,48 +169,32 @@ export const BondsToolbar: React.FC<BondsToolbarProps> = ({
             <option value="number_asc">رقم (تصاعدي)</option>
           </select>
 
-          {/* Counter & Reset */}
-          <div className="flex items-center justify-end gap-1">
-            <span className="truncate rounded-full bg-blue-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 sm:px-2 sm:text-[11px]">
-              {totalServerCount && totalServerCount > displayedCount
-                ? `${displayedCount}/${totalServerCount}`
-                : `${displayedCount} سند`}
-            </span>
-
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={onResetFilters}
-                className="flex h-7 items-center gap-1 rounded-md border border-rose-200 bg-rose-50/50 px-1.5 text-[10px] font-bold text-rose-600 transition-colors hover:bg-rose-100 dark:border-rose-900/40 dark:bg-rose-950/20 dark:text-rose-400 sm:h-8 sm:rounded-lg sm:px-2 sm:text-xs"
-                title="مسح الفلاتر"
-              >
-                <RotateCcw size={11} />
-                <span className="hidden sm:inline">مسح</span>
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Custom Date Range Row */}
-      {datePreset === 'custom' && (
-        <div className="border-[var(--app-border)]/60 flex flex-wrap items-center gap-2 border-t pt-2">
-          <div className="flex items-center gap-1.5">
-            <label className="text-xs font-bold text-[var(--app-text-secondary)]">من تاريخ:</label>
+          <div className="col-span-2 flex flex-wrap items-center gap-1.5 sm:col-span-1">
+            <label htmlFor={fromId} className="text-[11px] font-bold text-[var(--app-text-secondary)]">
+              من:
+            </label>
             <input
+              id={fromId}
               type="date"
               value={dateFrom || ''}
-              onChange={e => setDateFrom(e.target.value)}
-              className="h-8 rounded-md border border-[var(--app-border)] bg-[var(--app-bg)] px-2 text-xs font-bold text-[var(--app-text)]"
+              onChange={e => {
+                setDatePreset('custom');
+                setDateFrom(e.target.value);
+              }}
+              className="h-8 rounded-lg border border-[var(--app-border)] bg-[var(--app-bg)] px-2 text-xs font-bold text-[var(--app-text)]"
             />
-          </div>
-          <div className="flex items-center gap-1.5">
-            <label className="text-xs font-bold text-[var(--app-text-secondary)]">إلى تاريخ:</label>
+            <label htmlFor={toId} className="text-[11px] font-bold text-[var(--app-text-secondary)]">
+              إلى:
+            </label>
             <input
+              id={toId}
               type="date"
               value={dateTo || ''}
-              onChange={e => setDateTo(e.target.value)}
-              className="h-8 rounded-md border border-[var(--app-border)] bg-[var(--app-bg)] px-2 text-xs font-bold text-[var(--app-text)]"
+              onChange={e => {
+                setDatePreset('custom');
+                setDateTo(e.target.value);
+              }}
+              className="h-8 rounded-lg border border-[var(--app-border)] bg-[var(--app-bg)] px-2 text-xs font-bold text-[var(--app-text)]"
             />
           </div>
         </div>

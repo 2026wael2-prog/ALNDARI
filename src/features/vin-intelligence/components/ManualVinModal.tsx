@@ -289,7 +289,7 @@ export const ManualVinModal: React.FC<ManualVinModalProps> = ({
         </div>
 
         {/* Grid: Year, Engine, Market, Submodel */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-4">
           {/* Year */}
           <div className="space-y-1">
             <span className="text-xs font-bold text-slate-600 dark:text-slate-300">سنة الصنع:</span>
@@ -365,7 +365,7 @@ export const ManualVinModal: React.FC<ManualVinModalProps> = ({
         </div>
 
         {/* Toggles: Transmission, Drive Type, Fuel Type */}
-        <div className="grid grid-cols-1 gap-3 pt-1 md:grid-cols-3">
+        <div className="grid grid-cols-3 gap-2 pt-1 md:gap-3">
           {/* Transmission */}
           <div className="space-y-1 rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-800/40">
             <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">

@@ -258,7 +258,7 @@ export const WorkspaceTabBar: React.FC = React.memo(() => {
               />
 
               {/* Title */}
-              <span className="flex-1 truncate text-xs tracking-tight">{tab.title}</span>
+              <span className="flex-1 truncate text-[13px] font-extrabold tracking-tight">{tab.title}</span>
 
               {/* Unsaved Changes Dot */}
               {tab.isDirty && (

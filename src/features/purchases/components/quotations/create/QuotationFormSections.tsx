@@ -18,7 +18,7 @@ export const QuotationTermsSection = ({
   onPaymentTermsChange: (value: string) => void;
   onNotesChange: (value: string) => void;
 }): React.ReactElement => (
-  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+  <div className="grid grid-cols-2 gap-2.5 md:gap-4">
     <div className="space-y-1.5">
       <label htmlFor="quotation-payment-terms" className={PLAIN_FIELD_LABEL_CLASS}>
         شروط الدفع

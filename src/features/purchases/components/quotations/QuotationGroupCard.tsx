@@ -1,5 +1,5 @@
 /* eslint-disable max-lines-per-function */
-import React from 'react';
+import type React from 'react';
 import { ChevronDown, ChevronUp, Scale, Truck } from 'lucide-react';
 import { formatCurrency } from '../../../../core/utils';
 import QuotationActionIcons from '../../../sales/components/quotations/QuotationActionIcons';
@@ -13,6 +13,7 @@ interface QuotationRowHeaderProps {
   isExpanded: boolean;
   onQuotationAction?: ((quotationId: string, action: QuotationRowAction) => void) | undefined;
   onOpenShipment?: ((quotationId: string, quotationNumber: string, supplierName: string) => void) | undefined;
+  onConvertToPurchase?: ((quotationId: string) => void) | undefined;
 }
 
 const QuotationRowHeader: React.FC<QuotationRowHeaderProps> = ({
@@ -20,6 +21,7 @@ const QuotationRowHeader: React.FC<QuotationRowHeaderProps> = ({
   isExpanded,
   onQuotationAction,
   onOpenShipment,
+  onConvertToPurchase,
 }) => {
   const status = STATUS_CONFIG[quotation.status];
   return (
@@ -67,6 +69,16 @@ const QuotationRowHeader: React.FC<QuotationRowHeaderProps> = ({
             onAction={action => {
               onQuotationAction(quotation.id, action);
             }}
+            convertTitle="تحويل لفاتورة مشتريات"
+            onConvert={
+              onConvertToPurchase !== undefined &&
+              quotation.status !== 'converted' &&
+              quotation.status !== 'rejected'
+                ? () => {
+                    onConvertToPurchase(quotation.id);
+                  }
+                : undefined
+            }
           />
         )}
       </div>
@@ -80,6 +92,7 @@ interface QuotationRowProps {
   onToggleExpand: () => void;
   onQuotationAction?: ((quotationId: string, action: QuotationRowAction) => void) | undefined;
   onOpenShipment?: ((quotationId: string, quotationNumber: string, supplierName: string) => void) | undefined;
+  onConvertToPurchase?: ((quotationId: string) => void) | undefined;
 }
 
 export const QuotationRow: React.FC<QuotationRowProps> = ({
@@ -88,6 +101,7 @@ export const QuotationRow: React.FC<QuotationRowProps> = ({
   onToggleExpand,
   onQuotationAction,
   onOpenShipment,
+  onConvertToPurchase,
 }) => (
   <div className="transition-colors hover:bg-gray-50/50 dark:hover:bg-slate-800/30">
     <div
@@ -107,6 +121,7 @@ export const QuotationRow: React.FC<QuotationRowProps> = ({
         isExpanded={isExpanded}
         onQuotationAction={onQuotationAction}
         onOpenShipment={onOpenShipment}
+        onConvertToPurchase={onConvertToPurchase}
       />
     </div>
 
@@ -169,6 +184,8 @@ interface QuotationGroupCardProps {
   onQuotationAction?: ((quotationId: string, action: QuotationRowAction) => void) | undefined;
   /** تتبع الشحنة البرية عبر مكاتب شركات الشحن (صنعاء ➔ المهرة) */
   onOpenShipment?: ((quotationId: string, quotationNumber: string, supplierName: string) => void) | undefined;
+  /** تحويل عرض المورد مباشرة إلى فاتورة مشتريات */
+  onConvertToPurchase?: ((quotationId: string) => void) | undefined;
 }
 
 export const QuotationGroupCard: React.FC<QuotationGroupCardProps> = ({
@@ -179,6 +196,7 @@ export const QuotationGroupCard: React.FC<QuotationGroupCardProps> = ({
   onCompare,
   onQuotationAction,
   onOpenShipment,
+  onConvertToPurchase,
 }) => (
   <div className="overflow-hidden rounded-2xl border border-gray-100 bg-[var(--app-surface)] shadow-sm dark:border-slate-800">
     <QuotationGroupHeader group={group} compareGroupId={compareGroupId} onCompare={onCompare} />
@@ -193,6 +211,7 @@ export const QuotationGroupCard: React.FC<QuotationGroupCardProps> = ({
           }}
           onQuotationAction={onQuotationAction}
           onOpenShipment={onOpenShipment}
+          onConvertToPurchase={onConvertToPurchase}
         />
       ))}
     </div>

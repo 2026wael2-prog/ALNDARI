@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import type { QuotationDetailItem, QuotationDetailRow } from '@/features/sales/api/quotationsApi';
 import { salesQuotationsApi } from '@/features/sales/api/quotationsApi';
 import { useSalesStore, type SalesCartItem } from '@/features/sales/store';
+import { usePurchaseStore } from '@/features/purchases/store';
 
 const text = (value: string | null | undefined): string => value ?? '';
 
@@ -23,7 +24,46 @@ const toCartItem = (item: QuotationDetailItem): SalesCartItem => {
   };
 };
 
-const applyQuotationToCart = (quotation: QuotationDetailRow): void => {
+const applyPurchaseQuotationToCart = (quotation: QuotationDetailRow): void => {
+  const { resetCart, setSupplier, setMetadata, bulkLoadItems } = usePurchaseStore.getState();
+  resetCart();
+
+  const party = quotation.party;
+  if (party !== null) {
+    setSupplier({ id: party.id, name: party.name });
+  }
+
+  const qMeta = quotation as QuotationDetailRow & {
+    currency_code?: string | null;
+    exchange_rate?: number | null;
+  };
+  if (qMeta.currency_code) {
+    setMetadata('currency', qMeta.currency_code);
+  }
+  if (qMeta.exchange_rate && qMeta.exchange_rate > 0) {
+    setMetadata('exchangeRate', qMeta.exchange_rate);
+  }
+
+  bulkLoadItems(
+    quotation.quotation_items.map(item => ({
+      productId: text(item.product_id),
+      sku: text(item.product?.sku),
+      partNumber: text(item.product?.part_number),
+      brand: text(item.product?.brand),
+      name: text(item.product?.name_ar) !== '' ? text(item.product?.name_ar) : item.description,
+      quantity: item.quantity,
+      costPrice: item.unit_price,
+      discount: item.discount_percent > 0 ? (item.unit_price * item.discount_percent) / 100 : 0,
+    }))
+  );
+};
+
+export const applyQuotationToCart = (quotation: QuotationDetailRow): void => {
+  if (quotation.type === 'purchase') {
+    applyPurchaseQuotationToCart(quotation);
+    return;
+  }
+
   const { resetCart, setCustomer, setMetadata, calculateTotals } = useSalesStore.getState();
   resetCart();
 
@@ -36,7 +76,7 @@ const applyQuotationToCart = (quotation: QuotationDetailRow): void => {
     });
   }
 
-  setMetadata('invoiceType', 'credit');
+  setMetadata('invoiceType', party !== null ? 'credit' : 'cash');
   const qMeta = quotation as QuotationDetailRow & {
     currency_code?: string | null;
     exchange_rate?: number | null;

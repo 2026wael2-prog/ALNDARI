@@ -43,7 +43,7 @@ const AddAssetModal: React.FC<Props> = ({ isOpen, onClose, onSubmit, isLoading }
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="تسجيل أصل ثابت جديد" size="md">
       <form onSubmit={handleSubmit} className="space-y-4 p-1">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
           <div>
             <label className="mb-1 block text-xs font-bold text-[var(--app-text)]">
               اسم الأصل <span className="text-rose-500">*</span>
@@ -77,7 +77,7 @@ const AddAssetModal: React.FC<Props> = ({ isOpen, onClose, onSubmit, isLoading }
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
           <div>
             <label className="mb-1 block text-xs font-bold text-[var(--app-text)]">
               تصنيف الأصل
@@ -113,7 +113,7 @@ const AddAssetModal: React.FC<Props> = ({ isOpen, onClose, onSubmit, isLoading }
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
           <div>
             <label className="mb-1 block text-xs font-bold text-[var(--app-text)]">
               تكلفة الشراء (ر.س) <span className="text-rose-500">*</span>

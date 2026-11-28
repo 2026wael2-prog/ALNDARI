@@ -204,7 +204,7 @@ const TransferWarehousePicker: React.FC<Props> = ({
   setToWh,
 }) => {
   return (
-    <div className="relative grid grid-cols-1 gap-2 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-2 shadow-sm md:grid-cols-2">
+    <div className="relative grid grid-cols-2 gap-2 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-2 shadow-sm">
       <div className="space-y-1">
         <label className="mb-0.5 flex w-fit items-center gap-1.5 rounded border border-rose-100 bg-[var(--app-bg)] px-2 py-0.5 text-[11px] font-black uppercase text-rose-600 dark:border-rose-900/30">
           <Box size={11} />

@@ -194,7 +194,7 @@ const invoiceColumn = {
       {row.type === 'purchase_return' && <ArrowLeftRight size={14} className="text-red-500" />}
       <span
         dir="ltr"
-        className={`font-mono font-bold ${row.type === 'purchase_return' ? 'text-red-700' : 'text-blue-700'}`}
+        className={`font-mono text-[13px] font-black sm:text-sm ${row.type === 'purchase_return' ? 'text-rose-700 dark:text-rose-400' : 'text-blue-700 dark:text-blue-400'}`}
       >
         {row.invoice_number ?? ''}
       </span>
@@ -212,7 +212,7 @@ const invoiceColumn = {
 const dateColumn = {
   header: 'التاريخ',
   accessor: (row: PurchaseTableRow): React.ReactElement => (
-    <span dir="ltr" className="font-mono font-bold text-gray-500">
+    <span dir="ltr" className="font-mono text-[13px] font-bold text-slate-700 dark:text-slate-300">
       {row.issue_date}
     </span>
   ),
@@ -285,16 +285,18 @@ const PurchaseItemsCell = ({
 const supplierColumn = {
   header: 'المورد',
   accessor: (row: PurchaseTableRow): React.ReactElement => (
-    <div className="flex flex-col gap-1">
-      <span className="font-bold text-gray-800 dark:text-slate-200">{getSupplierName(row)}</span>
+    <div className="flex flex-col gap-0.5">
+      <span className="text-[13.5px] font-extrabold text-slate-900 dark:text-white sm:text-sm">
+        {getSupplierName(row)}
+      </span>
       {row.party_phone && (
-        <span className="font-mono text-[10px] text-gray-500 dark:text-slate-400">
+        <span className="font-mono text-xs font-bold text-slate-600 dark:text-slate-300">
           {row.party_phone}
         </span>
       )}
     </div>
   ),
-  width: '150px',
+  width: '160px',
 };
 
 const itemsColumn = {
@@ -309,12 +311,16 @@ const paymentColumn = {
   header: 'طريقة الدفع',
   accessor: (row: PurchaseTableRow): React.ReactElement => (
     <span
-      className={`rounded px-2 py-0.5 text-[10px] font-bold ${row.payment_method === 'cash' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'}`}
+      className={`inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-extrabold ${
+        row.payment_method === 'cash'
+          ? 'border-emerald-200 bg-emerald-100 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
+          : 'border-rose-200 bg-rose-100 text-rose-800 dark:border-rose-800 dark:bg-rose-900/40 dark:text-rose-300'
+      }`}
     >
-      {row.payment_method === 'cash' ? 'نقدي' : 'أجل'}
+      {row.payment_method === 'cash' ? 'نقدي' : 'آجل'}
     </span>
   ),
-  width: '100px',
+  width: '105px',
   className: 'text-center',
 };
 const totalColumn = {
@@ -323,12 +329,12 @@ const totalColumn = {
     <div className="flex flex-col items-end">
       <span
         dir="ltr"
-        className={`font-mono text-sm font-bold leading-none md:text-base ${row.type === 'purchase_return' ? 'text-rose-600' : 'text-emerald-600'}`}
+        className={`font-mono text-sm font-black leading-none md:text-base ${row.type === 'purchase_return' ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'}`}
       >
         {formatCurrency(getDocumentAmount(row), row.currency_code ?? undefined)}
       </span>
       {hasForeignCurrency(row) && (
-        <span dir="ltr" className="mt-1 text-xs font-bold text-blue-500">
+        <span dir="ltr" className="mt-1 text-xs font-extrabold text-blue-600 dark:text-blue-400">
           {formatCurrency(getBaseAmount(row), 'SAR')}
         </span>
       )}
@@ -341,7 +347,7 @@ const statusColumn = {
   accessor: (row: PurchaseTableRow): React.ReactElement => {
     const statusMeta = getPurchaseStatusMeta(row.status);
     return (
-      <span className={`rounded px-2 py-1 text-[10px] font-bold ${statusMeta.badgeCls}`}>
+      <span className={`inline-flex items-center rounded-md px-2.5 py-1 text-xs font-extrabold ${statusMeta.badgeCls}`}>
         {statusMeta.label}
       </span>
     );

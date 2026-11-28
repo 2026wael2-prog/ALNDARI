@@ -1,5 +1,5 @@
-/* eslint-disable max-lines-per-function */
-import React, { useMemo } from 'react';
+/* eslint-disable max-lines-per-function, complexity */
+import { useMemo, type FC } from 'react';
 import { Truck } from 'lucide-react';
 import { formatCurrency } from '../../../../core/utils';
 import { formatLocalDate } from '../../../../core/utils/dateUtils';
@@ -33,14 +33,16 @@ interface DetailedQuotationsTableRowProps {
   isFirstItem: boolean;
   onQuotationAction?: ((quotationId: string, action: QuotationRowAction) => void) | undefined;
   onOpenShipment?: ((quotationId: string, quotationNumber: string, supplierName: string) => void) | undefined;
+  onConvertToPurchase?: ((quotationId: string) => void) | undefined;
 }
 
-const DetailedQuotationsTableRow: React.FC<DetailedQuotationsTableRowProps> = ({
+const DetailedQuotationsTableRow: FC<DetailedQuotationsTableRowProps> = ({
   item,
   index,
   isFirstItem,
   onQuotationAction,
   onOpenShipment,
+  onConvertToPurchase,
 }) => {
   const status = STATUS_CONFIG[item.status];
   return (
@@ -125,6 +127,16 @@ const DetailedQuotationsTableRow: React.FC<DetailedQuotationsTableRowProps> = ({
                 onAction={action => {
                   onQuotationAction(item.quotationId, action);
                 }}
+                convertTitle="تحويل لفاتورة مشتريات"
+                onConvert={
+                  onConvertToPurchase !== undefined &&
+                  item.status !== 'converted' &&
+                  item.status !== 'rejected'
+                    ? () => {
+                        onConvertToPurchase(item.quotationId);
+                      }
+                    : undefined
+                }
               />
             )}
           </div>
@@ -134,7 +146,7 @@ const DetailedQuotationsTableRow: React.FC<DetailedQuotationsTableRowProps> = ({
   );
 };
 
-const DetailedQuotationsTableHeader: React.FC = () => (
+const DetailedQuotationsTableHeader: FC = () => (
   <thead>
     <tr className="border-b border-gray-200 bg-gray-50 text-gray-700 dark:border-slate-700 dark:bg-slate-800 dark:text-gray-300">
       <th className="w-10 px-3 py-3 text-right text-xs font-bold">#</th>
@@ -162,12 +174,15 @@ interface DetailedQuotationsTableProps {
   onQuotationAction?: ((quotationId: string, action: QuotationRowAction) => void) | undefined;
   /** فتح نافذة تتبع الشحنة البرية (صنعاء ➔ المهرة) */
   onOpenShipment?: ((quotationId: string, quotationNumber: string, supplierName: string) => void) | undefined;
+  /** تحويل عرض المورد مباشرة إلى فاتورة مشتريات */
+  onConvertToPurchase?: ((quotationId: string) => void) | undefined;
 }
 
-export const DetailedQuotationsTable: React.FC<DetailedQuotationsTableProps> = ({
+export const DetailedQuotationsTable: FC<DetailedQuotationsTableProps> = ({
   quotations,
   onQuotationAction,
   onOpenShipment,
+  onConvertToPurchase,
 }) => {
   const flatItems = useMemo(
     () =>
@@ -225,6 +240,7 @@ export const DetailedQuotationsTable: React.FC<DetailedQuotationsTableProps> = (
                 isFirstItem={index === 0 || flatItems[index - 1]?.quotationId !== item.quotationId}
                 onQuotationAction={onQuotationAction}
                 onOpenShipment={onOpenShipment}
+                onConvertToPurchase={onConvertToPurchase}
               />
             ))}
           </tbody>

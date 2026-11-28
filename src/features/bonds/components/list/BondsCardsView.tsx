@@ -32,12 +32,12 @@ export const BondsCardsView: React.FC<BondsCardsViewProps> = ({
   onExport,
   onDelete,
 }) => (
-  <div className="animate-in fade-in slide-in-from-bottom-2 grid grid-cols-1 gap-4 duration-500 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+  <div className="animate-in fade-in slide-in-from-bottom-2 grid grid-cols-2 gap-2 duration-500 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
     {bonds.map(bond => (
       <div
         key={bond.id}
         onClick={() => onPreviewBond?.(bond)}
-        className="group relative cursor-pointer overflow-hidden rounded-2xl border border-gray-100 bg-[var(--app-surface)] p-4 shadow-sm transition-all hover:border-blue-200 hover:shadow-md dark:border-slate-800 dark:hover:border-blue-900/30"
+        className="group relative cursor-pointer overflow-hidden rounded-xl border border-gray-100 bg-[var(--app-surface)] p-2.5 shadow-sm transition-all hover:border-blue-200 hover:shadow-md dark:border-slate-800 dark:hover:border-blue-900/30 sm:rounded-2xl sm:p-4"
       >
         <div
           className={cn(
@@ -46,28 +46,28 @@ export const BondsCardsView: React.FC<BondsCardsViewProps> = ({
           )}
         />
 
-        <div className="relative mb-4 flex items-start justify-between">
+        <div className="relative mb-2 flex items-start justify-between gap-1 sm:mb-4">
           <div
             className={cn(
-              'rounded-xl border p-2 transition-colors',
+              'shrink-0 rounded-lg border p-1.5 transition-colors sm:rounded-xl sm:p-2',
               bond.type === 'receipt'
                 ? 'border-emerald-100 bg-emerald-50 text-emerald-600 dark:border-emerald-800/40 dark:bg-emerald-900/20'
                 : 'border-rose-100 bg-rose-50 text-rose-600 dark:border-rose-800/40 dark:bg-rose-900/20'
             )}
           >
             {bond.type === 'receipt' ? (
-              <ArrowDownCircle size={20} />
+              <ArrowDownCircle size={16} className="sm:h-5 sm:w-5" />
             ) : (
-              <ArrowUpCircle size={20} />
+              <ArrowUpCircle size={16} className="sm:h-5 sm:w-5" />
             )}
           </div>
-          <div className="text-left font-mono">
-            <span className="mb-1 block text-[10px] font-bold uppercase text-gray-400 dark:text-slate-500">
+          <div className="min-w-0 text-left font-mono">
+            <span className="mb-0.5 hidden text-[10px] font-bold uppercase text-gray-400 dark:text-slate-500 sm:block">
               المبلغ
             </span>
             <span
               className={cn(
-                'text-lg font-black tracking-tighter',
+                'block truncate text-xs font-black tracking-tighter sm:text-lg',
                 bond.type === 'receipt' ? 'text-emerald-600' : 'text-rose-600'
               )}
             >
@@ -77,37 +77,37 @@ export const BondsCardsView: React.FC<BondsCardsViewProps> = ({
           </div>
         </div>
 
-        <div className="relative space-y-3">
+        <div className="relative space-y-1.5 sm:space-y-3">
           <div>
-            <span className="mb-1 flex items-center gap-1 font-mono text-[10px] font-bold uppercase text-gray-400 dark:text-slate-500">
+            <span className="mb-0.5 flex items-center gap-1 font-mono text-[10px] font-bold uppercase text-gray-400 dark:text-slate-500">
               <FileText size={10} /> {bond.payment_number}
             </span>
-            <h4 className="line-clamp-1 text-xs font-bold text-gray-800 dark:text-slate-100">
+            <h4 className="line-clamp-1 text-[11px] font-bold text-gray-800 dark:text-slate-100 sm:text-xs">
               {bond.description || 'بدون بيان'}
             </h4>
           </div>
 
-          <div className="flex items-center gap-2 border-y border-gray-50 py-2 dark:border-slate-800/50">
-            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-400 dark:bg-slate-800">
-              <User size={12} />
+          <div className="flex items-center gap-1.5 border-y border-gray-50 py-1.5 dark:border-slate-800/50 sm:gap-2 sm:py-2">
+            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-400 dark:bg-slate-800 sm:h-6 sm:w-6">
+              <User size={11} />
             </div>
-            <span className="truncate text-xs font-bold text-gray-600 dark:text-slate-400">
+            <span className="truncate text-[11px] font-bold text-gray-600 dark:text-slate-400 sm:text-xs">
               {bond.party_name || bond.account_name}
             </span>
           </div>
 
           <div
-            className="flex flex-wrap items-center justify-between gap-2 pt-1.5"
+            className="flex items-center justify-between gap-1 pt-0.5 sm:pt-1.5"
             onClick={e => {
               e.stopPropagation();
             }}
           >
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1 font-mono text-[10px] font-bold text-gray-400 dark:text-slate-500">
-                <Calendar size={11} />
+            <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+              <div className="flex items-center gap-0.5 truncate font-mono text-[10px] font-bold text-gray-400 dark:text-slate-500">
+                <Calendar size={10} className="hidden shrink-0 sm:inline" />
                 {bond.date}
               </div>
-              <div className="flex items-center gap-1 text-[10px] font-bold uppercase text-blue-500">
+              <div className="hidden items-center gap-1 text-[10px] font-bold uppercase text-blue-500 sm:flex">
                 <Wallet size={11} />
                 {bond.payment_method === 'cash'
                   ? 'نقداً'
@@ -116,53 +116,53 @@ export const BondsCardsView: React.FC<BondsCardsViewProps> = ({
                     : bond.payment_method || 'نقداً'}
               </div>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
               {onPreviewBond && (
                 <button
                   type="button"
                   onClick={() => {
                     onPreviewBond(bond);
                   }}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-50 text-slate-500 hover:bg-blue-50 hover:text-blue-600 dark:bg-slate-800/60 dark:hover:bg-blue-900/20 sm:h-7 sm:w-7 sm:rounded-lg sm:bg-transparent"
+                  className="hidden h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-900/20 sm:flex"
                   title="معاينة السند"
                 >
-                  <Eye size={15} />
+                  <Eye size={14} />
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => onWhatsAppShare(bond)}
-                className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50/70 text-emerald-600 hover:bg-emerald-100 dark:bg-emerald-950/30 dark:text-emerald-400 sm:h-7 sm:w-7 sm:rounded-lg sm:bg-transparent sm:text-gray-400 sm:hover:text-emerald-500"
+                className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50/70 text-emerald-600 hover:bg-emerald-100 dark:bg-emerald-950/30 dark:text-emerald-400 sm:bg-transparent sm:text-gray-400 sm:hover:text-emerald-500"
                 title="إرسال عبر واتساب للعميل"
               >
-                <MessageCircle size={15} />
+                <MessageCircle size={13} />
               </button>
               <button
                 type="button"
                 onClick={() => (onPrintBond ?? onPreviewBond)?.(bond)}
-                className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50/70 text-indigo-600 hover:bg-indigo-100 dark:bg-indigo-950/30 dark:text-indigo-400 sm:h-7 sm:w-7 sm:rounded-lg sm:bg-transparent sm:text-gray-400 sm:hover:text-indigo-500"
+                className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50/70 text-indigo-600 hover:bg-indigo-100 dark:bg-indigo-950/30 dark:text-indigo-400 sm:bg-transparent sm:text-gray-400 sm:hover:text-indigo-500"
                 title="طباعة السند الرسمي"
               >
-                <Printer size={15} />
+                <Printer size={13} />
               </button>
               <button
                 type="button"
                 onClick={() => onExport(bond)}
-                className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-50 text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:bg-slate-800/60 dark:hover:bg-slate-800 sm:h-7 sm:w-7 sm:rounded-lg sm:bg-transparent sm:text-gray-400"
+                className="hidden h-7 w-7 items-center justify-center rounded-lg text-gray-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 sm:flex"
                 title="تصدير إكسل"
               >
-                <Download size={15} />
+                <Download size={14} />
               </button>
-              <span className="mx-0.5 h-4 w-px bg-slate-200 dark:bg-slate-700" />
+              <span className="mx-0.5 hidden h-4 w-px bg-slate-200 dark:bg-slate-700 sm:inline-block" />
               <button
                 type="button"
                 onClick={() => {
                   onDelete(bond.id, bond.payment_number);
                 }}
-                className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50/60 text-rose-500 hover:bg-rose-100 dark:bg-rose-950/20 sm:h-7 sm:w-7 sm:rounded-lg sm:bg-transparent sm:text-gray-400 sm:hover:text-rose-500"
+                className="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-50/60 text-rose-500 hover:bg-rose-100 dark:bg-rose-950/20 sm:bg-transparent sm:text-gray-400 sm:hover:text-rose-500"
                 title="حذف"
               >
-                <Trash2 size={15} />
+                <Trash2 size={13} />
               </button>
             </div>
           </div>

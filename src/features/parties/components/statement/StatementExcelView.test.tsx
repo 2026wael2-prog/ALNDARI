@@ -106,6 +106,6 @@ describe('StatementExcelView', () => {
     expect(screen.getByRole('button', { name: 'واضح' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'كبير' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'كبير' }));
-    expect(screen.getByRole('grid').className).toContain('text-[15px]');
+    expect(screen.getByRole('grid').className).toContain('text-base');
   });
 });

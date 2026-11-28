@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import { Plus, Search, Trash2 } from 'lucide-react';
 import { formatCurrency } from '../../../../../core/utils';
 import type { ItemRow } from './types';
@@ -56,11 +56,12 @@ const DescriptionCell = ({
       />
       <button
         type="button"
-        aria-label="البحث عن منتج"
+        aria-label="فتح المستكشف الذكي للأصناف"
+        title="فتح المستكشف الذكي للأصناف (F2)"
         onClick={() => {
           onSearch(index, item.description);
         }}
-        className="absolute left-0 top-1/2 -translate-y-1/2 rounded p-0.5 text-gray-300 opacity-0 transition-all hover:bg-violet-100 hover:text-violet-600 group-hover/search:opacity-100 dark:hover:bg-violet-900/30 max-md:opacity-100"
+        className="absolute left-0 top-1/2 -translate-y-1/2 rounded p-1 text-violet-500 transition-all hover:bg-violet-100 hover:text-violet-700 dark:hover:bg-violet-900/30"
       >
         <Search size={13} />
       </button>
@@ -298,28 +299,39 @@ const QuotationItemsTableColumns = (): React.ReactElement => (
   </thead>
 );
 
-/** شريط عنوان الجدول مع زر «إضافة بند». */
+/** شريط عنوان الجدول مع زر «المستكشف الذكي للأصناف» و«إضافة بند». */
 const QuotationItemsTableHeaderBar = ({
   count,
   onAdd,
+  onOpenExplorer,
 }: {
   count: number;
   onAdd: () => void;
+  onOpenExplorer: () => void;
 }): React.ReactElement => (
-  <div className="flex items-center justify-between border-b border-gray-200 bg-gradient-to-l from-violet-50 to-purple-50/60 px-3 py-2 dark:border-slate-700 dark:from-violet-900/20 dark:to-purple-900/10">
+  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 bg-gradient-to-l from-violet-50 to-purple-50/60 px-3 py-2 dark:border-slate-700 dark:from-violet-900/20 dark:to-purple-900/10">
     <h3 className="flex items-center gap-1.5 text-sm font-bold text-violet-700 dark:text-violet-300">
       بنود العرض
       <span className="rounded-full bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold text-violet-600 dark:bg-violet-900/40">
         {count}
       </span>
     </h3>
-    <button
-      type="button"
-      onClick={onAdd}
-      className="flex items-center gap-1 rounded-lg border border-violet-200 bg-white px-3 py-1 text-xs font-bold text-violet-600 shadow-sm transition-all hover:bg-violet-600 hover:text-white dark:border-violet-700 dark:bg-slate-800 dark:hover:bg-violet-600"
-    >
-      <Plus size={12} /> إضافة بند
-    </button>
+    <div className="flex items-center gap-2">
+      <button
+        type="button"
+        onClick={onOpenExplorer}
+        className="flex items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-1 text-xs font-extrabold text-white shadow-sm transition-all hover:bg-violet-700"
+      >
+        <Search size={12} /> المستكشف الذكي للأصناف
+      </button>
+      <button
+        type="button"
+        onClick={onAdd}
+        className="flex items-center gap-1 rounded-lg border border-violet-200 bg-white px-3 py-1 text-xs font-bold text-violet-600 shadow-sm transition-all hover:bg-violet-600 hover:text-white dark:border-violet-700 dark:bg-slate-800 dark:hover:bg-violet-600"
+      >
+        <Plus size={12} /> إضافة بند
+      </button>
+    </div>
   </div>
 );
 
@@ -342,7 +354,15 @@ export const QuotationItemsTable = ({
   onSearch,
 }: QuotationItemsTableProps): React.ReactElement => (
   <div className="overflow-hidden rounded-xl border border-gray-200 bg-[var(--app-surface)] shadow-sm dark:border-slate-700">
-    <QuotationItemsTableHeaderBar count={items.length} onAdd={onAdd} />
+    <QuotationItemsTableHeaderBar
+      count={items.length}
+      onAdd={onAdd}
+      onOpenExplorer={() => {
+        const emptyIdx = items.findIndex(i => !i.description.trim());
+        const targetIdx = emptyIdx >= 0 ? emptyIdx : items.length - 1;
+        onSearch(Math.max(0, targetIdx), '');
+      }}
+    />
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-sm">
         <QuotationItemsTableColumns />

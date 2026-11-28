@@ -103,8 +103,8 @@ const MicroHeader: React.FC<MicroHeaderProps> = ({
               </button>
             )}
             <div className="flex min-w-0 items-center gap-1 rounded-full border border-[var(--app-border)] bg-[var(--app-bg)]/60 px-2 py-0.5 sm:gap-1.5 sm:px-2.5">
-              <Icon className={cn('shrink-0', iconColor)} size={13} />
-              <h1 className="truncate whitespace-nowrap text-[11px] font-extrabold tracking-wide text-[var(--app-text)] sm:text-xs">
+              <Icon className={cn('shrink-0', iconColor)} size={15} />
+              <h1 className="truncate whitespace-nowrap text-xs font-black tracking-wide text-[var(--app-text)] sm:text-sm">
                 {title}
               </h1>
             </div>

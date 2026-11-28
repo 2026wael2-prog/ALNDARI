@@ -35,7 +35,7 @@ export const purchaseQuotationsApi = {
     supabase
       .from('quotations')
       .select(
-        'id, quotation_number, type, status, party_id, issue_date, valid_until, total_amount, currency_code, rfq_group_id, created_at, party:parties(name), quotation_items(id, product_id, description, quantity, unit_price, total, product:products(size, part_number, sku, brand, name_ar))'
+        'id, quotation_number, type, status, party_id, issue_date, valid_until, total_amount, currency_code, exchange_rate, rfq_group_id, created_at, party:parties(name), quotation_items(id, product_id, description, quantity, unit_price, total, product:products(size, part_number, sku, brand, name_ar))'
       )
       .eq('company_id', companyId)
       .eq('type', 'purchase')

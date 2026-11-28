@@ -2,6 +2,7 @@ import type { QuotationStatus } from '../../../sales/types/quotation';
 
 export interface QuotationItemDetail {
   id: string;
+  product_id: string | null;
   description: string;
   quantity: number;
   unit_price: number;
@@ -9,14 +10,17 @@ export interface QuotationItemDetail {
   size: string | null;
   part_number: string | null;
   sku: string | null;
+  brand: string | null;
 }
 
 export interface QuotationListRow {
   id: string;
   quotation_number: string;
   status: QuotationStatus;
+  party_id: string | null;
   total_amount: number;
   currency_code: string;
+  exchange_rate: number;
   rfq_group_id: string | null;
   created_at: string;
   supplier_name: string;
@@ -45,22 +49,24 @@ export const relationName = (value: unknown): string => {
   return 'مورد غير محدد';
 };
 
+const nonEmptyOrNull = (val: string): string | null => (val.trim() !== '' ? val : null);
+
 export const normalizeItemDetail = (value: unknown): QuotationItemDetail | null => {
   const row = asRecord(value);
   if (row === null) return null;
   const product = asRecord(row.product);
   const size = product ? stringValue(product.size) : stringValue(row.size);
-  const partNumber = product ? stringValue(product.part_number) : '';
-  const sku = product ? stringValue(product.sku) : '';
   return {
     id: stringValue(row.id),
+    product_id: nonEmptyOrNull(stringValue(row.product_id)),
     description: stringValue(row.description),
     quantity: numberValue(row.quantity),
     unit_price: numberValue(row.unit_price),
     total: numberValue(row.total),
-    size: size.trim() !== '' ? size : null,
-    part_number: partNumber.trim() !== '' ? partNumber : null,
-    sku: sku.trim() !== '' ? sku : null,
+    size: nonEmptyOrNull(size),
+    part_number: nonEmptyOrNull(product ? stringValue(product.part_number) : ''),
+    sku: nonEmptyOrNull(product ? stringValue(product.sku) : ''),
+    brand: nonEmptyOrNull(product ? stringValue(product.brand) : ''),
   };
 };
 
@@ -84,12 +90,16 @@ export const normalizeQuotation = (value: unknown): QuotationListRow | null => {
   const items = rawItems
     .map(normalizeItemDetail)
     .filter((item): item is QuotationItemDetail => item !== null);
+  const partyId = stringValue(row.party_id);
+  const exchangeRate = numberValue(row.exchange_rate);
   return {
     id,
     quotation_number: stringValue(row.quotation_number),
     status: status as QuotationStatus,
+    party_id: partyId.trim() !== '' ? partyId : null,
     total_amount: numberValue(row.total_amount),
     currency_code: stringValue(row.currency_code, 'SAR'),
+    exchange_rate: exchangeRate > 0 ? exchangeRate : 1,
     rfq_group_id: typeof row.rfq_group_id === 'string' ? row.rfq_group_id : null,
     created_at: stringValue(row.created_at),
     supplier_name: relationName(row.party),

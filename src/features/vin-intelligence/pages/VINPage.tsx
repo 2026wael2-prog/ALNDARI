@@ -81,53 +81,51 @@ const VINPage: React.FC = () => {
         }}
       />
 
-      {/* Active Vehicle Context Bar */}
+      {/* Active Vehicle Context Ribbon */}
       {vin.vehicle && (
-        <div className="border-b border-slate-200 bg-gradient-to-r from-blue-50 via-indigo-50/40 to-slate-50 px-4 py-2 text-xs shadow-xs dark:border-slate-800 dark:from-slate-900 dark:via-indigo-950/20 dark:to-slate-900">
+        <div className="border-b border-slate-200/90 bg-white/95 px-4 py-2 text-xs backdrop-blur-xs dark:border-slate-800 dark:bg-slate-900/95">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600 text-white shadow-xs">
-                <Car size={15} />
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600 text-white">
+                <Car size={14} />
               </div>
-              <div className="flex items-center gap-1.5 font-bold">
-                <span className="text-slate-500 dark:text-slate-400">السيارة الحالية:</span>
-                <span className="text-blue-700 dark:text-blue-300">
+              <div className="flex flex-wrap items-center gap-1.5 font-bold">
+                <span className="text-slate-900 dark:text-slate-100">
                   {activeVehicleNames?.makeAr} {activeVehicleNames?.modelAr}
                   {activeVehicleYears ? ` (${activeVehicleYears})` : ''}
                 </span>
                 {vin.vehicle.displacement != null && vin.vehicle.displacement !== '' && (
-                  <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[11px] font-semibold text-blue-800 dark:bg-blue-900/60 dark:text-blue-200">
+                  <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                     {vin.vehicle.displacement}L
                   </span>
                 )}
                 {vin.vehicle.market != null && vin.vehicle.market !== '' && (
-                  <span className="rounded bg-slate-200/80 px-1.5 py-0.5 text-[11px] text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                  <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                     {vin.vehicle.market}
                   </span>
                 )}
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  vin.reset();
-                  setActiveTab('decode');
-                }}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 shadow-xs transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                title="تفريغ السيارة الحالية واختيار أو فك سيارة جديدة"
-              >
-                <RotateCcw size={12} className="text-slate-500" />
-                تغيير السيارة / فك جديد
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                vin.reset();
+                setActiveTab('decode');
+              }}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              title="تفريغ السيارة الحالية واختيار أو فك سيارة جديدة"
+            >
+              <RotateCcw size={12} className="text-slate-500" />
+              تغيير السيارة
+            </button>
           </div>
         </div>
       )}
 
       <div className="relative z-20 flex flex-1 flex-col overflow-hidden">
-        <div className="custom-scrollbar flex-1 overflow-y-auto px-2 pb-24 pt-4 md:px-4 md:pt-5">
+        <div className="custom-scrollbar flex-1 overflow-y-auto px-3 pb-24 pt-4 md:px-6 md:pt-5">
+          <div className="mx-auto max-w-7xl">
           {activeTab === 'decode' && (
             <VinDecodeTab
               isDecoding={vin.isDecoding}
@@ -219,6 +217,7 @@ const VINPage: React.FC = () => {
               canAdd={canAddToInventory}
             />
           )}
+          </div>
         </div>
       </div>
     </div>

@@ -1,10 +1,16 @@
-import React from 'react';
-import { Sparkles, RefreshCw, Copy, Trash2, Plus, Check } from 'lucide-react';
+import type React from 'react';
+import { Sparkles, RefreshCw, Copy, Trash2, Plus, Check, CheckCircle2 } from 'lucide-react';
 import Button from '../../../ui/base/Button';
 import { cn } from '../../../core/utils';
 import { useFeedbackStore } from '../../feedback/store';
 import { generateSmartPartName } from '../utils/smartPartNamer';
-import type { ExcelGridPart, VehicleInfo } from '../types';
+import type { ExcelGridPart, InventoryMatchTier, PartInventoryMatch, VehicleInfo } from '../types';
+
+const MATCH_TIER_LABELS: Record<InventoryMatchTier, string> = {
+  part_number: 'مطابقة برقم القطعة',
+  alternative_number: 'مطابقة بالرقم البديل',
+  product_name: 'مطابقة باسم المنتج',
+};
 
 interface PartsGridTableProps {
   rows: ExcelGridPart[];
@@ -21,6 +27,9 @@ interface PartsGridTableProps {
   isAdding: boolean;
   vehicle: VehicleInfo | null;
   customVehicleTemplate: string;
+  matchesByRowId?: Record<string, PartInventoryMatch> | undefined;
+  existingSelectedCount?: number | undefined;
+  newSelectedCount?: number | undefined;
 }
 
 /* ──────────────────────────────────────────────────────────────────
@@ -154,6 +163,7 @@ const RowActionsCell: React.FC<RowActionsCellProps> = ({ partNumber, baseName, o
 interface PartsGridRowProps {
   row: ExcelGridPart;
   idx: number;
+  existingMatch?: PartInventoryMatch | undefined;
   onUpdate: (id: string, updates: Partial<ExcelGridPart>) => void;
   onDuplicate: (id: string) => void;
   onDelete: (id: string) => void;
@@ -161,14 +171,36 @@ interface PartsGridRowProps {
   onRegenerateName: (row: ExcelGridPart) => void;
 }
 
-const PartsGridRow: React.FC<PartsGridRowProps> = ({ row, idx, onUpdate, onDuplicate, onDelete, onInspect, onRegenerateName }) => (
-  <tr className={cn('hover:bg-blue-50/40 dark:hover:bg-blue-950/20 transition-colors group', row.selected === true ? 'bg-blue-50/30 dark:bg-blue-950/30' : 'bg-[var(--app-surface)]')}>
+const ExistingInventoryBadge: React.FC<{ match: PartInventoryMatch }> = ({ match }) => (
+  <div
+    title={`موجود مسبقاً في المخزون: ${match.name_ar} — لن يتم تكراره، سيتم ربطه بالسيارة فقط`}
+    className="mt-1 inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300"
+  >
+    <CheckCircle2 size={11} className="shrink-0" />
+    <span className="truncate max-w-[170px]">
+      بالمخزون ({match.quantity}) • {MATCH_TIER_LABELS[match.match_tier]}
+    </span>
+  </div>
+);
+
+const PartsGridRow: React.FC<PartsGridRowProps> = ({ row, idx, existingMatch, onUpdate, onDuplicate, onDelete, onInspect, onRegenerateName }) => (
+  <tr
+    className={cn(
+      'hover:bg-blue-50/40 dark:hover:bg-blue-950/20 transition-colors group',
+      existingMatch !== undefined
+        ? 'bg-emerald-50/40 dark:bg-emerald-950/15'
+        : row.selected === true
+          ? 'bg-blue-50/30 dark:bg-blue-950/30'
+          : 'bg-[var(--app-surface)]'
+    )}
+  >
     <td className="p-2 text-center">
       <input type="checkbox" checked={row.selected === true} onChange={(e) => { onUpdate(row._id, { selected: e.target.checked }); }} className="rounded text-blue-600 focus:ring-blue-500" />
     </td>
     <td className="p-2 text-center font-mono text-xs text-slate-400 font-bold">{idx + 1}</td>
     <td className="p-1.5">
       <GridTextInput value={row.partNumber} placeholder="رقم القطعة..." className="font-mono font-bold text-blue-600 dark:text-blue-400" onChange={(v) => { onUpdate(row._id, { partNumber: v }); }} />
+      {existingMatch !== undefined && <ExistingInventoryBadge match={existingMatch} />}
     </td>
     <td className="p-1.5">
       <GridTextInput value={row.baseName} placeholder="مثال: بلاكات..." className="font-bold" onChange={(v) => { onUpdate(row._id, { baseName: v }); }} />
@@ -227,18 +259,45 @@ const PartsGridHeader: React.FC<PartsGridHeaderProps> = ({ allSelected, onToggle
 interface PartsGridFooterProps {
   selectedCount: number;
   totalCount: number;
+  existingSelectedCount: number;
+  newSelectedCount: number;
   canAdd?: boolean | undefined;
   isAdding: boolean;
   onAddRow: () => void;
   onSave: () => void;
 }
 
-const PartsGridFooter: React.FC<PartsGridFooterProps> = ({ selectedCount, totalCount, canAdd, isAdding, onAddRow, onSave }) => (
+function buildSaveButtonLabel(selectedCount: number, newCount: number, existingCount: number): string {
+  if (existingCount > 0 && newCount === 0) {
+    return `ربط القطع الموجودة (${String(existingCount)}) بالسيارة فقط دون تكرار`;
+  }
+  if (existingCount > 0 && newCount > 0) {
+    return `إضافة ${String(newCount)} جديدة وربط ${String(existingCount)} موجودة`;
+  }
+  return `حفظ وإضافة القطع المحددة (${String(selectedCount)}) للمخزون`;
+}
+
+const PartsGridFooter: React.FC<PartsGridFooterProps> = ({
+  selectedCount,
+  totalCount,
+  existingSelectedCount,
+  newSelectedCount,
+  canAdd,
+  isAdding,
+  onAddRow,
+  onSave,
+}) => (
   <div className="p-3 bg-slate-50 dark:bg-slate-800/80 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
-    <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3">
       <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
         تم تحديد <strong className="text-blue-600 dark:text-blue-400 font-bold">{selectedCount}</strong> من أصل {totalCount} قطعة
       </span>
+      {existingSelectedCount > 0 && (
+        <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+          <CheckCircle2 size={12} />
+          {existingSelectedCount} موجودة بالمخزون (ستُربط بالسيارة فقط دون تكرار)
+        </span>
+      )}
       <Button size="sm" variant="outline" onClick={onAddRow} className="text-xs font-bold rounded-lg">
         <Plus size={12} className="ml-1" /> إضافة سطر
       </Button>
@@ -257,14 +316,19 @@ const PartsGridFooter: React.FC<PartsGridFooterProps> = ({ selectedCount, totalC
           disabled={selectedCount === 0}
           className="font-bold px-5 bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-md shadow-emerald-500/10"
         >
-          <Check size={16} className="ml-1.5" /> حفظ وإضافة القطع المحددة ({selectedCount}) للمخزون
+          <Check size={16} className="ml-1.5" />{' '}
+          {buildSaveButtonLabel(selectedCount, newSelectedCount, existingSelectedCount)}
         </Button>
       )}
     </div>
   </div>
 );
 
-export const PartsGridTable: React.FC<PartsGridTableProps> = ({ rows, allSelected, onToggleSelectAll, onUpdateRow, onDuplicateRow, onDeleteRow, onInspectPart, selectedRows, onAddRow, onSaveToInventory, canAdd, isAdding, vehicle, customVehicleTemplate }) => {
+export const PartsGridTable: React.FC<PartsGridTableProps> = ({
+  rows, allSelected, onToggleSelectAll, onUpdateRow, onDuplicateRow, onDeleteRow,
+  onInspectPart, selectedRows, onAddRow, onSaveToInventory, canAdd, isAdding,
+  vehicle, customVehicleTemplate, matchesByRowId, existingSelectedCount = 0, newSelectedCount,
+}) => {
   const regenerateName = (row: ExcelGridPart): void => {
     onUpdateRow(row._id, {
       description: generateSmartPartName(row.baseName || 'قطعة غيار', vehicle, {
@@ -272,6 +336,7 @@ export const PartsGridTable: React.FC<PartsGridTableProps> = ({ rows, allSelecte
       }),
     });
   };
+  const resolvedNewCount = newSelectedCount ?? Math.max(0, selectedRows.length - existingSelectedCount);
 
   return (
     <div className="border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden bg-[var(--app-surface)] shadow-sm">
@@ -288,21 +353,20 @@ export const PartsGridTable: React.FC<PartsGridTableProps> = ({ rows, allSelecte
             ) : (
               rows.map((row, idx) => (
                 <PartsGridRow
-                  key={row._id}
-                  row={row}
-                  idx={idx}
-                  onUpdate={onUpdateRow}
-                  onDuplicate={onDuplicateRow}
-                  onDelete={onDeleteRow}
-                  onInspect={onInspectPart}
-                  onRegenerateName={regenerateName}
+                  key={row._id} row={row} idx={idx} existingMatch={matchesByRowId?.[row._id]}
+                  onUpdate={onUpdateRow} onDuplicate={onDuplicateRow} onDelete={onDeleteRow}
+                  onInspect={onInspectPart} onRegenerateName={regenerateName}
                 />
               ))
             )}
           </tbody>
         </table>
       </div>
-      <PartsGridFooter selectedCount={selectedRows.length} totalCount={rows.length} canAdd={canAdd} isAdding={isAdding} onAddRow={onAddRow} onSave={onSaveToInventory} />
+      <PartsGridFooter
+        selectedCount={selectedRows.length} totalCount={rows.length}
+        existingSelectedCount={existingSelectedCount} newSelectedCount={resolvedNewCount}
+        canAdd={canAdd} isAdding={isAdding} onAddRow={onAddRow} onSave={onSaveToInventory}
+      />
     </div>
   );
 };

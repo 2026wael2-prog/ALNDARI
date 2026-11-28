@@ -10,6 +10,7 @@ import type { TableInsert } from '../../../core/types/supabase-helpers';
 import type {
   ExtractedPart,
   MatchingInventoryProduct,
+  PartInventoryMatch,
   VehicleInfo,
   VehicleProductLink,
 } from '../types';
@@ -315,10 +316,42 @@ export const vinApi = {
     return data;
   },
 
+  /** Pre-save duplicate check against company inventory.
+   * Strict priority: 1. part_number -> 2. alternative_number -> 3. product_name (NO SKU). */
+  matchPartsAgainstInventory: async (
+    companyId: string,
+    parts: Array<{
+      client_id: string;
+      part_number: string;
+      description?: string | undefined;
+      alt_numbers?: string[] | undefined;
+    }>
+  ): Promise<PartInventoryMatch[]> => {
+    if (parts.length === 0) return [];
+    const { data, error } = await (
+      supabase.rpc as unknown as (
+        fn: string,
+        args: Record<string, unknown>
+      ) => Promise<{ data: unknown; error: unknown }>
+    )('match_vin_parts_against_inventory', {
+      p_company_id: companyId,
+      p_parts: parts.map(p => ({
+        client_id: p.client_id,
+        part_number: p.part_number,
+        description: p.description ?? null,
+        alt_numbers: p.alt_numbers ?? null,
+      })),
+    });
+    if (error) {
+      logger.warn('VinAPI', 'matchPartsAgainstInventory failed', error);
+      return [];
+    }
+    return Array.isArray(data) ? (data as PartInventoryMatch[]) : [];
+  },
+
   /** Atomically create products + link + graph edges for extracted parts (RPC).
-   * Server contract (migration 20260826000001): the RPC deduplicates by
-   * part_number and returns { added, existing } jsonb, so callers receive an
-   * honest split instead of every row being silently reported as "added". */
+   * Server contract (Wave 52): deduplicates strictly by part_number -> alternative_number
+   * -> product_name (NO SKU) and returns { added, existing } jsonb. */
   addPartsToInventory: async (
     companyId: string,
     vehicle: VehicleInfo,
@@ -347,6 +380,10 @@ export const vinApi = {
         source: p.source,
         sale_price: p.salePrice ?? 0,
         purchase_price: p.purchasePrice ?? 0,
+        alt_numbers: [
+          ...(p.oemNumbers ?? []),
+          ...(p.alternatives?.map(a => a.partNumber) ?? []),
+        ].filter(n => n.trim() !== ''),
       })),
     });
     if (error) throw error;

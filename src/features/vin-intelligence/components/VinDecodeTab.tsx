@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+import type React from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   ScanLine,
   History,
@@ -156,7 +157,7 @@ export const VinDecodeTab: React.FC<VinDecodeTabProps> = ({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto max-w-3xl space-y-4">
       {/* Main Mode Switch (VIN Lookup vs Manual / PartSouq) */}
       <div className="flex gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 shadow-inner dark:border-slate-700 dark:bg-slate-800/90">
         <button

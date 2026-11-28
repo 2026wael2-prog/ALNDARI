@@ -1,33 +1,50 @@
-import React from 'react';
+import type React from 'react';
 import { Link2, Unlink2 } from 'lucide-react';
 import type { Column } from '../../../../ui/common/ExcelTable';
 import { cn } from '../../../../core/utils';
 import type { MatchingInventoryProduct } from '../../types';
 import { isPresent } from './inventoryMatchUtils';
 
-const BADGE_CLASSES: Record<string, string> = {
-  CONFIRMED:
+const BADGE_CLASSES = new Map<string, string>([
+  [
+    'CONFIRMED',
     'text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/60',
-  POSSIBLE:
+  ],
+  [
+    'POSSIBLE',
     'text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/60',
-  NOT_COMPATIBLE:
+  ],
+  [
+    'NOT_COMPATIBLE',
     'text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/60',
-};
+  ],
+]);
+
 const DEFAULT_BADGE_CLASS =
   'text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700';
 
-const BADGE_LABELS: Record<string, string> = {
-  CONFIRMED: 'مؤكد ✓',
-  POSSIBLE: 'محتمل ⚡',
-  NOT_COMPATIBLE: 'غير متوافق ✕',
-  UNKNOWN: 'غير محدد',
-};
+const BADGE_LABELS = new Map<string, string>([
+  ['CONFIRMED', 'مؤكد ✓'],
+  ['POSSIBLE', 'محتمل ⚡'],
+  ['NOT_COMPATIBLE', 'غير متوافق ✕'],
+  ['UNKNOWN', 'غير محدد'],
+]);
+
+const MATCH_SOURCE_LABELS = new Map<string, string>([
+  ['vehicle_link', 'مرتبط بالمركبة'],
+  ['part_number_match', 'مطابقة برقم القطعة'],
+  ['alternative_match', 'مطابقة بالرقم البديل'],
+  ['name_match', 'مطابقة باسم المنتج'],
+  ['MANUAL', 'توافق يدوي'],
+  ['MEGAZIP', 'كتالوج Megazip'],
+  ['AI', 'ذكاء اصطناعي'],
+]);
 
 const StatusBadge: React.FC<{ status: string }> = ({ status }) => (
   <span
-    className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${BADGE_CLASSES[status] ?? DEFAULT_BADGE_CLASS}`}
+    className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${BADGE_CLASSES.get(status) ?? DEFAULT_BADGE_CLASS}`}
   >
-    {BADGE_LABELS[status] ?? status}
+    {BADGE_LABELS.get(status) ?? status}
   </span>
 );
 
@@ -76,9 +93,7 @@ const ProductActionsCell: React.FC<{
   );
 };
 
-export function createProductColumns(
-  context: ProductColumnContext
-): Array<Column<MatchingInventoryProduct>> {
+function createBaseColumns(): Array<Column<MatchingInventoryProduct>> {
   return [
     {
       header: 'SKU',
@@ -106,7 +121,7 @@ export function createProductColumns(
             {row.name_ar}
           </span>
           <span className="text-[10px] font-medium text-slate-400 dark:text-slate-500">
-            المصدر: {row.match_source}
+            المصدر: {MATCH_SOURCE_LABELS.get(row.match_source) ?? row.match_source}
           </span>
         </div>
       ),
@@ -120,6 +135,13 @@ export function createProductColumns(
       ),
       width: '100px',
     },
+  ];
+}
+
+function createMetricColumns(
+  context: ProductColumnContext
+): Array<Column<MatchingInventoryProduct>> {
+  return [
     {
       header: 'الكمية المتوفرة',
       accessor: row => {
@@ -159,4 +181,10 @@ export function createProductColumns(
       width: '100px',
     },
   ];
+}
+
+export function createProductColumns(
+  context: ProductColumnContext
+): Array<Column<MatchingInventoryProduct>> {
+  return [...createBaseColumns(), ...createMetricColumns(context)];
 }

@@ -131,9 +131,8 @@ export function filterProductsByName(
   if (query === '') return products;
   return products.filter(
     product =>
-      product.name_ar.toLowerCase().includes(query) ||
-      product.sku.toLowerCase().includes(query) ||
       (product.part_number?.toLowerCase() ?? '').includes(query) ||
+      product.name_ar.toLowerCase().includes(query) ||
       (product.brand?.toLowerCase() ?? '').includes(query)
   );
 }

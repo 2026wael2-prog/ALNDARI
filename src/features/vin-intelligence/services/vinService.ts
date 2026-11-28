@@ -9,8 +9,10 @@ import type { Json } from '../../../core/database.types';
 import { vinApi } from '../api';
 import { validateVin } from '../utils/vinValidator';
 import type {
+  ExcelGridPart,
   ExtractedPart,
   MatchingInventoryProduct,
+  PartInventoryMatch,
   VehicleInfo,
   VehicleProductLink,
   VinDecodeResult,
@@ -157,6 +159,35 @@ export const vinService = {
   /** Find or create a canonical vehicle record in vehicles catalog */
   async ensureVehicle(vehicle: VehicleInfo): Promise<string | null> {
     return vinApi.ensureVehicle(vehicle);
+  },
+
+  /** Check grid rows against company inventory (Part# -> Alt# -> Product Name; NO SKU) */
+  async matchPartsAgainstInventory(
+    companyId: string,
+    rows: ExcelGridPart[]
+  ): Promise<Record<string, PartInventoryMatch>> {
+    const payload = rows
+      .filter(r => r.partNumber.trim() !== '' || (r.description ?? r.baseName).trim().length >= 4)
+      .map(r => ({
+        client_id: r._id,
+        part_number: r.partNumber.trim(),
+        description: (r.description ?? r.baseName).trim(),
+        alt_numbers: [
+          ...(r.oemNumbers ?? []),
+          ...(r.alternatives?.map(a => a.partNumber) ?? []),
+        ].filter(n => n.trim() !== ''),
+      }));
+
+    if (payload.length === 0) return {};
+
+    const matches = await vinApi.matchPartsAgainstInventory(companyId, payload);
+    const map: Record<string, PartInventoryMatch> = {};
+    for (const m of matches) {
+      if (m.client_id !== '') {
+        map[m.client_id] = m;
+      }
+    }
+    return map;
   },
 
   /** Extract parts → create products + link + graph edges (atomic RPC) */

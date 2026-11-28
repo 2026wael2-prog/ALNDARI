@@ -1,17 +1,18 @@
-import React, { useState } from 'react';
+import type React from 'react';
+import { useState } from 'react';
 import { getArabicVehicleName, formatVehicleYears } from '../utils/smartPartNamer';
 import { usePartInspection } from '../hooks/usePartInspection';
 import { usePartsExtractDraft } from '../hooks/usePartsExtractDraft';
 import { usePartsGridActions } from '../hooks/usePartsGridActions';
+import { useGridInventoryCheck } from '../hooks/grid/useGridInventoryCheck';
 import { usePartsExportImport } from '../hooks/usePartsExportImport';
 import { NoVehicleSelectedState } from './extract/NoVehicleSelectedState';
 import { PartsAddedSuccessAlert } from './extract/PartsAddedSuccessAlert';
 import { PartIntelligenceModal } from './PartIntelligenceModal';
 import { PartsGridTable } from './PartsGridTable';
-import { PartsSearchControls } from './PartsSearchControls';
-import { QuickPartsToolbar, QUICK_PARTS_TEMPLATES } from './QuickPartsToolbar';
-import { VehicleContextBanner } from './VehicleContextBanner';
+import { QUICK_PARTS_TEMPLATES } from './QuickPartsToolbar';
 import { BulkPartsPasteDropzone } from './extract/BulkPartsPasteDropzone';
+import { ExtractCommandBar } from './extract/ExtractCommandBar';
 import { useFeedbackStore } from '../../feedback/store';
 import CreateQuotationModal from '../../sales/components/quotations/CreateQuotationModal';
 import type { ItemRow } from '../../sales/hooks/useQuotationForm';
@@ -56,6 +57,10 @@ export const PartsExtractTab: React.FC<PartsExtractTabProps> = ({
     usePartsExtractDraft(companyId, vehicle);
 
   const selectedRows = rows.filter(r => r.selected === true);
+  const { matchesByRowId, existingSelectedCount, newSelectedCount } = useGridInventoryCheck(
+    companyId,
+    rows
+  );
   const [lastAddedCount, setLastAddedCount] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCatalogId, setSelectedCatalogId] = useState('megazip');
@@ -66,7 +71,6 @@ export const PartsExtractTab: React.FC<PartsExtractTabProps> = ({
   const {
     updateRow,
     addRow,
-    addMultipleRows,
     deleteRow,
     duplicateRow,
     toggleSelectAll,
@@ -148,21 +152,6 @@ export const PartsExtractTab: React.FC<PartsExtractTabProps> = ({
         }}
       />
 
-      <VehicleContextBanner
-        vehicle={vehicle}
-        makeAr={makeAr}
-        modelAr={modelAr}
-        years={years}
-        customVehicleTemplate={customVehicleTemplate}
-        onTemplateChange={setCustomVehicleTemplate}
-        onApplyGeneralization={() => {
-          applyGeneralizationToAllRows();
-        }}
-        onResetTemplate={resetTemplateToSmartDefault}
-        hasRows={rows.length > 0}
-        onClearDraft={handleClearAllRows}
-      />
-
       {lastAddedCount !== null && (
         <PartsAddedSuccessAlert
           lastAddedCount={lastAddedCount}
@@ -173,7 +162,7 @@ export const PartsExtractTab: React.FC<PartsExtractTabProps> = ({
         />
       )}
 
-      <PartsSearchControls
+      <ExtractCommandBar
         searchQuery={searchQuery}
         onSearchQueryChange={setSearchQuery}
         selectedCatalogId={selectedCatalogId}
@@ -186,35 +175,12 @@ export const PartsExtractTab: React.FC<PartsExtractTabProps> = ({
         onAddRow={() => {
           addRow();
         }}
-        onAddMultipleRows={count => {
-          addMultipleRows(count);
-        }}
-      />
-
-      <BulkPartsPasteDropzone
-        isOpen={isBulkPasteOpen}
-        onToggle={() => {
+        isBulkPasteOpen={isBulkPasteOpen}
+        onToggleBulkPaste={() => {
           setIsBulkPasteOpen(prev => !prev);
         }}
-        rawText={rawBulkPartsText}
-        onTextChange={setRawBulkPartsText}
-        onApply={() => {
-          handleApplyBulkParts(rawBulkPartsText, () => {
-            setRawBulkPartsText('');
-            setIsBulkPasteOpen(false);
-          });
-        }}
-      />
-
-      <QuickPartsToolbar
-        templates={QUICK_PARTS_TEMPLATES}
         selectedCount={selectedRows.length}
         rowsCount={rows.length}
-        isImporting={isImporting}
-        isExporting={isExporting}
-        onAddFromTemplate={tmpl => {
-          addRow(tmpl);
-        }}
         onOpenQuotation={() => {
           if (selectedRows.length === 0) {
             showToast('يرجى تحديد قطعة واحدة على الأقل لإنشاء عرض السعر', 'warning');
@@ -231,7 +197,37 @@ export const PartsExtractTab: React.FC<PartsExtractTabProps> = ({
         onCopyWhatsApp={() => {
           void handleCopyWhatsAppMemo();
         }}
+        isImporting={isImporting}
+        isExporting={isExporting}
+        templates={QUICK_PARTS_TEMPLATES}
+        onAddFromTemplate={tmpl => {
+          addRow(tmpl);
+        }}
+        customVehicleTemplate={customVehicleTemplate}
+        onTemplateChange={setCustomVehicleTemplate}
+        onApplyGeneralization={() => {
+          applyGeneralizationToAllRows();
+        }}
+        onResetTemplate={resetTemplateToSmartDefault}
+        onClearDraft={handleClearAllRows}
       />
+
+      {isBulkPasteOpen && (
+        <BulkPartsPasteDropzone
+          isOpen={isBulkPasteOpen}
+          onToggle={() => {
+            setIsBulkPasteOpen(prev => !prev);
+          }}
+          rawText={rawBulkPartsText}
+          onTextChange={setRawBulkPartsText}
+          onApply={() => {
+            handleApplyBulkParts(rawBulkPartsText, () => {
+              setRawBulkPartsText('');
+              setIsBulkPasteOpen(false);
+            });
+          }}
+        />
+      )}
 
       <PartsGridTable
         rows={rows}
@@ -254,6 +250,9 @@ export const PartsExtractTab: React.FC<PartsExtractTabProps> = ({
         isAdding={isAdding}
         vehicle={vehicle}
         customVehicleTemplate={customVehicleTemplate}
+        matchesByRowId={matchesByRowId}
+        existingSelectedCount={existingSelectedCount}
+        newSelectedCount={newSelectedCount}
       />
 
       <PartIntelligenceModal

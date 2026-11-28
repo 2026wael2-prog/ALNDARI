@@ -8,6 +8,19 @@ export type VinDecodeSource = 'db' | 'ai' | 'manual' | 'vpic';
 
 export type CompatibilityStatus = 'CONFIRMED' | 'POSSIBLE' | 'UNKNOWN' | 'NOT_COMPATIBLE';
 
+export type InventoryMatchTier = 'part_number' | 'alternative_number' | 'product_name';
+
+export interface PartInventoryMatch {
+  client_id: string;
+  product_id: string;
+  name_ar: string;
+  part_number: string | null;
+  brand: string | null;
+  sale_price: number;
+  quantity: number;
+  match_tier: InventoryMatchTier;
+}
+
 export interface VehicleInfo {
   id?: string;
   make: string;

@@ -96,6 +96,25 @@ describe('Wave 41 & Wave 42 SQL Migration Contracts', () => {
     expect(sql).toMatch(/REVOKE ALL ON FUNCTION[\s\S]*FROM PUBLIC,\s*anon/i);
   });
 
+  it('Wave 51 adds fn_merge_duplicate_product_v2 and fn_search_products_for_manual_merge_v1', () => {
+    const wave51Path = path.join(
+      migrationsDir,
+      '20261129010000_wave51_product_merge_audit_and_manual_search.sql'
+    );
+    const sql = fs.readFileSync(wave51Path, 'utf8');
+    const executableSql = sql
+      .split(/\r?\n/)
+      .filter(line => !line.trim().startsWith('--'))
+      .join('\n');
+
+    expect(executableSql).not.toMatch(/pg_get_functiondef/i);
+    expect(sql).toMatch(/CREATE INDEX IF NOT EXISTS idx_products_size_trgm/i);
+    expect(sql).toMatch(/CREATE OR REPLACE FUNCTION public\.fn_merge_duplicate_product_v2\(/i);
+    expect(sql).toMatch(/CREATE OR REPLACE FUNCTION public\.fn_search_products_for_manual_merge_v1\(/i);
+    expect(sql).toMatch(/CREATE OR REPLACE FUNCTION public\.fn_find_duplicate_products_by_part_brand\(/i);
+    expect(sql).toMatch(/REVOKE ALL ON FUNCTION[\s\S]*FROM PUBLIC,\s*anon/i);
+  });
+
   it('keeps supabase/migrations strictly free of non-SQL documentation files', () => {
     const nonSqlFiles = fs
       .readdirSync(migrationsDir, { withFileTypes: true })

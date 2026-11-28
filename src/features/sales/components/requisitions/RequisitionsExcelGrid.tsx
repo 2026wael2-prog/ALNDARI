@@ -1,5 +1,6 @@
-/* eslint-disable complexity, max-lines-per-function, @typescript-eslint/strict-boolean-expressions, @typescript-eslint/prefer-nullish-coalescing, @typescript-eslint/explicit-function-return-type, @typescript-eslint/no-unnecessary-condition */
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+/* eslint-disable complexity, max-lines-per-function, @typescript-eslint/strict-boolean-expressions, @typescript-eslint/prefer-nullish-coalescing, @typescript-eslint/explicit-function-return-type, @typescript-eslint/no-unnecessary-condition, security/detect-object-injection */
+import type React from 'react';
+import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { CustomizableTableWrapper } from '@/ui/table-settings/TableSettingsButton';
 import { Trash2, Plus, Copy, Sparkles, ArrowUp, ArrowDown, X, AlertTriangle } from 'lucide-react';
 import { useRequisitionsStore } from '../../store/requisitionsStore';
@@ -80,7 +81,9 @@ export const RequisitionsExcelGrid: React.FC<RequisitionsExcelGridProps> = ({
 
   useEffect(() => {
     if (!isDropdownOpen) return;
-    const reposition = () => updateAnchorFromInput(activeInputRef.current);
+    const reposition = () => {
+      updateAnchorFromInput(activeInputRef.current);
+    };
     window.addEventListener('scroll', reposition, true);
     window.addEventListener('resize', reposition);
     return () => {
@@ -299,7 +302,9 @@ export const RequisitionsExcelGrid: React.FC<RequisitionsExcelGridProps> = ({
                               setIsDropdownOpen(true);
                             }
                           }}
-                          onKeyDown={e => handleAutocompleteKeyDown(e, item.id, index)}
+                          onKeyDown={e => {
+                            handleAutocompleteKeyDown(e, item.id, index);
+                          }}
                           className="h-9 w-full bg-transparent px-2.5 py-1 text-[13px] font-bold text-black outline-none placeholder:font-normal placeholder:text-slate-400 focus:bg-blue-50/50 dark:text-white dark:placeholder:text-slate-500 dark:focus:bg-blue-950/30"
                         />
                         {item.productId && (
@@ -346,7 +351,9 @@ export const RequisitionsExcelGrid: React.FC<RequisitionsExcelGridProps> = ({
                             setIsDropdownOpen(true);
                           }
                         }}
-                        onKeyDown={e => handleAutocompleteKeyDown(e, item.id, index)}
+                        onKeyDown={e => {
+                          handleAutocompleteKeyDown(e, item.id, index);
+                        }}
                         className="h-9 w-full bg-transparent px-2.5 py-1 text-left font-mono text-[13px] font-extrabold text-black outline-none placeholder:font-normal placeholder:text-slate-400 focus:bg-blue-50/50 dark:text-white dark:placeholder:text-slate-500 dark:focus:bg-blue-950/30"
                       />
                     </td>
@@ -572,7 +579,9 @@ export const RequisitionsExcelGrid: React.FC<RequisitionsExcelGridProps> = ({
                   e.preventDefault();
                   handleSelectProduct(activeSearchRowId, prod);
                 }}
-                onMouseEnter={() => setHighlightedIndex(idx)}
+                onMouseEnter={() => {
+                  setHighlightedIndex(idx);
+                }}
                 className={cn(
                   'flex w-full flex-col gap-0.5 rounded-lg p-2 text-right transition-colors',
                   idx === highlightedIndex

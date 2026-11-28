@@ -1,5 +1,5 @@
 /* eslint-disable complexity, max-lines-per-function, @typescript-eslint/no-unnecessary-condition */
-import React from 'react';
+import type React from 'react';
 import {
   Users,
   TrendingUp,
@@ -115,7 +115,9 @@ const PartiesStats: React.FC<Props> = ({
                 <button
                   key={btn.id}
                   type="button"
-                  onClick={() => onFilterChange(btn.id)}
+                  onClick={() => {
+                    onFilterChange(btn.id);
+                  }}
                   className={cn(
                     'rounded-md px-2 py-0.5 text-[10px] font-bold transition-all',
                     isSelected

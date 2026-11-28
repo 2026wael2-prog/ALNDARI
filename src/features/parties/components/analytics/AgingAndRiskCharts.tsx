@@ -163,7 +163,7 @@ const CreditGradesStrip: React.FC<{
           >
             <span className={cn('rounded px-1.5 py-0.5 font-mono text-[11px] font-black', style?.bg)}>{grade}</span>
             <span className="mt-1 font-mono text-xs font-black text-black dark:text-white">{formatNumberDisplay(gradeCounts.get(grade) ?? 0)}</span>
-            <span className="truncate text-[9px] font-bold text-black/70 dark:text-slate-400">{style?.label}</span>
+            <span className="truncate text-[10px] font-bold text-black/70 dark:text-slate-400">{style?.label}</span>
           </button>
         );
       })}

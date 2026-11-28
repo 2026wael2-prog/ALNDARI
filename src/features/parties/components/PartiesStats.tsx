@@ -182,7 +182,7 @@ const PartiesStats: React.FC<Props> = ({
                     {formatNumberDisplay(cur.count)}
                   </span>
                   {isSelectedCurr && (
-                    <span className="shrink-0 rounded-full bg-blue-600 px-1.5 py-0.2 text-[9px] font-black text-white">
+                    <span className="shrink-0 rounded-full bg-blue-600 px-1.5 py-0.2 text-[10px] font-black text-white">
                       مُفعّل
                     </span>
                   )}

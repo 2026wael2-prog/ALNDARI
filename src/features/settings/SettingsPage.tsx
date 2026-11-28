@@ -1,4 +1,5 @@
-import React, { useState, useMemo, useEffect, useCallback, Suspense, lazy } from 'react';
+import type React from 'react';
+import { useState, useMemo, useEffect, useCallback, Suspense, lazy } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Settings,
@@ -54,7 +55,13 @@ const AccompanyingInfoSettingCard = lazy(() =>
 
 interface MenuGroup {
   title: string;
-  items: Array<{ id: SettingsSection; label: string; icon: any; desc: string; color: string }>;
+  items: Array<{
+    id: SettingsSection;
+    label: string;
+    icon: React.ComponentType<{ size?: number; className?: string }>;
+    desc: string;
+    color: string;
+  }>;
 }
 
 const VALID_SETTINGS_SECTIONS = new Set<SettingsSection>([
@@ -75,7 +82,7 @@ const VALID_SETTINGS_SECTIONS = new Set<SettingsSection>([
 ]);
 
 const normalizeSettingsTab = (raw: string | null): SettingsSection | null => {
-  if (!raw) return null;
+  if (raw == null || raw === '') return null;
   if (raw === 'appearance' || raw === 'localization') return 'preferences';
   if (raw === 'print') return 'invoice';
   if (raw === 'backup') return 'security';

@@ -199,7 +199,7 @@ const RealtimeStatusIndicator = (): ReactElement => {
           <span className={cn('text-[10px] font-bold', labelColorClass)}>{label}</span>
           {edgeAvailable && (
             <span
-              className="hidden items-center gap-0.5 rounded bg-emerald-500/15 px-1 text-[9px] font-extrabold text-emerald-700 dark:text-emerald-300 md:inline-flex"
+              className="hidden items-center gap-0.5 rounded bg-emerald-500/15 px-1 text-[10px] font-extrabold text-emerald-700 dark:text-emerald-300 md:inline-flex"
               title={`خادم فرع ${code} المحلي نشط`}
             >
               <Server size={9} />

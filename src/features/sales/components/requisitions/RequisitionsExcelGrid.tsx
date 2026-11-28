@@ -261,7 +261,7 @@ export const RequisitionsExcelGrid: React.FC<RequisitionsExcelGridProps> = ({
                         {isDuplicate && (
                           <span
                             title="سطر مكرر"
-                            className="text-[9px] font-extrabold text-amber-700 dark:text-amber-400"
+                            className="text-[10px] font-extrabold text-amber-700 dark:text-amber-400"
                           >
                             مكرر
                           </span>

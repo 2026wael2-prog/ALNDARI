@@ -382,7 +382,7 @@ const CustomerSelector: React.FC<Props> = ({ compact = false, onAddNewCustomer }
                       <span>{tab.label}</span>
                       <span
                         className={cn(
-                          'font-mono text-[9px]',
+                          'font-mono text-[10px]',
                           typeFilter === tab.id ? 'text-blue-100' : 'text-slate-400'
                         )}
                       >
@@ -518,7 +518,7 @@ const CustomerSelector: React.FC<Props> = ({ compact = false, onAddNewCustomer }
                           {balInfo && (
                             <span
                               className={cn(
-                                'mt-0.5 text-[9px] font-black',
+                                'mt-0.5 text-[10px] font-black',
                                 isHighlighted
                                   ? 'text-blue-100'
                                   : balInfo.amount > 0

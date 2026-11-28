@@ -51,7 +51,7 @@ const SettledBalancePill: React.FC<{ tooltip: string }> = ({ tooltip }) => (
     <span dir="ltr" className="font-mono">
       0.00
     </span>
-    <span className="rounded bg-emerald-100/90 px-1 text-[9px] text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200">
+    <span className="rounded bg-emerald-100/90 px-1 text-[10px] text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200">
       خالص
     </span>
   </span>
@@ -63,14 +63,14 @@ const CreditWarningTag: React.FC<{ isBlocked: boolean; isOverLimit: boolean }> =
 }) => {
   if (isBlocked) {
     return (
-      <span className="shrink-0 rounded bg-rose-800 px-1 py-0 text-[9px] font-black text-white">
+      <span className="shrink-0 rounded bg-rose-800 px-1 py-0 text-[10px] font-black text-white">
         مجمد
       </span>
     );
   }
   if (isOverLimit) {
     return (
-      <span className="shrink-0 rounded bg-amber-600 px-1 py-0 text-[9px] font-black text-white">
+      <span className="shrink-0 rounded bg-amber-600 px-1 py-0 text-[10px] font-black text-white">
         تجاوز السقف
       </span>
     );
@@ -104,7 +104,7 @@ const ActiveBalancePill: React.FC<{
       <span dir="ltr" className="truncate font-mono text-[10.5px] font-black tabular-nums">
         {primaryText}
       </span>
-      <span className={cn('shrink-0 rounded px-1 py-0 text-[9px] font-black text-white', isDebt ? 'bg-rose-600' : 'bg-emerald-600')}>
+      <span className={cn('shrink-0 rounded px-1 py-0 text-[10px] font-black text-white', isDebt ? 'bg-rose-600' : 'bg-emerald-600')}>
         {isDebt ? 'عليه' : 'له'}
       </span>
       <CreditWarningTag isBlocked={isBlocked} isOverLimit={isOverLimit} />

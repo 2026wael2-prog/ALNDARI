@@ -2,21 +2,17 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3"
 import { buildCorsHeaders } from '../_shared/cors.ts'
 
+declare const EdgeRuntime: { waitUntil: (promise: Promise<unknown>) => void } | undefined;
+
 // ============================================================
 // Edge Function: vin-parts — REAL parts lookup (no AI)
 // Sources of truth (in priority order):
 //   1) ai_part_lookup_cache (Supabase DB) — fastest, no network
 //   2) megazip.net — free OEM catalog (server-rendered HTML)
-//
-// Changes vs. original:
-//   - Cache layer: results stored in ai_part_lookup_cache.raw_response
-//     keyed by (part_number, brand='megazip', is_global=true)
-//   - Retry logic: 2 attempts with 1.5s back-off on megazip failure
-//   - Random User-Agent rotation to reduce 403 risk
-//   - source field: 'cache' | 'megazip' | 'megazip_empty'
 // ============================================================
 
 const CACHE_TTL_DAYS = 30;
+const RATE_LIMIT = { maxRequests: 30, windowSeconds: 60 };
 
 const USER_AGENTS = [
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
@@ -24,9 +20,6 @@ const USER_AGENTS = [
   'Mozilla/5.0 (X11; Linux x86_64; rv:125.0) Gecko/20100101 Firefox/125.0',
 ];
 
-// CORS is resolved centrally in `_shared/cors.ts` (production allow-list +
-// loopback dev origins + SITE_URL fallback). The previous local list fell back
-// to ALLOWED_ORIGINS[0] — a foreign project URL — so dev origins were refused.
 const corsHeaders = (origin: string | null) => buildCorsHeaders(origin);
 
 function jsonResp(data: unknown, status = 200, headers: Record<string, string>) {
@@ -123,13 +116,49 @@ serve(async (req) => {
     }
 
     // 2. Auth
-    const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+    const authHeader = req.headers.get('Authorization') ?? '';
+    const token = authHeader.replace(/^Bearer\s+/i, '');
     if (!token) return jsonResp({ error: 'Authentication required', code: 'UNAUTHORIZED' }, 401, headers);
 
     const anonClient = createClient(supabaseUrl, supabaseAnonKey);
     const { data: { user }, error: authError } = await anonClient.auth.getUser(token);
     if (authError || !user) {
       return jsonResp({ error: 'Invalid or expired token', code: 'UNAUTHORIZED' }, 401, headers);
+    }
+
+    // 2b. DB-backed atomic rate limit (fail-CLOSED)
+    try {
+      const userClient = createClient(supabaseUrl, supabaseAnonKey, {
+        global: { headers: { Authorization: authHeader } },
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: roles, error: rolesError } = await userClient
+        .from('user_company_roles')
+        .select('company_id')
+        .eq('user_id', user.id)
+        .order('company_id')
+        .limit(1);
+      if (rolesError) throw rolesError;
+
+      const companyId: string | undefined = roles?.[0]?.company_id;
+      if (!companyId) {
+        return jsonResp({ error: 'Rate limit exceeded. Please wait and try again.', code: 'RATE_LIMIT' }, 429, headers);
+      }
+
+      const { data: allowed, error: rpcError } = await userClient.rpc('check_rate_limit', {
+        p_company_id: companyId,
+        p_endpoint: `vin_parts:user:${user.id}`,
+        p_max_requests: RATE_LIMIT.maxRequests,
+        p_window_seconds: RATE_LIMIT.windowSeconds,
+      });
+      if (rpcError) throw rpcError;
+
+      if (allowed !== true) {
+        return jsonResp({ error: 'Rate limit exceeded. Please wait and try again.', code: 'RATE_LIMIT' }, 429, headers);
+      }
+    } catch (e) {
+      console.error('[vin-parts] Rate-limit check failed (fail-CLOSED)', e);
+      return jsonResp({ error: 'Rate limit unavailable, request rejected.', code: 'RATE_LIMIT' }, 429, headers);
     }
 
     // Service-role client for cache read/write (bypasses RLS)
@@ -151,8 +180,7 @@ serve(async (req) => {
       return jsonResp({ parts: [], source: 'validation' }, 200, headers);
     }
 
-    // 4. DB cache check
-    // We store megazip results keyed by: part_number=<PN>, brand='megazip', is_global=true
+    // 4. DB cache check (non-empty results only)
     let cachedRow: { id: string; raw_response: unknown; expires_at: string } | null = null;
     try {
       const { data } = await svc
@@ -168,41 +196,49 @@ serve(async (req) => {
     }
 
     if (cachedRow?.raw_response && cachedRow.expires_at && new Date(cachedRow.expires_at) > new Date()) {
-      const parts = (cachedRow.raw_response as { parts?: MegazipPart[] }).parts ?? [];
-      return jsonResp({ source: 'cache', parts }, 200, headers);
+      const cachedParts = (cachedRow.raw_response as { parts?: MegazipPart[] }).parts ?? [];
+      if (cachedParts.length > 0) {
+        return jsonResp({ source: 'cache', parts: cachedParts }, 200, headers);
+      }
     }
 
     // 5. Fetch from megazip
     const parts = await fetchMegazip(partNumber);
 
-    // 6. Write / refresh cache (best-effort, non-blocking)
-    const expiresAt = new Date(Date.now() + CACHE_TTL_DAYS * 24 * 60 * 60 * 1000).toISOString();
-    (async () => {
-      try {
-        if (cachedRow) {
-          // Update existing stale row
-          await svc
-            .from('ai_part_lookup_cache')
-            .update({ raw_response: { parts }, expires_at: expiresAt, hit_count: 0 })
-            .eq('id', cachedRow.id);
-        } else {
-          // Insert new row
-          await svc
-            .from('ai_part_lookup_cache')
-            .insert({
-              part_number: partNumber,
-              brand: 'megazip',
-              is_global: true,
-              company_id: null,
-              raw_response: { parts },
-              source_sites: ['megazip.net'],
-              expires_at: expiresAt,
-            });
+    // 6. Write / refresh cache ONLY when non-empty (never poison cache with empty results)
+    if (parts.length > 0) {
+      const expiresAt = new Date(Date.now() + CACHE_TTL_DAYS * 24 * 60 * 60 * 1000).toISOString();
+      const writePromise = (async () => {
+        try {
+          if (cachedRow) {
+            await svc
+              .from('ai_part_lookup_cache')
+              .update({ raw_response: { parts }, expires_at: expiresAt, hit_count: 0 })
+              .eq('id', cachedRow.id);
+          } else {
+            await svc
+              .from('ai_part_lookup_cache')
+              .insert({
+                part_number: partNumber,
+                brand: 'megazip',
+                is_global: true,
+                company_id: null,
+                raw_response: { parts },
+                source_sites: ['megazip.net'],
+                expires_at: expiresAt,
+              });
+          }
+        } catch (e) {
+          console.warn('[vin-parts] cache write failed — non-fatal:', e);
         }
-      } catch (e) {
-        console.warn('[vin-parts] cache write failed — non-fatal:', e);
+      })();
+
+      if (typeof EdgeRuntime !== 'undefined' && typeof EdgeRuntime.waitUntil === 'function') {
+        EdgeRuntime.waitUntil(writePromise);
+      } else {
+        await writePromise;
       }
-    })();
+    }
 
     const source = parts.length > 0 ? 'megazip' : 'megazip_empty';
     return jsonResp({ source, parts }, 200, headers);

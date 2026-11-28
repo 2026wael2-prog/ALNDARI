@@ -106,10 +106,25 @@ describe('partIntelligenceService.inspectPart — known patterns', () => {
     expect(result.primaryNameAr).toMatch(/شمعة|بلاكات|بواجي/);
   });
 
-  it('high confidence for matched pattern even without live data', async () => {
+  it('assigns medium confidence for matched pattern without live data', async () => {
     const result = await partIntelligenceService.inspectPart('04465-42190', toyotaActive);
     expect(result.confidenceScore).toBeGreaterThanOrEqual(75);
-    expect(['high', 'medium']).toContain(result.confidence);
+    expect(result.confidenceScore).toBeLessThan(90);
+    expect(result.confidence).toBe('medium');
+  });
+
+  it('assigns high confidence when live catalog returns part data', async () => {
+    const { supabase } = await import('../../../lib/supabaseClient');
+    vi.spyOn(supabase.functions, 'invoke').mockResolvedValueOnce({
+      data: {
+        source: 'megazip',
+        parts: [{ partNumber: '04465-42190', name: 'PAD KIT, DISC BRAKE', make: 'TOYOTA' }],
+      },
+      error: null,
+    });
+    const result = await partIntelligenceService.inspectPart('04465-42190', toyotaActive);
+    expect(result.confidenceScore).toBeGreaterThanOrEqual(90);
+    expect(result.confidence).toBe('high');
   });
 
   it('includes the active vehicle in compatible list with direct fit note', async () => {
@@ -133,10 +148,12 @@ describe('partIntelligenceService.inspectPart — known patterns', () => {
 });
 
 describe('partIntelligenceService.inspectPart — fallback paths', () => {
-  it('does not throw when called with an unknown part number', async () => {
+  it('assigns low confidence for unmatched 7+ char part without live catalog data', async () => {
     const result = await partIntelligenceService.inspectPart('ZZZ-9999', toyotaActive);
     expect(result.partNumber).toBe('ZZZ-9999');
     expect(result.manufacturer).toBeTruthy();
+    expect(result.confidenceScore).toBeLessThan(70);
+    expect(result.confidence).toBe('low');
   });
 
   it('produces a result without an active vehicle', async () => {
@@ -147,7 +164,8 @@ describe('partIntelligenceService.inspectPart — fallback paths', () => {
 
   it('lower confidence for a short, unmatched part number', async () => {
     const result = await partIntelligenceService.inspectPart('ABC', toyotaActive);
-    expect(result.confidenceScore).toBeLessThanOrEqual(80);
+    expect(result.confidenceScore).toBeLessThan(50);
+    expect(result.confidence).toBe('low');
   });
 });
 

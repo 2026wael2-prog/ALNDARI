@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import type React from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ScanLine, PackageSearch, PackagePlus, Bookmark, Car, RotateCcw } from 'lucide-react';
 import MicroHeader from '../../../ui/base/MicroHeader';
 import { useTranslation } from '../../../lib/hooks/useTranslation';
@@ -10,15 +12,19 @@ import { PartsExtractTab } from '../components/PartsExtractTab';
 import { VinsTab } from '../components/VinsTab';
 import { safeParseVehicleInfo } from '../utils/vehicleGuard';
 import { getArabicVehicleName, formatVehicleYears } from '../utils/smartPartNamer';
+import { validateVin } from '../utils/vinValidator';
 import type { VinDecodeMode } from '../types';
 
 /* eslint-disable max-lines-per-function, complexity -- page composing four feature tabs; the ceilings are not applicable to a page boundary. */
 const VINPage: React.FC = () => {
   const { t } = useTranslation();
   const { user } = useAuthStore();
+  const [searchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState('decode');
+  const handledQueryVinRef = useRef<string | null>(null);
 
   const vin = useVinIntelligence(user?.company_id, user?.id);
+  const queryVin = searchParams.get('vin')?.trim() ?? '';
 
   const canAddToInventory =
     user?.role === 'admin' || user?.role === 'manager' || user?.role === 'owner';
@@ -30,13 +36,25 @@ const VINPage: React.FC = () => {
     { id: 'vin', label: t('vin_tab_saved'), icon: Bookmark },
   ];
 
-  const handleDecode = async (vinValue: string, mode: VinDecodeMode): Promise<void> => {
-    try {
-      await vin.decodeVin(vinValue, mode);
-    } catch {
-      /* error surfaced via vin.decodeError */
+  const handleDecode = useCallback(
+    async (vinValue: string, mode: VinDecodeMode): Promise<void> => {
+      try {
+        await vin.decodeVin(vinValue, mode);
+      } catch {
+        /* error surfaced via vin.decodeError */
+      }
+    },
+    [vin]
+  );
+
+  useEffect(() => {
+    if (queryVin === '' || handledQueryVinRef.current === queryVin) return;
+    handledQueryVinRef.current = queryVin;
+    setActiveTab('decode');
+    if (validateVin(queryVin).isValid) {
+      void handleDecode(queryVin, 'hybrid');
     }
-  };
+  }, [queryVin, handleDecode]);
 
   const handleSave = async (): Promise<void> => {
     try {
@@ -77,12 +95,12 @@ const VINPage: React.FC = () => {
                   {activeVehicleNames?.makeAr} {activeVehicleNames?.modelAr}
                   {activeVehicleYears ? ` (${activeVehicleYears})` : ''}
                 </span>
-                {vin.vehicle.displacement && (
+                {vin.vehicle.displacement != null && vin.vehicle.displacement !== '' && (
                   <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[11px] font-semibold text-blue-800 dark:bg-blue-900/60 dark:text-blue-200">
                     {vin.vehicle.displacement}L
                   </span>
                 )}
-                {vin.vehicle.market && (
+                {vin.vehicle.market != null && vin.vehicle.market !== '' && (
                   <span className="rounded bg-slate-200/80 px-1.5 py-0.5 text-[11px] text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                     {vin.vehicle.market}
                   </span>
@@ -116,6 +134,7 @@ const VINPage: React.FC = () => {
               error={vin.decodeError}
               result={vin.result}
               history={vin.savedVins}
+              {...(queryVin !== '' ? { initialVin: queryVin } : {})}
               onDecode={handleDecode}
               onSetManualVehicle={vin.setManualVehicle}
               onUpdateVehicle={vin.updateVehicle}

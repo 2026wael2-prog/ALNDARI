@@ -23,6 +23,7 @@ interface VinDecodeTabProps {
   error: string | null;
   result: VinDecodeResult | null;
   history: VinAnalysisRecord[];
+  initialVin?: string;
   onDecode: (vin: string, mode: VinDecodeMode) => Promise<void>;
   onSetManualVehicle?: (vehicle: VehicleInfo, vinNumber?: string) => Promise<VinDecodeResult>;
   onUpdateVehicle?: (vehicle: VehicleInfo) => void;
@@ -43,6 +44,7 @@ export const VinDecodeTab: React.FC<VinDecodeTabProps> = ({
   error,
   result,
   history,
+  initialVin,
   onDecode,
   onSetManualVehicle,
   onUpdateVehicle,
@@ -52,8 +54,18 @@ export const VinDecodeTab: React.FC<VinDecodeTabProps> = ({
   isSaving,
 }) => {
   const [entryMode, setEntryMode] = useState<'vin' | 'manual'>('vin');
-  const [vin, setVin] = useState('');
+  const [vin, setVin] = useState(initialVin?.toUpperCase() ?? '');
   const [aiSaveConfirmed, setAiSaveConfirmed] = useState(false);
+  const lastInitialVinRef = useRef<string>('');
+
+  useEffect(() => {
+    const normalized = initialVin?.trim().toUpperCase() ?? '';
+    if (normalized !== '' && normalized !== lastInitialVinRef.current) {
+      lastInitialVinRef.current = normalized;
+      setEntryMode('vin');
+      setVin(normalized);
+    }
+  }, [initialVin]);
 
   // Manual vehicle state (PartSouq / Catalog mode) — كائن واحد بدل 9 useState مفردة
   const [manualDraft, setManualDraft] = useState<ManualVehicleDraft>({

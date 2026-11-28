@@ -62,9 +62,7 @@ export const VinsTab: React.FC<VinsTabProps> = ({
     onSearchPart,
     onAddParts,
     onLoadParts,
-    setLinkedParts: () => {
-      /* handled inside useVinsTabState */
-    },
+    setLinkedParts: vinsState.setLinkedParts,
     handleDeepInspectPart,
   });
 

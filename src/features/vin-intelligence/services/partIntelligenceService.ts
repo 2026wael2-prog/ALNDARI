@@ -51,8 +51,8 @@ export const partIntelligenceService = {
     let liveDescription = '';
     let liveMake = '';
     let liveSource = targetCatalog;
-    let confidenceScore = 95;
-    let confidenceReason = 'رقم أصلي OEM مطابق في الكتالوج المعتمد';
+    let confidenceScore = 55;
+    let confidenceReason = 'لم يتم العثور على تأكيد من الكتالوج الخارجي — يرجى المطابقة اليدوية';
 
     try {
       // Call vin-parts Edge function
@@ -179,16 +179,20 @@ export const partIntelligenceService = {
       }
     }
 
-    // Calibrate confidence score
-    if (liveAlternatives.length > 0 || matchedPattern) {
-      confidenceScore = 96;
-      confidenceReason = 'مطابقة مؤكدة بنسبة 96% عبر فهارس الوكالة ومخططات القطع الأصلية';
+    // Calibrate confidence score honestly from verified catalog evidence
+    const hasLiveCatalogData = liveDescription.trim() !== '' || liveAlternatives.length > 0;
+    if (hasLiveCatalogData) {
+      confidenceScore = 94;
+      confidenceReason = 'مطابقة مؤكدة عبر بيانات الكتالوج المباشر وأرقام البدائل';
+    } else if (matchedPattern != null) {
+      confidenceScore = 78;
+      confidenceReason = 'تقدير مبني على نمط رقم القطعة المحلي (بدون تأكيد من الكتالوج المباشر)';
     } else if (cleanPN.length >= 7) {
-      confidenceScore = 85;
-      confidenceReason = 'رقم OEM متوافق مع معايير الشركة الصانعة';
+      confidenceScore = 55;
+      confidenceReason = 'لم يتم العثور على تأكيد من الكتالوج الخارجي — يرجى المطابقة اليدوية';
     } else {
-      confidenceScore = 70;
-      confidenceReason = 'تم التحقق من النمط، يوصى بمطابقة المقاس مع القطعة القديمة';
+      confidenceScore = 40;
+      confidenceReason = 'رقم قصير غير موثّق في الكتالوج — يرجى التحقق اليدوي مع القطعة القديمة';
     }
 
     return {
@@ -210,6 +214,11 @@ export const partIntelligenceService = {
             ? 'اليابان (Japan)'
             : 'أصلي عالمي',
         'نوع التوافق': 'مباشر (Direct OEM Replacement)',
+        'حالة التحقق': hasLiveCatalogData
+          ? 'موثّق من الكتالوج المباشر'
+          : matchedPattern != null
+            ? 'تقدير محلي بالنمط'
+            : 'غير موثّق (يتطلب مراجعة)',
         'حالة القطعة': 'جديد أصلي / بديل معتمد',
       },
       source: liveSource,

@@ -56,6 +56,7 @@ export interface VinsTabStateReturn {
   activeVehicleNames: { makeAr: string; modelAr: string };
   activeVehicleYears: string;
   linkedParts: VehicleProductLink[];
+  setLinkedParts: React.Dispatch<React.SetStateAction<VehicleProductLink[]>>;
   filterText: string;
   setFilterText: (text: string) => void;
   filteredVins: VinAnalysisRecord[];
@@ -147,6 +148,7 @@ export function useVinsTabState({
     activeVehicleNames,
     activeVehicleYears,
     linkedParts,
+    setLinkedParts,
     filterText,
     setFilterText,
     filteredVins,

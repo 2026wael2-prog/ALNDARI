@@ -173,7 +173,24 @@ export function useVinIntelligence(companyId?: string, userId?: string): UseVinI
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (companyId == null || userId == null || result?.vehicle == null) return false;
-      await vinService.saveAnalysis(companyId, userId, result);
+      let resultToSave = result;
+      if (
+        (result.vehicle.id == null || result.vehicle.id === '') &&
+        result.vehicle.make.trim().length > 0
+      ) {
+        const resolvedId = await vinService.ensureVehicle(result.vehicle);
+        if (resolvedId != null && resolvedId !== '') {
+          resultToSave = {
+            ...result,
+            vehicle: {
+              ...result.vehicle,
+              id: resolvedId,
+            },
+          };
+          setResult(resultToSave);
+        }
+      }
+      await vinService.saveAnalysis(companyId, userId, resultToSave);
       return true;
     },
     onSuccess: () => {

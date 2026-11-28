@@ -2,14 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { buildCorsHeaders } from '../_shared/cors.ts';
 
-// CORS is resolved centrally in `_shared/cors.ts` (production allow-list +
-// loopback dev origins + SITE_URL fallback). The previous local list fell back
-// to ALLOWED_ORIGINS[0] — a foreign project URL — so dev origins were refused.
-const corsHeaders = (req: Request) =>
-  buildCorsHeaders(req.headers.get('Origin'), {
-    headers:
-      'authorization, x-client-info, apikey, content-type, x-application-name, x-supabase-api-version',
-  });
+const corsHeaders = (req: Request) => buildCorsHeaders(req.headers.get('Origin'));
 
 // ===== FAST SITES ONLY - 5s timeout, race mode =====
 const SEARCH_SITES = [
@@ -23,6 +16,47 @@ const SEARCH_SITES = [
 const TIMEOUT_MS = 5000;  // 5 seconds max per site
 const CACHE_TTL_DAYS = 30;
 const MAX_ALTS = 20;
+const RATE_LIMIT = { maxRequests: 20, windowSeconds: 60 };
+
+const ALLOWED_IMAGE_DOMAINS = [
+  'partsouq.com',
+  'autodoc.co.uk',
+  'autodoc.de',
+  'autodoc.eu',
+  'spareto.com',
+  'trodo.ae',
+  'trodo.com',
+  'megazip.net',
+  'cloudfront.net',
+  'amazonaws.com',
+  'akamaized.net',
+  'cloudinary.com',
+  'imgix.net',
+];
+
+function isSafeCatalogImageUrl(rawUrl: string): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== 'https:') return false;
+
+  const host = parsed.hostname.toLowerCase();
+  if (!host || host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) {
+    return false;
+  }
+  // Reject IPv4 and IPv6 literals
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) || host.includes(':')) {
+    return false;
+  }
+
+  if (/\.(partsouq|autodoc|spareto|trodo|megazip)\./i.test(host)) {
+    return true;
+  }
+  return ALLOWED_IMAGE_DOMAINS.some(domain => host === domain || host.endsWith(`.${domain}`));
+}
 
 // ===== GARBAGE FILTER (fast) =====
 function isGarbage(t: string): boolean {
@@ -43,7 +77,7 @@ function isGarbage(t: string): boolean {
 function extract(html: string, originalPn: string): { pn: string; m: string }[] {
   const found = new Map<string, string>();
   const orig = originalPn.replace(/[\s\-\.]/g, '').toUpperCase();
-  
+
   const add = (pn: string, method: string) => {
     const c = pn.replace(/[\s\-\.]/g, '').toUpperCase();
     if (c === orig || isGarbage(pn) || c.length < 5 || c.length > 20) return;
@@ -91,7 +125,7 @@ function extractImages(html: string): string[] {
   let m;
   while ((m = re.exec(html)) !== null) {
     const s = m[1];
-    if (!s.startsWith('http')) continue;
+    if (!isSafeCatalogImageUrl(s)) continue;
     if (/icon|logo|flag|placeholder|avatar|banner|sprite|pixel|tracker|1x1|spacer/i.test(s)) continue;
     if (/product|part|catalog|img|image|photo|media|cdn|upload/i.test(s)) imgs.push(s);
   }
@@ -113,41 +147,43 @@ async function fastFetch(url: string): Promise<string | null> {
   } catch { return null; }
 }
 
-// ===== UPLOAD IMAGE TO SUPABASE STORAGE =====
-async function uploadImage(imageUrl: string, partNumber: string, supabase: any): Promise<string | null> {
+// ===== UPLOAD IMAGE TO SUPABASE STORAGE (SSRF-guarded) =====
+async function uploadImage(imageUrl: string, partNumber: string, supabase: ReturnType<typeof createClient>): Promise<string | null> {
+  if (!isSafeCatalogImageUrl(imageUrl)) {
+    return null;
+  }
   try {
     const c = new AbortController();
     const t = setTimeout(() => c.abort(), 5000);
     const res = await fetch(imageUrl, {
       signal: c.signal,
+      redirect: 'error',
       headers: { 'User-Agent': 'Mozilla/5.0', 'Accept': 'image/*' },
     });
     clearTimeout(t);
     if (!res.ok) return null;
-    
+
     const contentType = res.headers.get('content-type') || 'image/jpeg';
+    if (!contentType.toLowerCase().startsWith('image/')) return null;
+
     const blob = await res.arrayBuffer();
-    
-    // Skip if too small (likely a placeholder) or too large
     if (blob.byteLength < 5000 || blob.byteLength > 2000000) return null;
-    
+
     const ext = contentType.includes('png') ? 'png' : contentType.includes('webp') ? 'webp' : 'jpg';
     const fileName = `ai-parts/${partNumber.replace(/[^A-Z0-9]/gi, '_')}_${Date.now()}.${ext}`;
-    
+
     const { error } = await supabase.storage
       .from('product-images')
       .upload(fileName, blob, { contentType, upsert: true });
-    
+
     if (error) {
-      // If bucket doesn't exist, just return the original URL
       return imageUrl;
     }
-    
+
     const { data: { publicUrl } } = supabase.storage.from('product-images').getPublicUrl(fileName);
     return publicUrl;
   } catch {
-    // If upload fails, return original URL
-    return imageUrl;
+    return null;
   }
 }
 
@@ -156,7 +192,6 @@ Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(req) });
 
   try {
-    // Verify JWT authentication
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
       return new Response(JSON.stringify({ error: 'Unauthorized' }), {
@@ -173,26 +208,72 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    // DB-backed atomic rate limit (fail-CLOSED)
+    try {
+      const { data: roles, error: rolesError } = await authClient
+        .from('user_company_roles')
+        .select('company_id')
+        .eq('user_id', user.id)
+        .order('company_id')
+        .limit(1);
+      if (rolesError) throw rolesError;
+
+      const companyId: string | undefined = roles?.[0]?.company_id;
+      if (!companyId) {
+        return new Response(JSON.stringify({ error: 'Rate limit exceeded', code: 'RATE_LIMIT' }), {
+          status: 429, headers: { ...corsHeaders(req), 'Content-Type': 'application/json' },
+        });
+      }
+
+      const { data: allowed, error: rpcError } = await authClient.rpc('check_rate_limit', {
+        p_company_id: companyId,
+        p_endpoint: `ai_part_lookup:user:${user.id}`,
+        p_max_requests: RATE_LIMIT.maxRequests,
+        p_window_seconds: RATE_LIMIT.windowSeconds,
+      });
+      if (rpcError) throw rpcError;
+
+      if (allowed !== true) {
+        return new Response(JSON.stringify({ error: 'Rate limit exceeded', code: 'RATE_LIMIT' }), {
+          status: 429, headers: { ...corsHeaders(req), 'Content-Type': 'application/json' },
+        });
+      }
+    } catch (e) {
+      console.error('[ai-part-lookup] Rate-limit check failed (fail-CLOSED)', e);
+      return new Response(JSON.stringify({ error: 'Rate limit unavailable', code: 'RATE_LIMIT' }), {
+        status: 429, headers: { ...corsHeaders(req), 'Content-Type': 'application/json' },
+      });
+    }
+
     const { part_number, brand } = await req.json();
-    if (!part_number || part_number.trim().length < 3) {
+    if (!part_number || String(part_number).trim().length < 3) {
       return new Response(JSON.stringify({ error: 'Invalid part_number' }), {
         status: 400, headers: { ...corsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
-    const cleanPN = part_number.trim().toUpperCase();
+    const cleanPN = String(part_number).trim().toUpperCase();
+    const cacheBrand =
+      brand && String(brand).trim() !== '' && String(brand).trim().toLowerCase() !== 'megazip'
+        ? String(brand).trim()
+        : 'multi-catalog';
+
     const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
-    // CHECK CACHE
+    // CHECK CACHE (isolated from vin-parts megazip rows & only non-empty hits)
     const { data: cached } = await supabase
       .from('ai_part_lookup_cache').select('*')
-      .eq('part_number', cleanPN).gt('expires_at', new Date().toISOString())
-      .limit(1).maybeSingle();
+      .eq('part_number', cleanPN)
+      .or('brand.is.null,brand.neq.megazip')
+      .gt('expires_at', new Date().toISOString())
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
 
-    if (cached) {
+    if (cached && Array.isArray(cached.alternatives) && cached.alternatives.length > 0) {
       await supabase.from('ai_part_lookup_cache').update({ hit_count: (cached.hit_count || 0) + 1 }).eq('id', cached.id);
       return new Response(JSON.stringify({
-        alternatives: cached.alternatives || [], image_url: cached.image_url,
+        alternatives: cached.alternatives, image_url: cached.image_url,
         source_sites: cached.source_sites || [], failed_sites: [],
         cached: true, part_number: cleanPN,
       }), { headers: { ...corsHeaders(req), 'Content-Type': 'application/json' } });
@@ -201,13 +282,13 @@ Deno.serve(async (req: Request) => {
     // RACE ALL SITES (5s timeout each, all parallel)
     const debug: { site: string; ok: boolean; parts: number; ms: number }[] = [];
     const allParts = new Map<string, { pn: string; sources: string[]; method: string }>();
-    let allImages: string[] = [];
+    const allImages: string[] = [];
 
     const tasks = SEARCH_SITES.map(async (site) => {
       const start = Date.now();
       const html = await fastFetch(site.url(cleanPN));
       const ms = Date.now() - start;
-      
+
       if (!html || html.length < 500) {
         debug.push({ site: site.name, ok: false, parts: 0, ms });
         return;
@@ -228,13 +309,11 @@ Deno.serve(async (req: Request) => {
       allImages.push(...images);
     });
 
-    // Wait for all with a global 8s ceiling
     await Promise.race([
       Promise.allSettled(tasks),
       new Promise(r => setTimeout(r, 8000)),
     ]);
 
-    // Build alternatives with confidence
     const alternatives = Array.from(allParts.values()).map(a => {
       let confidence: 'high' | 'medium' | 'low' = 'low';
       if (a.sources.length >= 2) confidence = 'high';
@@ -246,7 +325,6 @@ Deno.serve(async (req: Request) => {
       return (o[a.confidence] || 2) - (o[b.confidence] || 2);
     });
 
-    // Upload best image to Supabase Storage so it loads in browser
     let imageUrl: string | null = null;
     if (allImages.length > 0) {
       imageUrl = await uploadImage(allImages[0], cleanPN, supabase);
@@ -255,14 +333,19 @@ Deno.serve(async (req: Request) => {
     const searched = debug.filter(d => d.ok).map(d => d.site);
     const failed = debug.filter(d => !d.ok).map(d => d.site);
 
-    // CACHE
-    await supabase.from('ai_part_lookup_cache').insert({
-      part_number: cleanPN, brand: brand || null,
-      alternatives, image_url: imageUrl,
-      source_sites: searched,
-      raw_response: { debug },
-      expires_at: new Date(Date.now() + CACHE_TTL_DAYS * 86400000).toISOString(),
-    });
+    // Cache ONLY meaningful hits (never poison cache with empty results)
+    if (alternatives.length > 0 || imageUrl !== null) {
+      await supabase.from('ai_part_lookup_cache').insert({
+        part_number: cleanPN,
+        brand: cacheBrand,
+        is_global: true,
+        alternatives,
+        image_url: imageUrl,
+        source_sites: searched,
+        raw_response: { debug },
+        expires_at: new Date(Date.now() + CACHE_TTL_DAYS * 86400000).toISOString(),
+      });
+    }
 
     return new Response(JSON.stringify({
       alternatives, image_url: imageUrl,

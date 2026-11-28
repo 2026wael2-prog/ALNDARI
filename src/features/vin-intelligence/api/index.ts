@@ -14,6 +14,91 @@ import type {
   VehicleProductLink,
 } from '../types';
 
+type RawProductWithStock = NonNullable<VehicleProductLink['product']> & {
+  product_stock?: Array<{ quantity?: number | null }> | null;
+};
+
+type RawVehicleProductRow = Omit<VehicleProductLink, 'product'> & {
+  product?: RawProductWithStock | null;
+};
+
+export function mapVehicleProductRows(rows: unknown[]): VehicleProductLink[] {
+  if (!Array.isArray(rows)) return [];
+  return (rows as RawVehicleProductRow[]).map(row => {
+    if (row.product == null) {
+      return { ...row, product: null };
+    }
+    const { product_stock: stockRows, ...restProduct } = row.product;
+    const stockList = Array.isArray(stockRows) ? stockRows : [];
+    const totalQuantity = stockList.reduce((sum, entry) => {
+      const q =
+        typeof entry?.quantity === 'number' && Number.isFinite(entry.quantity) ? entry.quantity : 0;
+      return sum + q;
+    }, 0);
+    return {
+      ...row,
+      product: {
+        ...restProduct,
+        quantity: totalQuantity,
+      },
+    };
+  });
+}
+
+export function formatVinDecodeError(error: unknown): string {
+  const errObj =
+    error != null && typeof error === 'object' ? (error as Record<string, unknown>) : {};
+  const ctx =
+    errObj.context != null && typeof errObj.context === 'object'
+      ? (errObj.context as Record<string, unknown>)
+      : {};
+  const status =
+    typeof errObj.status === 'number'
+      ? errObj.status
+      : typeof ctx.status === 'number'
+        ? ctx.status
+        : undefined;
+  const rawCode = errObj.code ?? ctx.code;
+  const code =
+    typeof rawCode === 'string' || typeof rawCode === 'number'
+      ? String(rawCode).toUpperCase()
+      : '';
+  const rawMessage =
+    error instanceof Error
+      ? error.message
+      : typeof errObj.message === 'string'
+        ? errObj.message
+        : '';
+  const msg = rawMessage.toLowerCase();
+  const errName = error instanceof Error ? error.name : '';
+
+  if (status === 429 || code === 'RATE_LIMIT' || msg.includes('rate limit') || msg.includes('429')) {
+    return 'تم تجاوز الحد المسموح لطلبات فك الشاصي، انتظر دقيقة وحاول مجدداً';
+  }
+  if (
+    status === 401 ||
+    code === 'UNAUTHORIZED' ||
+    msg.includes('unauthorized') ||
+    msg.includes('401') ||
+    msg.includes('expired token')
+  ) {
+    return 'انتهت جلسة الدخول، يرجى إعادة تسجيل الدخول والمحاولة مجدداً';
+  }
+  if (status === 400 || code === 'INVALID_VIN' || msg.includes('invalid vin')) {
+    return 'رقم الشاصي غير صالح (يجب أن يكون 11–17 خانة بدون الأحرف I, O, Q)';
+  }
+  if (
+    errName === 'FunctionsFetchError' ||
+    msg.includes('failed to fetch') ||
+    msg.includes('failed to send a request') ||
+    msg.includes('network') ||
+    msg.includes('cors')
+  ) {
+    return 'تعذر الاتصال بخدمة فك الشاصي، تحقق من الإنترنت وحاول مرة أخرى';
+  }
+  return 'فشل فك الشاصي، حاول مرة أخرى';
+}
+
 export const vinApi = {
   /** Structural VIN → vehicle resolution via vin_prefix (DB only) */
   resolveVehicleFromVin: async (vin: string) => {
@@ -56,7 +141,7 @@ export const vinApi = {
     const { data, error } = await supabase.functions.invoke('vin-decode', { body });
     if (error) {
       logger.error('VinAPI', 'decodeVin failed', error);
-      throw new Error('فشل فك الشاصي، حاول مرة أخرى');
+      throw new Error(formatVinDecodeError(error));
     }
     return data as {
       found: boolean;
@@ -164,15 +249,14 @@ export const vinApi = {
         created_by,
         product:products (
           id,
-          name,
           name_ar,
           sku,
           part_number,
           brand,
           sale_price,
           cost_price,
-          quantity,
-          status
+          status,
+          product_stock ( quantity )
         )
       `
       )
@@ -192,10 +276,10 @@ export const vinApi = {
       }
       const { data: flatData, error: flatErr } = await flatQuery;
       if (flatErr) throw flatErr;
-      return (flatData ?? []) as unknown as VehicleProductLink[];
+      return mapVehicleProductRows(flatData ?? []);
     }
 
-    return (data ?? []) as unknown as VehicleProductLink[];
+    return mapVehicleProductRows(data ?? []);
   },
 
   linkVehicleProduct: async (

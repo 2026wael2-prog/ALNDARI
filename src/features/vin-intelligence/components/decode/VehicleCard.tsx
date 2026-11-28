@@ -69,6 +69,73 @@ export function buildManualVehicleInput(input: ManualVehicleInput): VehicleInfo 
   };
 }
 
+export interface EditedVehicleDraft {
+  make: string;
+  model: string;
+  submodel: string;
+  yearStart: string;
+  yearEnd: string;
+  engine: string;
+  displacement: string;
+  transmission: string;
+  drive: string;
+  market: string;
+  fuel: string;
+  bodyType: string;
+}
+
+export function buildEditedVehicleInfo(
+  original: VehicleInfo,
+  draft: EditedVehicleDraft
+): VehicleInfo {
+  const rawStart = normalizeToEnglishNumbers(draft.yearStart).replace(/\D/g, '');
+  const rawEnd = normalizeToEnglishNumbers(draft.yearEnd).replace(/\D/g, '');
+  const rawDisp = normalizeToEnglishNumbers(draft.displacement).replace(/[^\d.]/g, '');
+
+  let yStart = parseInt(rawStart, 10) || null;
+  let yEnd = parseInt(rawEnd, 10) || yStart;
+  if (yStart != null && yEnd != null && yStart > yEnd) {
+    const tmp = yStart;
+    yStart = yEnd;
+    yEnd = tmp;
+  }
+
+  const effectiveMake = canonicalizeMake(draft.make) || draft.make.trim();
+  const effectiveModel = canonicalizeModel(draft.model.trim(), effectiveMake) || null;
+
+  const origMake = canonicalizeMake(original.make) || original.make.trim();
+  const origModel = original.model ? canonicalizeModel(original.model, origMake) : null;
+  const origYearStart = original.yearStart ?? original.year ?? null;
+  const origYearEnd = original.yearEnd ?? original.year ?? null;
+
+  const identityChanged =
+    effectiveMake !== origMake ||
+    effectiveModel !== origModel ||
+    yStart !== origYearStart ||
+    yEnd !== origYearEnd;
+
+  const { id: _omittedId, ...originalWithoutId } = original;
+  const baseVehicle = identityChanged ? originalWithoutId : original;
+
+  return {
+    ...baseVehicle,
+    make: effectiveMake,
+    model: effectiveModel,
+    submodel: trimOrNull(draft.submodel),
+    trim: trimOrNull(draft.submodel),
+    year: yStart,
+    yearStart: yStart,
+    yearEnd: yEnd,
+    engine: trimOrNull(draft.engine),
+    displacement: trimOrNull(rawDisp),
+    transmission: trimOrNull(draft.transmission),
+    driveType: trimOrNull(draft.drive),
+    market: trimOrNull(draft.market),
+    fuelType: trimOrNull(draft.fuel),
+    bodyType: trimOrNull(draft.bodyType),
+  };
+}
+
 export const rangeLabel = (v: VehicleInfo): string | null => {
   if (v.yearStart != null && v.yearEnd != null && v.yearStart !== v.yearEnd) {
     return `${String(v.yearStart)}-${String(v.yearEnd)}`;
@@ -172,26 +239,20 @@ export function VehicleCard({
       return;
     }
 
-    const yStart = parseInt(editYearStart.replace(/\D/g, ''), 10) || null;
-    const yEnd = parseInt(editYearEnd.replace(/\D/g, ''), 10) || yStart;
-
-    const updated: VehicleInfo = {
-      ...vehicle,
-      make: editMake.trim(),
-      model: editModel.trim() || null,
-      submodel: editSubmodel.trim() || null,
-      trim: editSubmodel.trim() || null,
-      year: yStart,
-      yearStart: yStart,
-      yearEnd: yEnd,
-      engine: editEngine.trim() || null,
-      displacement: editDisplacement.trim() || null,
-      transmission: editTransmission.trim() || null,
-      driveType: editDrive.trim() || null,
-      market: editMarket.trim() || null,
-      fuelType: editFuel.trim() || null,
-      bodyType: editBodyType.trim() || null,
-    };
+    const updated = buildEditedVehicleInfo(vehicle, {
+      make: editMake,
+      model: editModel,
+      submodel: editSubmodel,
+      yearStart: editYearStart,
+      yearEnd: editYearEnd,
+      engine: editEngine,
+      displacement: editDisplacement,
+      transmission: editTransmission,
+      drive: editDrive,
+      market: editMarket,
+      fuel: editFuel,
+      bodyType: editBodyType,
+    });
 
     if (onUpdateVehicle) {
       onUpdateVehicle(updated);

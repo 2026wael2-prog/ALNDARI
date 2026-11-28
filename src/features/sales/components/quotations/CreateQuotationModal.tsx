@@ -29,6 +29,8 @@ interface Props {
   onSuccess: () => void;
   initialItems?: ItemRow[];
   initialNotes?: string;
+  initialParty?: { id: string; name: string; phone?: string } | null;
+  initialCurrencyCode?: string;
 }
 
 const CreateQuotationModal: React.FC<Props> = ({
@@ -36,6 +38,8 @@ const CreateQuotationModal: React.FC<Props> = ({
   onSuccess,
   initialItems,
   initialNotes,
+  initialParty,
+  initialCurrencyCode,
 }) => {
   const { user } = useAuthStore();
   const { showToast } = useFeedbackStore();
@@ -76,6 +80,8 @@ const CreateQuotationModal: React.FC<Props> = ({
   } = useQuotationForm(user?.company_id, user?.id, onSuccess, {
     items: initialItems,
     notes: initialNotes,
+    party: initialParty,
+    currencyCode: initialCurrencyCode,
   });
 
   const { data: filteredCustomers, isLoading: customersLoading } = useParties(

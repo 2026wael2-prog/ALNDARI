@@ -47,20 +47,27 @@ const useQuotationProductSelection = (
   }, []);
   const applyProduct = useCallback(
     (product: Product): void => {
-      setItems(previous =>
-        previous.map((item, index) =>
+      const partNumber = (product as { part_number?: string }).part_number ?? '';
+      const size = product.size ?? '';
+      const unitPrice = resolveProductUnitPrice(product);
+      const picked: ItemRow = {
+        ...createEmptyItemRow(),
+        productId: product.id,
+        description: product.name,
+        partNumber,
+        size,
+        unitPrice,
+      };
+      setItems(previous => {
+        if (productModal.rowIndex >= previous.length) {
+          return [...previous, picked];
+        }
+        return previous.map((item, index) =>
           index === productModal.rowIndex
-            ? {
-                ...item,
-                productId: product.id,
-                description: product.name,
-                partNumber: (product as { part_number?: string }).part_number ?? '',
-                size: product.size ?? '',
-                unitPrice: resolveProductUnitPrice(product),
-              }
+            ? { ...item, productId: product.id, description: product.name, partNumber, size, unitPrice }
             : item
-        )
-      );
+        );
+      });
       closeProductSearch();
     },
     [productModal.rowIndex, setItems, closeProductSearch]

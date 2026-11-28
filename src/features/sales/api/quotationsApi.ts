@@ -47,6 +47,7 @@ export interface QuotationDetailItem {
     name_ar: string;
     sku: string;
     part_number: string | null;
+    size?: string | null;
     brand?: string | null;
     cost_price?: number | null;
   } | null;
@@ -106,7 +107,7 @@ export const salesQuotationsApi = {
         party:parties(id, name, phone, email),
         quotation_items(
           *,
-          product:products(name_ar, sku, part_number)
+          product:products(name_ar, sku, part_number, size, brand, cost_price)
         )
       `
       )

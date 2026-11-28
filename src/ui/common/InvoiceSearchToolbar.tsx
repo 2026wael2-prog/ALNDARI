@@ -249,7 +249,9 @@ export const InvoiceSearchToolbar: React.FC<InvoiceSearchToolbarProps> = ({
     datePreset,
   });
   const hasActiveFilters = Boolean(
-    searchTerm.trim() !== '' || datePreset !== 'all' || dateFrom || dateTo || advancedCount > 0
+    searchTerm.trim() !== '' ||
+    datePreset !== 'this_year' ||
+    advancedCount > 0
   );
 
   const handlePresetClick = (preset: DatePreset): void => {

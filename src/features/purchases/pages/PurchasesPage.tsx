@@ -231,9 +231,15 @@ const PurchasesPage: React.FC = () => {
         {...(activeTab !== 'create'
           ? {
               tabs: TABS,
-              searchPlaceholder: t('search_by_invoice_or_supplier'),
-              searchValue: searchTerm,
-              onSearchChange: setSearchTerm,
+              ...(activeTab !== 'list' &&
+              activeTab !== 'returns' &&
+              activeTab !== 'quotations'
+                ? {
+                    searchPlaceholder: t('search_by_invoice_or_supplier'),
+                    searchValue: searchTerm,
+                    onSearchChange: setSearchTerm,
+                  }
+                : {}),
             }
           : {})}
         activeTab={activeTab}

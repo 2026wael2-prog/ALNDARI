@@ -359,8 +359,8 @@ export const QuotationItemsTable = ({
       onAdd={onAdd}
       onOpenExplorer={() => {
         const emptyIdx = items.findIndex(i => !i.description.trim());
-        const targetIdx = emptyIdx >= 0 ? emptyIdx : items.length - 1;
-        onSearch(Math.max(0, targetIdx), '');
+        const targetIdx = emptyIdx >= 0 ? emptyIdx : items.length;
+        onSearch(targetIdx, '');
       }}
     />
     <div className="overflow-x-auto">

@@ -55,6 +55,8 @@ export const useQuotationForm = (
   initialData?: {
     items?: ItemRow[] | undefined;
     notes?: string | undefined;
+    party?: { id: string; name: string; phone?: string } | null | undefined;
+    currencyCode?: string | undefined;
   }
 ) => {
   const draftKey = companyId
@@ -63,8 +65,12 @@ export const useQuotationForm = (
       : `sales_quotation:${companyId}`
     : null;
 
-  // Load saved draft on first render
-  const savedDraft = draftKey ? draftStorage.load<DraftState>(draftKey) : null;
+  const hasExplicitInitial =
+    (initialData?.items !== undefined && initialData.items.length > 0) ||
+    (initialData?.party !== undefined && initialData.party !== null);
+  // Load saved draft on first render only when not duplicating/pre-filling an existing quotation
+  const savedDraft =
+    !hasExplicitInitial && draftKey !== null ? draftStorage.load<DraftState>(draftKey) : null;
 
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
@@ -73,6 +79,7 @@ export const useQuotationForm = (
     name: string;
     phone?: string;
   } | null>(() => {
+    if (initialData?.party) return initialData.party;
     if (savedDraft?.partyId && savedDraft.partyName) {
       return {
         id: savedDraft.partyId,
@@ -87,14 +94,18 @@ export const useQuotationForm = (
   const { branchId } = useBranchFilter();
 
   const [issueDate, setIssueDate] = useState(() => savedDraft?.issueDate ?? formatLocalDate());
-  const [currencyCode, setCurrencyCode] = useState<string>(() => savedDraft?.currencyCode ?? 'SAR');
+  const [currencyCode, setCurrencyCode] = useState<string>(
+    () => initialData?.currencyCode ?? savedDraft?.currencyCode ?? 'SAR'
+  );
   const [validDays, setValidDays] = useState(() => savedDraft?.validDays ?? 7);
-  const [notes, setNotes] = useState(() => savedDraft?.notes ?? (initialData?.notes || ''));
+  const [notes, setNotes] = useState(() =>
+    hasExplicitInitial ? (initialData?.notes ?? '') : (savedDraft?.notes ?? initialData?.notes ?? '')
+  );
   const [terms, setTerms] = useState(() => savedDraft?.terms ?? '');
   const [paymentTerms, setPaymentTerms] = useState(() => savedDraft?.paymentTerms ?? '');
   const [items, setItems] = useState<ItemRow[]>(() => {
-    if (savedDraft?.items && savedDraft.items.length > 0) return savedDraft.items;
     if (initialData?.items && initialData.items.length > 0) return initialData.items;
+    if (savedDraft?.items && savedDraft.items.length > 0) return savedDraft.items;
     return [
       {
         productId: '',
@@ -222,21 +233,29 @@ export const useQuotationForm = (
     setProductModal({ isOpen: true, rowIndex: index, query });
   };
 
-  const handleProductSelect = (product: Product) => {
-    setItems(prev =>
-      prev.map((item, i) =>
+  const handleProductSelect = (product: Product): void => {
+    const partNumber = (product as { part_number?: string }).part_number ?? '';
+    const size = product.size ?? '';
+    const unitPrice = product.selling_price ?? 0;
+    const picked: ItemRow = {
+      productId: product.id,
+      description: product.name,
+      partNumber,
+      size,
+      quantity: 1,
+      unitPrice,
+      discountPercent: 0,
+    };
+    setItems(prev => {
+      if (productModal.rowIndex >= prev.length) {
+        return [...prev, picked];
+      }
+      return prev.map((item, i) =>
         i === productModal.rowIndex
-          ? {
-              ...item,
-              productId: product.id,
-              description: product.name,
-              partNumber: (product as { part_number?: string }).part_number ?? '',
-              size: product.size ?? '',
-              unitPrice: product.selling_price || 0,
-            }
+          ? { ...item, productId: product.id, description: product.name, partNumber, size, unitPrice }
           : item
-      )
-    );
+      );
+    });
     setProductModal(prev => ({ ...prev, isOpen: false }));
   };
 

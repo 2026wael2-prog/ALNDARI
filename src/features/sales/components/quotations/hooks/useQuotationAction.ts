@@ -31,6 +31,7 @@ const applyPurchaseQuotationToCart = (quotation: QuotationDetailRow): void => {
   const party = quotation.party;
   if (party !== null) {
     setSupplier({ id: party.id, name: party.name });
+    setMetadata('invoiceType', 'credit');
   }
 
   const qMeta = quotation as QuotationDetailRow & {
@@ -42,6 +43,9 @@ const applyPurchaseQuotationToCart = (quotation: QuotationDetailRow): void => {
   }
   if (qMeta.exchange_rate && qMeta.exchange_rate > 0) {
     setMetadata('exchangeRate', qMeta.exchange_rate);
+  }
+  if (quotation.notes !== null && quotation.notes !== '') {
+    setMetadata('notes', quotation.notes);
   }
 
   bulkLoadItems(

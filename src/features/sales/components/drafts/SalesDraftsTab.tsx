@@ -5,10 +5,19 @@ import { salesApi } from '../../api';
 import { useAuthStore } from '../../../auth/store';
 import { useFeedbackStore } from '../../../feedback/store';
 import { useSalesStore, type SalesCartItem } from '../../store';
-import type { InvoiceListItem } from '../../types';
 import { formatCurrency } from '../../../../core/utils';
 import PageLoader from '../../../../ui/base/PageLoader';
 import EmptyState from '../../../../ui/base/EmptyState';
+
+interface DraftInvoiceItem {
+  id: string;
+  invoiceNumber: string | null;
+  customerName: string;
+  itemCount: number;
+  date: string;
+  total: number;
+  currencyCode?: string | null;
+}
 
 interface SalesDraftsTabProps {
   searchTerm: string;
@@ -89,16 +98,16 @@ function applyDraftToStore(detail: Record<string, unknown>): void {
 }
 
 const DraftRow: FC<{
-  draft: InvoiceListItem;
+  draft: DraftInvoiceItem;
   isResuming: boolean;
   isDeleting: boolean;
-  onResume: (draft: InvoiceListItem) => void;
+  onResume: (draft: DraftInvoiceItem) => void;
   onView: (id: string) => void;
-  onDelete: (draft: InvoiceListItem) => void;
+  onDelete: (draft: DraftInvoiceItem) => void;
 }> = ({ draft, isResuming, isDeleting, onResume, onView, onDelete }) => (
   <tr className="hover:bg-amber-50/40 dark:hover:bg-amber-950/20">
     <td className="px-3 py-2.5 font-mono text-sm font-extrabold text-blue-700 dark:text-blue-400">
-      #{draft.invoiceNumber}
+      #{draft.invoiceNumber ?? 'مسودة'}
     </td>
     <td className="px-3 py-2.5 text-sm font-extrabold text-slate-900 dark:text-white">
       {draft.customerName}
@@ -110,7 +119,7 @@ const DraftRow: FC<{
       {draft.date}
     </td>
     <td className="px-3 py-2.5 text-center font-mono text-sm font-black text-emerald-700 dark:text-emerald-400" dir="ltr">
-      {formatCurrency(draft.total, draft.currencyCode || 'SAR')}
+      {formatCurrency(draft.total, draft.currencyCode ?? 'SAR')}
     </td>
     <td className="px-3 py-2.5">
       <div className="flex items-center justify-center gap-1.5">
@@ -145,13 +154,13 @@ const DraftRow: FC<{
 );
 
 const DraftsTable: FC<{
-  drafts: InvoiceListItem[];
+  drafts: DraftInvoiceItem[];
   resumingId: string | null;
   isDeleting: boolean;
   onRefresh: () => void;
-  onResume: (draft: InvoiceListItem) => void;
+  onResume: (draft: DraftInvoiceItem) => void;
   onViewDetails: (id: string) => void;
-  onDelete: (draft: InvoiceListItem) => void;
+  onDelete: (draft: DraftInvoiceItem) => void;
 }> = ({ drafts, resumingId, isDeleting, onRefresh, onResume, onViewDetails, onDelete }) => (
   <div className="space-y-3">
     <div className="flex items-center justify-between rounded-xl border border-amber-200/80 bg-amber-50/70 px-4 py-2.5 dark:border-amber-900/50 dark:bg-amber-950/30">
@@ -199,14 +208,14 @@ const DraftsTable: FC<{
 
 function useResumeDraft(onResumeDraft: () => void): {
   resumingId: string | null;
-  handleResume: (draft: InvoiceListItem) => void;
+  handleResume: (draft: DraftInvoiceItem) => void;
 } {
   const { user } = useAuthStore();
   const { showToast } = useFeedbackStore();
   const [resumingId, setResumingId] = useState<string | null>(null);
 
   const handleResume = useCallback(
-    (draft: InvoiceListItem): void => {
+    (draft: DraftInvoiceItem): void => {
       setResumingId(draft.id);
       void salesApi
         .getInvoiceDetails(draft.id, user?.company_id)
@@ -214,7 +223,7 @@ function useResumeDraft(onResumeDraft: () => void): {
           const record = res as unknown as Record<string, unknown>;
           const detail = (record.data as Record<string, unknown> | undefined) ?? record;
           applyDraftToStore(detail);
-          showToast(`تم تحميل المسودة #${draft.invoiceNumber} لاستكمال التحرير`, 'success');
+          showToast(`تم تحميل المسودة #${draft.invoiceNumber ?? 'مسودة'} لاستكمال التحرير`, 'success');
           onResumeDraft();
         })
         .catch(() => {
@@ -244,11 +253,11 @@ export const SalesDraftsTab: FC<SalesDraftsTabProps> = ({
     page: 0,
   });
   const { mutate: deleteInvoice, isPending: isDeleting } = useDeleteInvoice();
-  const drafts = data ?? [];
+  const drafts: DraftInvoiceItem[] = data ?? [];
 
   const handleDelete = useCallback(
-    (draft: InvoiceListItem): void => {
-      if (window.confirm(`هل أنت متأكد من حذف المسودة #${draft.invoiceNumber}؟`)) {
+    (draft: DraftInvoiceItem): void => {
+      if (window.confirm(`هل أنت متأكد من حذف المسودة #${draft.invoiceNumber ?? 'مسودة'}؟`)) {
         deleteInvoice(draft.id);
       }
     },

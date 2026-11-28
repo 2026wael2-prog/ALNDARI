@@ -35,8 +35,8 @@ const QuotationItemsTable: React.FC<QuotationItemsTableProps> = ({
             type="button"
             onClick={() => {
               const emptyIdx = items.findIndex(i => !i.description.trim());
-              const targetIdx = emptyIdx >= 0 ? emptyIdx : items.length - 1;
-              handleOpenProductSearch(Math.max(0, targetIdx), '');
+              const targetIdx = emptyIdx >= 0 ? emptyIdx : items.length;
+              handleOpenProductSearch(targetIdx, '');
             }}
             className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1 text-xs font-extrabold text-white shadow-sm transition-all hover:bg-indigo-700"
           >

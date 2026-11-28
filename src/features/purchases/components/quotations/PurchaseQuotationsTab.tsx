@@ -5,6 +5,7 @@ import { purchaseQuotationsApi } from '../../api/quotationsApi';
 import { shipmentsApi } from '../../api/shipmentsApi';
 import type { PurchaseQuotationShipment } from '../../types/shipment';
 import { useAuthStore } from '../../../auth/store';
+import { useFeedbackStore } from '../../../feedback/store';
 import { usePurchaseStore } from '../../store';
 import QuotationComparisonView from './QuotationComparisonView';
 import CreatePurchaseQuotationModal from './create/CreatePurchaseQuotationModal';
@@ -28,6 +29,7 @@ interface Props {
 
 export const PurchaseQuotationsTab: FC<Props> = ({ onConvertToPurchase }) => {
   const { user } = useAuthStore();
+  const { showToast } = useFeedbackStore();
   const [quotations, setQuotations] = useState<QuotationListRow[]>([]);
   const [shipments, setShipments] = useState<PurchaseQuotationShipment[]>([]);
   const [shipmentFilterStage, setShipmentFilterStage] = useState<string>('all');
@@ -123,10 +125,11 @@ export const PurchaseQuotationsTab: FC<Props> = ({ onConvertToPurchase }) => {
       }
 
       await purchaseQuotationsApi.updateStatus(quotationId, 'converted');
+      showToast('تم تحميل عرض المورد في فاتورة المشتريات بنجاح', 'success');
       void fetchQuotations();
       if (onConvertToPurchase !== undefined) onConvertToPurchase();
     },
-    [quotations, fetchQuotations, onConvertToPurchase]
+    [quotations, fetchQuotations, onConvertToPurchase, showToast]
   );
 
   // تصفية حسب مرحلة الشحن البري إن تم النقر على بطاقة في مؤشرات الشحن

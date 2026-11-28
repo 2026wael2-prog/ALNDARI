@@ -30,6 +30,8 @@ export const QuotationsTab: React.FC<Props> = ({ onConvertToInvoice }) => {
   const [duplicateDraft, setDuplicateDraft] = useState<{
     items: ItemRow[];
     notes: string;
+    party: { id: string; name: string; phone?: string } | null;
+    currencyCode: string;
   } | null>(null);
   const [selectedQuotationId, setSelectedQuotationId] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<QuotationRowAction | null>(null);
@@ -87,6 +89,14 @@ export const QuotationsTab: React.FC<Props> = ({ onConvertToInvoice }) => {
         setDuplicateDraft({
           items: items.length > 0 ? items : [],
           notes: data.notes ?? '',
+          party: data.party
+            ? {
+                id: data.party.id,
+                name: data.party.name,
+                ...(data.party.phone ? { phone: data.party.phone } : {}),
+              }
+            : null,
+          currencyCode: data.currency_code || 'SAR',
         });
         setShowCreateModal(true);
       } catch {
@@ -201,6 +211,8 @@ export const QuotationsTab: React.FC<Props> = ({ onConvertToInvoice }) => {
           }}
           {...(duplicateDraft?.items.length ? { initialItems: duplicateDraft.items } : {})}
           {...(duplicateDraft?.notes ? { initialNotes: duplicateDraft.notes } : {})}
+          {...(duplicateDraft?.party ? { initialParty: duplicateDraft.party } : {})}
+          {...(duplicateDraft?.currencyCode ? { initialCurrencyCode: duplicateDraft.currencyCode } : {})}
         />
       )}
 

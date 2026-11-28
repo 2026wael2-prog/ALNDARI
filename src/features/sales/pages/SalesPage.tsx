@@ -267,7 +267,9 @@ const SalesPage: React.FC = () => {
         {...(activeTab !== 'create'
           ? {
               tabs: TABS,
-              ...(activeTab !== 'requisitions'
+              ...(activeTab !== 'requisitions' &&
+              activeTab !== 'list' &&
+              activeTab !== 'quotations'
                 ? {
                     searchPlaceholder: t('search_in_sales_or_customers'),
                     searchValue: searchTerm,

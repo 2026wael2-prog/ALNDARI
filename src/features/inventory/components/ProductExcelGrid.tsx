@@ -8,6 +8,9 @@ import { ConfirmModal } from '../../../ui/base/ConfirmModal';
 import BulkActionsBar from './products/BulkActionsBar';
 import { getProductColumns } from './products/ProductTableColumns';
 import { InventoryProductsCardsGrid } from './products/InventoryProductsCardsGrid';
+import { ManualMergeConfirmModal } from './merge/ManualMergeConfirmModal';
+import { useMergeProductsBatch } from '../hooks/useProductDuplicates';
+import type { DuplicateProductItem } from '../api/productMergeApi';
 import { ViewModeToggle, useResponsiveViewMode } from '../../../ui/common/ViewModeToggle';
 import { useBranchFilter } from '../../branches/hooks/useBranchFilter';
 import { useAccompanyingInfoStore } from '../../../features/accompanying-info';
@@ -57,6 +60,8 @@ const ProductExcelGrid: React.FC<Props> = ({
   const { branchId: activeBranchId } = useBranchFilter();
   const { showToast } = useFeedbackStore();
   const [viewMode, setViewMode] = useResponsiveViewMode();
+  const [mergeItems, setMergeItems] = useState<DuplicateProductItem[] | null>(null);
+  const batchMergeMutation = useMergeProductsBatch();
   const [deleteConfirm, setDeleteConfirm] = useState<{
     id: string | string[];
     type: 'single' | 'bulk';
@@ -143,6 +148,27 @@ const ProductExcelGrid: React.FC<Props> = ({
           onClear={clearSelection}
           onCopy={handleCopy}
           onSend={handleSend}
+          onMerge={() => {
+            const chosen = products
+              .filter(p => selectedRowIds.has(p.id))
+              .sort((a, b) => (b.stock_quantity || 0) - (a.stock_quantity || 0))
+              .map<DuplicateProductItem>(p => ({
+                id: p.id,
+                sku: p.sku || '',
+                name_ar: p.name_ar || p.name || '',
+                part_number: (p as { part_number?: string | null }).part_number ?? '',
+                brand: p.brand || '',
+                size: p.size ?? null,
+                alternative_numbers: (p as { alternative_numbers?: string | null }).alternative_numbers ?? null,
+                barcode: p.barcode ?? null,
+                sale_price: p.selling_price || 0,
+                cost_price: p.cost_price || 0,
+                total_stock: p.stock_quantity || 0,
+                invoice_count: 0,
+                stock_by_branch: [],
+              }));
+            if (chosen.length >= 2) setMergeItems(chosen);
+          }}
           onDelete={() => {
             setDeleteConfirm({ id: Array.from(selectedRowIds), type: 'bulk' });
           }}
@@ -221,6 +247,27 @@ const ProductExcelGrid: React.FC<Props> = ({
         variant="danger"
         confirmLabel="نعم، احذف الآن"
       />
+
+      {mergeItems !== null && mergeItems.length >= 2 && (
+        <ManualMergeConfirmModal
+          isOpen={true}
+          items={mergeItems}
+          initialMasterId={mergeItems[0]?.id ?? ''}
+          isSubmitting={batchMergeMutation.isPending}
+          onClose={() => {
+            setMergeItems(null);
+          }}
+          onConfirm={async payload => {
+            try {
+              await batchMergeMutation.mutateAsync(payload);
+              setMergeItems(null);
+              clearSelection();
+            } catch {
+              // Toast handled by mutation onError
+            }
+          }}
+        />
+      )}
     </div>
   );
 };

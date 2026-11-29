@@ -26,11 +26,12 @@ import type {
 } from '../api/productMergeApi';
 import { EntityInfoDot } from '../../entity-inspector';
 import { resolveDisplaySize, splitAlternativeNumbers } from './merge/productMergeUtils';
+import { QuickProductMergeTab } from './merge/QuickProductMergeTab';
 import { ManualProductMergeTab } from './merge/ManualProductMergeTab';
 import { ManualMergeConfirmModal } from './merge/ManualMergeConfirmModal';
 
 const PAGE_SIZE = 25;
-type MergeCenterTab = 'manual' | 'auto';
+type MergeCenterTab = 'quick' | 'manual' | 'auto';
 
 interface ConfirmModalState {
   source: 'manual' | 'auto';
@@ -39,7 +40,7 @@ interface ConfirmModalState {
 }
 
 const DuplicateProductsMergeView: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<MergeCenterTab>('manual');
+  const [activeTab, setActiveTab] = useState<MergeCenterTab>('quick');
 
   // Auto duplicates state
   const [searchInput, setSearchInput] = useState('');
@@ -182,6 +183,19 @@ const DuplicateProductsMergeView: React.FC = () => {
             <div className="flex items-center rounded-lg border border-[var(--app-border)] bg-[var(--app-bg)] p-0.5">
               <button
                 type="button"
+                onClick={() => setActiveTab('quick')}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-black transition-all',
+                  activeTab === 'quick'
+                    ? 'bg-emerald-600 text-white shadow-2xs'
+                    : 'text-[var(--app-text-secondary)] hover:text-[var(--app-text)]'
+                )}
+              >
+                <GitMerge size={13} />
+                <span>الدمج السريع</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => setActiveTab('manual')}
                 className={cn(
                   'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-black transition-all',
@@ -191,7 +205,7 @@ const DuplicateProductsMergeView: React.FC = () => {
                 )}
               >
                 <SlidersHorizontal size={13} />
-                <span>الدمج اليدوي</span>
+                <span>البحث المتقدم</span>
                 {manualBasket.length > 0 && (
                   <span
                     className={cn(
@@ -262,7 +276,25 @@ const DuplicateProductsMergeView: React.FC = () => {
         </div>
 
         {/* Tab Body */}
-        {activeTab === 'manual' ? (
+        {activeTab === 'quick' ? (
+          <QuickProductMergeTab
+            isSubmitting={batchMergeMutation.isPending}
+            onQuickMerge={async ({ master, duplicates }) => {
+              await batchMergeMutation.mutateAsync({
+                masterId: master.id,
+                duplicateIds: duplicates.map(d => d.id),
+                overrides: {},
+              });
+            }}
+            onOpenDetailedConfirm={(items, masterId) => {
+              setConfirmModalState({
+                source: 'manual',
+                items,
+                initialMasterId: masterId,
+              });
+            }}
+          />
+        ) : activeTab === 'manual' ? (
           <ManualProductMergeTab
             selectedItems={manualBasket}
             masterId={manualMasterId}

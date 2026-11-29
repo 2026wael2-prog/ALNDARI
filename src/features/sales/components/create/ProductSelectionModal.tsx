@@ -27,8 +27,10 @@ import { useColumnResize } from './useColumnResize';
 import { ProductColumnSettingsMenu } from './ProductColumnSettingsMenu';
 import { ProductSelectionTableRow } from './ProductSelectionTableRow';
 import { ProductSelectionToolbar } from './ProductSelectionToolbar';
+import { ProductSelectionCardsGrid } from './ProductSelectionCardsGrid';
 import { BranchTransferHeaderBar } from './BranchTransferHeaderBar';
 import { RelatedProductsPanel } from './RelatedProductsPanel';
+import { ViewModeToggle, useResponsiveViewMode } from '../../../../ui/common/ViewModeToggle';
 
 interface Props {
   isOpen: boolean;
@@ -57,6 +59,7 @@ const ProductSelectionModal: React.FC<Props> = ({
   const [branchSelection, setBranchSelection] = useState<string | 'ALL' | null>(null);
   const [showBranchMenu, setShowBranchMenu] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [viewMode, setViewMode] = useResponsiveViewMode();
   const branchMenuRef = useRef<HTMLDivElement>(null);
   const settingsRef = useRef<HTMLDivElement>(null);
 
@@ -264,20 +267,34 @@ const ProductSelectionModal: React.FC<Props> = ({
             selectedBranchName={selectedBranchName}
             activeBranches={activeBranches}
             columnSettingsSlot={
-              <ProductColumnSettingsMenu
-                showSettings={showSettings}
-                setShowSettings={setShowSettings}
-                settingsRef={settingsRef}
-                config={config}
-                setFontSize={setFontSize}
-                toggleColumnVisibility={toggleColumnVisibility}
-                reorderColumn={reorderColumn}
-                resetConfig={resetConfig}
-              />
+              <div className="flex items-center gap-1.5">
+                <ViewModeToggle mode={viewMode} onChange={setViewMode} />
+                <ProductColumnSettingsMenu
+                  showSettings={showSettings}
+                  setShowSettings={setShowSettings}
+                  settingsRef={settingsRef}
+                  config={config}
+                  setFontSize={setFontSize}
+                  toggleColumnVisibility={toggleColumnVisibility}
+                  reorderColumn={reorderColumn}
+                  resetConfig={resetConfig}
+                />
+              </div>
             }
           />
 
-          {/* Table */}
+          {/* Cards Grid or Excel Table */}
+          {viewMode === 'cards' ? (
+            <ProductSelectionCardsGrid
+              products={paginatedProducts}
+              isLoading={isLoading}
+              effectiveBranchId={effectiveBranchId}
+              mode={mode}
+              onSelect={handleQuickSelect}
+              onViewProduct={setViewProduct}
+              onRequestFromBranch={handleRequestFromBranch}
+            />
+          ) : (
           <div
             className="custom-scrollbar flex-1 overflow-auto outline-none"
             onKeyDown={handleTableKeyDown}
@@ -372,6 +389,7 @@ const ProductSelectionModal: React.FC<Props> = ({
               </tbody>
             </table>
           </div>
+          )}
 
           {/* Smart Companion / Related Products Panel */}
           <RelatedProductsPanel

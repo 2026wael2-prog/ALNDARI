@@ -16,6 +16,8 @@ import InvoiceSearchToolbar from '../../../../ui/common/InvoiceSearchToolbar';
 import type { DatePreset } from '@/core/types/invoiceSearch';
 import { getDateRangeForPreset } from '@/core/utils/dateUtils';
 import { useInvoiceListColumns } from './useInvoiceListColumns';
+import { SalesCardsGrid } from './SalesCardsGrid';
+import { ViewModeToggle, useResponsiveViewMode } from '../../../../ui/common/ViewModeToggle';
 import EditInvoiceModal from '../edit/EditInvoiceModal';
 
 interface InvoiceListViewProps {
@@ -46,6 +48,7 @@ const InvoiceListView: React.FC<InvoiceListViewProps> = ({
   const [limit, setLimit] = useState(50);
   const [page, setPage] = useState(0);
   const [editingInvoiceId, setEditingInvoiceId] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useResponsiveViewMode();
 
   // Reset to page 0 whenever filters or page size change
   useEffect(() => {
@@ -281,29 +284,50 @@ const InvoiceListView: React.FC<InvoiceListViewProps> = ({
         <PageLoader />
       ) : displayData.length > 0 ? (
         <div className="flex min-h-[280px] flex-1 flex-col overflow-hidden rounded-xl border bg-[var(--app-surface)] shadow-sm dark:border-slate-800 md:min-h-[480px] md:rounded-2xl">
-          <ExcelTable
-            columns={columns}
-            data={displayData.map(item => ({
-              ...item,
-              invoiceNumber: item.invoiceNumber || '',
-              paymentMethod: item.paymentMethod || 'cash',
-            }))}
-            colorTheme={viewType === 'sale' ? 'blue' : 'orange'}
-            onRowDoubleClick={row => {
-              handleViewDetails(row.id);
-            }}
-            onRowClick={row => {
-              handlePrefetchDetails(row.id);
-              const store = useAccompanyingInfoStore.getState();
-              if (store.isOpen) {
-                store.setTarget({
-                  type: 'invoice',
-                  id: row.id,
-                  title: `فاتورة ${row.invoiceNumber || row.id.slice(0, 8)}`,
-                });
-              }
-            }}
-          />
+          <div className="flex items-center justify-between border-b border-[var(--app-border)]/70 bg-[var(--app-surface-hover)]/30 px-2.5 py-1.5">
+            <span className="text-xs font-extrabold text-[var(--app-text-secondary)]">
+              {viewType === 'sale' ? 'سجل فواتير المبيعات' : 'سجل مرتجعات المبيعات'} ({displayData.length})
+            </span>
+            <ViewModeToggle mode={viewMode} onChange={setViewMode} />
+          </div>
+          {viewMode === 'cards' ? (
+            <SalesCardsGrid
+              data={displayData.map(item => ({
+                ...item,
+                invoiceNumber: item.invoiceNumber || '',
+                paymentMethod: item.paymentMethod || 'cash',
+              }))}
+              isDeleting={isDeleting}
+              onViewDetails={handleViewDetails}
+              onEditInvoice={(id: string) => { setEditingInvoiceId(id); }}
+              onShareExcel={handleShareExcel}
+              onDelete={handleDelete}
+            />
+          ) : (
+            <ExcelTable
+              columns={columns}
+              data={displayData.map(item => ({
+                ...item,
+                invoiceNumber: item.invoiceNumber || '',
+                paymentMethod: item.paymentMethod || 'cash',
+              }))}
+              colorTheme={viewType === 'sale' ? 'blue' : 'orange'}
+              onRowDoubleClick={row => {
+                handleViewDetails(row.id);
+              }}
+              onRowClick={row => {
+                handlePrefetchDetails(row.id);
+                const store = useAccompanyingInfoStore.getState();
+                if (store.isOpen) {
+                  store.setTarget({
+                    type: 'invoice',
+                    id: row.id,
+                    title: `فاتورة ${row.invoiceNumber || row.id.slice(0, 8)}`,
+                  });
+                }
+              }}
+            />
+          )}
           {(() => {
             const totalServer = displayData[0]?.totalMatchingCount ?? displayData.length;
             const totalPages = Math.max(1, Math.ceil(totalServer / limit));

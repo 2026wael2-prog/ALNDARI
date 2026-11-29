@@ -7,6 +7,8 @@ import { useFeedbackStore } from '../../../features/feedback/store';
 import { ConfirmModal } from '../../../ui/base/ConfirmModal';
 import BulkActionsBar from './products/BulkActionsBar';
 import { getProductColumns } from './products/ProductTableColumns';
+import { InventoryProductsCardsGrid } from './products/InventoryProductsCardsGrid';
+import { ViewModeToggle, useResponsiveViewMode } from '../../../ui/common/ViewModeToggle';
 import { useBranchFilter } from '../../branches/hooks/useBranchFilter';
 import { useAccompanyingInfoStore } from '../../../features/accompanying-info';
 
@@ -54,6 +56,7 @@ const ProductExcelGrid: React.FC<Props> = ({
   const { saveProduct, bulkDeleteProducts, toggleCoreProduct } = useProductMutations();
   const { branchId: activeBranchId } = useBranchFilter();
   const { showToast } = useFeedbackStore();
+  const [viewMode, setViewMode] = useResponsiveViewMode();
   const [deleteConfirm, setDeleteConfirm] = useState<{
     id: string | string[];
     type: 'single' | 'bulk';
@@ -146,6 +149,31 @@ const ProductExcelGrid: React.FC<Props> = ({
         />
       )}
 
+      <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-extrabold text-slate-800 dark:text-slate-100">{title}</span>
+          <span className="rounded-full bg-indigo-50 px-2 py-0.5 font-mono text-[11px] font-bold text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">
+            {products.length}
+          </span>
+        </div>
+        <ViewModeToggle mode={viewMode} onChange={setViewMode} />
+      </div>
+
+      {viewMode === 'cards' ? (
+        <InventoryProductsCardsGrid
+          products={products}
+          onViewDetails={onViewDetails}
+          onEdit={onEdit}
+          onRowClick={onRowClick}
+          onDeleteRequest={
+            onDelete
+              ? p => {
+                  setDeleteConfirm({ id: p.id, type: 'single' });
+                }
+              : undefined
+          }
+        />
+      ) : (
       <ExcelTable
         columns={columns}
         data={products}
@@ -176,6 +204,7 @@ const ProductExcelGrid: React.FC<Props> = ({
         searchValue={searchValue || ''}
         onSearchChange={onSearchChange}
       />
+      )}
 
       <ConfirmModal
         isOpen={!!deleteConfirm}

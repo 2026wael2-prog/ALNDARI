@@ -24,6 +24,8 @@ import { createIdempotencyKey } from '../../../core/utils/idempotency';
 import { QuickDrawerExpenseModal } from '../../reconciliation/components/QuickDrawerExpenseModal';
 import { useBranches } from '../../settings/hooks';
 import { useBranchFilter } from '../../branches/hooks/useBranchFilter';
+import { useWorkspaceTabStore } from '../../../core/store/workspaceTabStore';
+import { ROUTES } from '../../../core/routes/paths';
 
 type POSSearchResultItem = ReturnType<typeof usePOSSearch>['results'][number];
 type WarehouseItem = ReturnType<typeof useWarehousesWithBranches>['warehouses'][number];
@@ -130,6 +132,10 @@ const POSPage: React.FC = () => {
 
   const { items, summary, selectedCustomer, currency, exchangeRate, resetCart, addProductToCart } =
     useSalesStore();
+  const posItemsCount = items.length;
+  useEffect(() => {
+    useWorkspaceTabStore.getState().setIsDirty(ROUTES.DASHBOARD.POS, posItemsCount > 0);
+  }, [posItemsCount]);
   const { suspendedOrders, suspendCurrentOrder, resumeOrder, removeSuspended } = usePOSStore();
   const { processPayment, isProcessing } = usePOSCheckout();
 

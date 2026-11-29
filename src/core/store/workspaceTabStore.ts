@@ -192,9 +192,13 @@ export const useWorkspaceTabStore = create<WorkspaceTabState>()(
       },
 
       setIsDirty: (tabId, isDirty) => {
-        set(state => ({
-          tabs: state.tabs.map(t => (t.id === tabId ? { ...t, isDirty } : t)),
-        }));
+        set(state => {
+          const target = state.tabs.find(t => t.id === tabId);
+          if (!target || target.isDirty === isDirty) return state;
+          return {
+            tabs: state.tabs.map(t => (t.id === tabId ? { ...t, isDirty } : t)),
+          };
+        });
       },
 
       updateTabTitle: (tabId, title) => {

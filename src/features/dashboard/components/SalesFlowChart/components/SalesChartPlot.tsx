@@ -26,7 +26,7 @@ export const CustomTooltip = ({ active, payload, label }: any) => {
                 </p>
                 <div className="space-y-2">
                     {payload.map((entry: any, index: number) => (
-                        <div key={index} className="flex items-center justify-between gap-6 max-md:gap-3">
+                        <div key={entry.dataKey ?? entry.name ?? index} className="flex items-center justify-between gap-6 max-md:gap-3">
                             <div className="flex items-center gap-2">
                                 <div
                                     className="w-2.5 h-2.5 rounded-full shadow-sm ring-2 ring-transparent group-hover:ring-[color]"

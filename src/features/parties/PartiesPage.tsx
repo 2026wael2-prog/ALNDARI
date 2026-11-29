@@ -11,6 +11,7 @@ import PartyTypeSwitcher from './components/PartyTypeSwitcher';
 import PartiesListView from './components/PartiesListView';
 import { usePartiesColumns } from './hooks/usePartiesColumns';
 import Button from '../../ui/base/Button';
+import PageLoader from '../../ui/base/PageLoader';
 import { cn } from '../../core/utils';
 import { ROUTES } from '../../core/routes/paths';
 import { useTranslation } from '../../lib/hooks/useTranslation';
@@ -235,7 +236,7 @@ const PartiesPage: React.FC<PartiesPageProps> = ({ partyType, title, icon, iconC
         );
       case 'statements':
         return (
-          <Suspense fallback={null}>
+          <Suspense fallback={<PageLoader />}>
             <StatementView
               partyType={partyType}
               initialPartyId={selectedPartyForStatementId}
@@ -245,7 +246,7 @@ const PartiesPage: React.FC<PartiesPageProps> = ({ partyType, title, icon, iconC
         );
       case 'analytics':
         return (
-          <Suspense fallback={null}>
+          <Suspense fallback={<PageLoader />}>
             <PartyAnalyticsView
               partyType={partyType}
               parties={parties}
@@ -258,7 +259,7 @@ const PartiesPage: React.FC<PartiesPageProps> = ({ partyType, title, icon, iconC
         );
       case 'categories':
         return (
-          <Suspense fallback={null}>
+          <Suspense fallback={<PageLoader />}>
             <CategoriesView partyType={partyType} />
           </Suspense>
         );

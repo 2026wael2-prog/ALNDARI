@@ -20,6 +20,8 @@ import { formatLocalDate } from '@/core/utils/dateUtils';
 import { getDisplayItemName } from '@/core/utils';
 import { useAIPrefillStore } from '@/features/ai/store';
 import { useSalesStore } from '@/features/sales/store';
+import { useWorkspaceTabStore } from '@/core/store/workspaceTabStore';
+import { ROUTES } from '@/core/routes/paths';
 
 const CreateInvoiceView = lazy(() => import('@/features/sales/components/create/CreateInvoiceView'));
 const InvoiceListView = lazy(() => import('@/features/sales/components/list/InvoiceListView'));
@@ -103,6 +105,11 @@ const SalesPage: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const { t } = useTranslation();
   const createSalesReturn = useCreateSalesReturn();
+  const salesItemsCount = useSalesStore(s => s.items.length);
+
+  useEffect(() => {
+    useWorkspaceTabStore.getState().setIsDirty(ROUTES.DASHBOARD.SALES, salesItemsCount > 0);
+  }, [salesItemsCount]);
 
   const TABS = [
     { id: 'list' as const, label: t('sales_log'), icon: History },

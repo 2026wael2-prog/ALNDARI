@@ -326,7 +326,7 @@ export const SalesAIInsights: React.FC<SalesAIInsightsProps> = ({
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {recommendations.map((rec, index) => (
                 <div
-                  key={index}
+                  key={`${rec}-${index}`}
                   className="flex items-start gap-2.5 rounded-lg border border-slate-100 bg-slate-50/60 p-2.5 text-xs text-slate-700 transition hover:border-slate-200 hover:bg-slate-50 dark:border-slate-800/60 dark:bg-slate-800/40 dark:text-slate-300 dark:hover:border-slate-700"
                 >
                   <Award size={14} className="mt-0.5 shrink-0 text-indigo-500" />

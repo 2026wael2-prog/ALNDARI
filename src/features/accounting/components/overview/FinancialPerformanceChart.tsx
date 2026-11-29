@@ -132,7 +132,7 @@ const FinancialPerformanceChart: React.FC<FinancialPerformanceChartProps> = ({ y
                       <div className="space-y-3">
                         {payload.map((entry: any, index: number) => (
                           <div
-                            key={index}
+                            key={entry.dataKey ?? entry.name ?? index}
                             className="flex items-center justify-between gap-8 max-md:gap-3"
                           >
                             <div className="flex items-center gap-2 max-md:gap-1">

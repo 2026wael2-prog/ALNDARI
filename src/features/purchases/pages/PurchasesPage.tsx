@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   BarChart3,
@@ -23,6 +23,8 @@ import { useTranslation } from '../../../lib/hooks/useTranslation';
 import type { ExtractedItem } from '../../smart-import/components/SmartImportView';
 import { usePurchaseStore } from '../store';
 import { useAuthStore } from '../../auth/store';
+import { useWorkspaceTabStore } from '../../../core/store/workspaceTabStore';
+import { ROUTES } from '../../../core/routes/paths';
 import type { DatePreset } from '@/core/types/invoiceSearch';
 import { getDateRangeForPreset } from '@/core/utils/dateUtils';
 import {
@@ -49,10 +51,12 @@ const PurchasesPage: React.FC = () => {
     const initialTab = urlSearchParams.get('tab');
     return initialTab && isPurchaseTab(initialTab) ? initialTab : 'list';
   });
+  const activeTabRef = useRef(activeTab);
+  activeTabRef.current = activeTab;
 
   const setActiveTab: React.Dispatch<React.SetStateAction<PurchaseTab>> = useCallback(
     action => {
-      const nextTab = typeof action === 'function' ? action(activeTab) : action;
+      const nextTab = typeof action === 'function' ? action(activeTabRef.current) : action;
       setActiveTabState(nextTab);
       setUrlSearchParams(
         prev => {
@@ -67,8 +71,13 @@ const PurchasesPage: React.FC = () => {
         { replace: true }
       );
     },
-    [activeTab, setUrlSearchParams]
+    [setUrlSearchParams]
   );
+
+  const purchaseItemsCount = usePurchaseStore(s => s.items.length);
+  useEffect(() => {
+    useWorkspaceTabStore.getState().setIsDirty(ROUTES.DASHBOARD.PURCHASES, purchaseItemsCount > 0);
+  }, [purchaseItemsCount]);
 
   useEffect(() => {
     const tabParam = urlSearchParams.get('tab');

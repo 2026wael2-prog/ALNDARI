@@ -4,6 +4,7 @@ import { Receipt, Plus, BarChart3, FileText } from 'lucide-react';
 import { useExpensesData, useExpenseActions, useExpenseCategories } from '../hooks';
 import MicroHeader from '../../../ui/base/MicroHeader';
 import Button from '../../../ui/base/Button';
+import PageLoader from '../../../ui/base/PageLoader';
 import ExpensesListView from './ExpensesListView';
 import { useAIPrefillStore } from '../../ai/store';
 import { useTranslation } from '../../../lib/hooks/useTranslation';
@@ -109,7 +110,7 @@ const ExpensesPage: React.FC = () => {
 
       <div className="custom-scrollbar flex-1 overflow-y-auto px-2 pb-20 pt-2 md:px-4 md:pb-24 md:pt-4">
         {viewType === 'ledger' && (
-          <Suspense fallback={null}>
+          <Suspense fallback={<PageLoader />}>
             <ExpenseLedgerView
               initialAccountId={selectedLedgerAccountId}
               onBackToList={() => {
@@ -146,7 +147,7 @@ const ExpensesPage: React.FC = () => {
               </div>
             </div>
 
-            <Suspense fallback={null}>
+            <Suspense fallback={<PageLoader />}>
               <ExpensesAnalyticsView expenses={expenses || []} period={period} />
             </Suspense>
           </div>

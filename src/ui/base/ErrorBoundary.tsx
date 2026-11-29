@@ -1,4 +1,9 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+// NOTE: This ErrorBoundary is used by MultiViewContainer for per-tab isolation.
+// Auto-reload is intentionally DISABLED here to prevent a single-tab error from
+// wiping the entire app and all open tabs. Users can still manually reload via
+// the button, or dismiss the error to retry (resetKeys handled by parent).
+
 import { logger } from '../../core/utils/logger';
 
 /** مفتاح localStorage لتخزين سجل الأخطاء */
@@ -32,7 +37,6 @@ interface ErrorBoundaryState {
   error: Error | null;
   errorInfo: ErrorInfo | null;
   copied: boolean;
-  autoReloadSeconds: number;
 }
 
 /**
@@ -45,7 +49,6 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     error: null,
     errorInfo: null,
     copied: false,
-    autoReloadSeconds: 8,
   };
 
   constructor(props: ErrorBoundaryProps) {
@@ -59,26 +62,12 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   public componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
     logger.error('ErrorBoundary', 'Uncaught error:', [error, errorInfo]);
     logErrorToStorage(error, errorInfo);
-    this.setState({ error, errorInfo, autoReloadSeconds: 8 });
-
-    // إعادة تحميل تلقائية بعد 8 ثواني للأخطاء الحرجة
-    if (typeof window !== 'undefined') {
-      const countdownInterval = setInterval(() => {
-        this.setState(prev => {
-          const next = prev.autoReloadSeconds - 1;
-          if (next <= 0) {
-            clearInterval(countdownInterval);
-            try {
-              window.location.reload();
-            } catch {
-              /* noop */
-            }
-            return { autoReloadSeconds: 0 };
-          }
-          return { autoReloadSeconds: next };
-        });
-      }, 1000);
-    }
+    this.setState({ error, errorInfo });
+    // ✅ FIX: Removed auto-reload setInterval that previously reloaded the entire
+    // app after 8s when any tab's ErrorBoundary caught an error.
+    // MultiViewContainer wraps each tab with this boundary — a single transient
+    // error (chunk load, network hiccup) would wipe ALL open tabs and all form state.
+    // Users can now manually reload via button, or dismiss to retry.
   }
 
   private copyErrorDetails(): void {
@@ -107,18 +96,19 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       const lang = document.documentElement.lang === 'ar' ? 'ar' : 'en';
       const texts = {
         ar: {
-          title: 'عذراً، حدث خطأ غير متوقع.',
-          message: 'واجه التطبيق مشكلة تمنعه من العمل بشكل صحيح. يرجى محاولة تحديث الصفحة.',
-          button: 'تحديث الصفحة',
+          title: 'عذراً، حدث خطأ في هذا القسم.',
+          message: 'واجه هذا القسم مشكلة. يمكنك إغلاق هذا التبويب أو إعادة تحميل الصفحة بالكامل.',
+          retry: 'إغلاق الخطأ وإعادة المحاولة',
+          reload: 'إعادة تحميل الصفحة',
           copy: 'نسخ تفاصيل الخطأ',
           copied: '✓ تم النسخ!',
           details: 'التفاصيل التقنية',
         },
         en: {
-          title: 'Sorry, an unexpected error occurred.',
-          message:
-            'The application encountered a problem that prevents it from working correctly. Please try refreshing the page.',
-          button: 'Refresh Page',
+          title: 'An error occurred in this section.',
+          message: 'This tab encountered a problem. You can dismiss and retry, or reload the full page.',
+          retry: 'Dismiss & Retry',
+          reload: 'Reload Page',
           copy: 'Copy Error Details',
           copied: '✓ Copied!',
           details: 'Technical Details',
@@ -135,7 +125,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            minHeight: '100vh',
+            minHeight: '200px',
             padding: '2rem',
             textAlign: 'center',
             backgroundColor: '#FFFBEB',
@@ -143,8 +133,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             fontFamily: 'Cairo, sans-serif',
           }}
         >
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold' }}>{texts[lang].title}</h2>
-          <p style={{ marginTop: '0.5rem', maxWidth: '400px' }}>{texts[lang].message}</p>
+          <h2 style={{ fontSize: '1.25rem', fontWeight: 'bold' }}>{texts[lang].title}</h2>
+          <p style={{ marginTop: '0.5rem', maxWidth: '400px', fontSize: '0.875rem' }}>{texts[lang].message}</p>
 
           <div
             style={{
@@ -180,9 +170,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               justifyContent: 'center',
             }}
           >
+            {/* ✅ Dismiss & retry: resets ErrorBoundary state without reloading the whole app */}
             <button
               onClick={() => {
-                window.location.reload();
+                this.setState({ hasError: false, error: null, errorInfo: null });
               }}
               style={{
                 display: 'flex',
@@ -197,7 +188,27 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 cursor: 'pointer',
               }}
             >
-              {texts[lang].button} ({this.state.autoReloadSeconds}s)
+              {texts[lang].retry}
+            </button>
+            {/* Full page reload — only if the user explicitly wants it */}
+            <button
+              onClick={() => {
+                window.location.reload();
+              }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                padding: '0.75rem 1.5rem',
+                backgroundColor: '#FEF3C7',
+                color: '#92400E',
+                border: '1px solid #D97706',
+                borderRadius: '0.75rem',
+                fontWeight: 'bold',
+                cursor: 'pointer',
+              }}
+            >
+              {texts[lang].reload}
             </button>
             <button
               onClick={() => {

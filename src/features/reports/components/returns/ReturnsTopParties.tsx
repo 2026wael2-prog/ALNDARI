@@ -36,7 +36,7 @@ const ReturnsTopParties: React.FC<Props> = ({ topParties, type }) => {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {topParties.map((party, index) => (
             <div
-              key={index}
+              key={party.name ?? index}
               className="flex items-center justify-between rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-hover)] p-3.5 transition-colors"
             >
               <div className="flex items-center gap-3">

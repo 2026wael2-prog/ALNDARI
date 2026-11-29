@@ -140,7 +140,7 @@ const ReturnsTransactionsTable: React.FC<Props> = ({
             )
               .slice(0, 20)
               .map((item, index) => (
-                <tr key={index} className="transition-colors hover:bg-[var(--app-surface-hover)]">
+                <tr key={item.invoice_number ?? index} className="transition-colors hover:bg-[var(--app-surface-hover)]">
                   <td className="px-3.5 py-2.5">
                     <span className="text-xs font-bold text-slate-800 dark:text-white">
                       {item.invoice_number}

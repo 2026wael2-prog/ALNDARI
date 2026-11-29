@@ -76,6 +76,22 @@ const BondsPage: React.FC = () => {
     [setSearchParams]
   );
 
+  // ✅ FIX: Separate the global window event listener into its own effect so it
+  // is registered only once (on mount) instead of re-registered on every URL/tab change.
+  useEffect(() => {
+    const handleCustomBondOpen = (e: Event) => {
+      const customEvent = e as CustomEvent<{ type?: BondType }>;
+      const targetType = customEvent.detail?.type || 'receipt';
+      setActiveTabState(targetType);
+      setModalType(targetType);
+      setIsModalOpen(true);
+    };
+    window.addEventListener('alzhra-open-bond-modal', handleCustomBondOpen);
+    return () => {
+      window.removeEventListener('alzhra-open-bond-modal', handleCustomBondOpen);
+    };
+  }, []);
+
   useEffect(() => {
     const tabParam = searchParams.get('tab');
     const resolvedTab = tabParam && isBondsPageTab(tabParam) ? tabParam : undefined;
@@ -94,19 +110,6 @@ const BondsPage: React.FC = () => {
       next.delete('action');
       setSearchParams(next, { replace: true });
     }
-
-    const handleCustomBondOpen = (e: Event) => {
-      const customEvent = e as CustomEvent<{ type?: BondType }>;
-      const targetType = customEvent.detail?.type || 'receipt';
-      setActiveTabState(targetType);
-      setModalType(targetType);
-      setIsModalOpen(true);
-    };
-
-    window.addEventListener('alzhra-open-bond-modal', handleCustomBondOpen);
-    return () => {
-      window.removeEventListener('alzhra-open-bond-modal', handleCustomBondOpen);
-    };
   }, [searchParams, activeTab, setSearchParams]);
   const [viewType, setViewType] = useState<ViewType>('list');
   const [displayMode, setDisplayMode] = useState<'table' | 'cards'>(() =>
@@ -217,7 +220,7 @@ const BondsPage: React.FC = () => {
   // Analytics View
   if (viewType === 'analytics') {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<PageLoader />}>
         <BondsAnalyticsView
           onSwitchToList={() => {
             setViewType('list');

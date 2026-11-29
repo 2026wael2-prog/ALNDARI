@@ -61,14 +61,9 @@ const InventoryPage: React.FC = () => {
   const [showSmartImport, setShowSmartImport] = useState(false);
   const [qualityFilter, setQualityFilter] = useState<'all' | 'loss_priced' | 'zero_cost' | 'zero_sale'>('all');
 
+  // ✅ FIX: Split into two separate effects so the global event listener
+  // is registered only once (on mount), not re-registered on every URL change.
   useEffect(() => {
-    if (searchParams.get('action') === 'new') {
-      handleAdd();
-      const next = new URLSearchParams(searchParams);
-      next.delete('action');
-      setSearchParams(next, { replace: true });
-    }
-
     const handleOpenAdd = () => {
       handleAdd();
     };
@@ -76,6 +71,15 @@ const InventoryPage: React.FC = () => {
     return () => {
       window.removeEventListener('alzhra-open-add-product', handleOpenAdd);
     };
+  }, [handleAdd]);
+
+  useEffect(() => {
+    if (searchParams.get('action') === 'new') {
+      handleAdd();
+      const next = new URLSearchParams(searchParams);
+      next.delete('action');
+      setSearchParams(next, { replace: true });
+    }
   }, [searchParams, handleAdd, setSearchParams]);
 
   const { t } = useTranslation();
@@ -260,7 +264,7 @@ const InventoryPage: React.FC = () => {
                   </button>
                 </div>
                 <div className="flex-1 overflow-auto">
-                  <Suspense fallback={null}>
+                  <Suspense fallback={<div className="flex h-full items-center justify-center p-8"><div className="h-8 w-8 animate-spin rounded-full border-4 border-[var(--accent)] border-t-transparent" /></div>}>
                     <SmartImportView mode="inventory" onConfirm={handleSmartImportConfirm} />
                   </Suspense>
                 </div>

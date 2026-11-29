@@ -2,6 +2,7 @@ import React from 'react';
 import { ShieldAlert } from 'lucide-react';
 import { usePermission } from '../../core/hooks/usePermission';
 import type { Permission } from '../../core/types/common';
+import PageLoader from '../../ui/base/PageLoader';
 
 interface PermissionGuardProps {
   permission: Permission;
@@ -21,7 +22,9 @@ export const PermissionGuard: React.FC<PermissionGuardProps> = ({
   const { hasPermission, isLoading } = usePermission(permission);
 
   if (isLoading) {
-    return null;
+    // ✅ FIX: Show loader instead of blank screen (null) while permission check resolves.
+    // Previously caused a white flash on every route guarded by PermissionGuard.
+    return <PageLoader />;
   }
 
   if (!hasPermission) {

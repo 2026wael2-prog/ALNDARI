@@ -63,7 +63,9 @@ export const useJournalEntryForm = (
     isError: isAccountsError,
     refetch: refetchAccounts,
   } = useAccounts();
-  const { data: parties, isLoading: isLoadingParties } = useParties('all');
+  const { data: parties, isLoading: isLoadingParties } = useParties('all', '', {
+    allBranches: true,
+  });
   const { currencies, rates } = useCurrencies();
 
   const form = useForm<JournalEntryFormData>({

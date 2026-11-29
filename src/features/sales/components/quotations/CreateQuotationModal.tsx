@@ -86,7 +86,8 @@ const CreateQuotationModal: React.FC<Props> = ({
 
   const { data: filteredCustomers, isLoading: customersLoading } = useParties(
     'customer',
-    partyQuery
+    partyQuery,
+    { allBranches: true }
   );
 
   const onSubmit = async () => {

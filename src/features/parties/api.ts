@@ -12,7 +12,7 @@ async function fetchMirrorPartiesFallback(
 ): Promise<{ data: Array<Record<string, unknown>>; error: null } | null> {
   try {
     const requestedType = typeFilter.length === 1 ? typeFilter[0] : undefined;
-    const rows = await edgeClient.listParties('', requestedType, 500);
+    const rows = await edgeClient.listParties('', requestedType, 2000);
     const mapped = rows
       .filter(r => !typeFilter.length || typeFilter.includes(String(r.type ?? 'customer')))
       .map(r => {

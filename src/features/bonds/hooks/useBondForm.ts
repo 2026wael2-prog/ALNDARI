@@ -69,7 +69,7 @@ export function useBondForm(
   const [partyQuery, setPartyQuery] = useState('');
   const [showPartyDropdown, setShowPartyDropdown] = useState(false);
 
-  const { data: allParties } = useParties('all', partyQuery);
+  const { data: allParties } = useParties('all', partyQuery, { allBranches: true });
   const parties = useMemo(() => allParties || [], [allParties]);
 
   const idempotencyKeyRef = React.useRef(createIdempotencyKey('bond'));

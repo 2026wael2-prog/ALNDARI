@@ -164,7 +164,7 @@ const PromiseFormModal: React.FC<PromiseFormModalProps> = ({
   partyName,
   promise,
 }) => {
-  const { data: parties } = useParties('customer');
+  const { data: parties } = useParties('customer', '', { allBranches: true });
   const { currencies } = useCurrencies();
   const { createPromise, updatePromise, isSaving } = useDebtMutations();
 

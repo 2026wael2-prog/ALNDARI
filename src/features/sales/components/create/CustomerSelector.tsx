@@ -102,7 +102,7 @@ const CustomerSelector: React.FC<Props> = ({ compact = false, onAddNewCustomer }
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
-  const { data: allParties, isLoading } = useParties('all', query);
+  const { data: allParties, isLoading } = useParties('all', query, { allBranches: true });
 
   const partyTypeMap = useMemo(() => {
     const m = new Map<string, string>();
@@ -141,7 +141,7 @@ const CustomerSelector: React.FC<Props> = ({ compact = false, onAddNewCustomer }
             if (typeFilter === 'supplier') return p.type === 'supplier' || p.type === 'both';
             return p.type === 'employee';
           });
-    return query.trim() ? scoped.slice(0, 60) : scoped.slice(0, 45);
+    return query.trim() ? scoped.slice(0, 200) : scoped.slice(0, 150);
   }, [allParties, typeFilter, query]);
 
   useEffect(() => {

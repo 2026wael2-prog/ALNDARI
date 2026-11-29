@@ -48,7 +48,7 @@ export const EditInvoiceMetaBar: React.FC<EditInvoiceMetaBarProps> = ({
 }) => {
   const [partySearchQuery, setPartySearchQuery] = useState('');
   const [isPartyDropdownOpen, setIsPartyDropdownOpen] = useState(false);
-  const { data: filteredParties } = useParties('all', partySearchQuery);
+  const { data: filteredParties } = useParties('all', partySearchQuery, { allBranches: true });
 
   return (
     <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-[var(--app-border)] bg-[var(--app-bg)] p-2.5 sm:gap-3 sm:p-3.5 lg:grid-cols-4">

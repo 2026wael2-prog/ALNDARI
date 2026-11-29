@@ -12,13 +12,20 @@ import { filterPartiesSmart } from '../../core/utils/partySearch';
 import { invalidateByPreset } from '../../lib/invalidation';
 import { useBranchFilter } from '../branches/hooks/useBranchFilter';
 
-export const useCustomers = (searchTerm = '') => useParties('customer', searchTerm);
-export const useSuppliers = (searchTerm = '') => useParties('supplier', searchTerm);
+export const useCustomers = (searchTerm = '', options?: { allBranches?: boolean }) =>
+  useParties('customer', searchTerm, options);
+export const useSuppliers = (searchTerm = '', options?: { allBranches?: boolean }) =>
+  useParties('supplier', searchTerm, options);
 
-export const useParties = (type: PartyType, searchTerm = '') => {
+export const useParties = (
+  type: PartyType,
+  searchTerm = '',
+  options?: { allBranches?: boolean }
+) => {
   const { user } = useAuthStore();
   const companyId = user?.company_id;
-  const { branchId } = useBranchFilter();
+  const { branchId: activeBranchId } = useBranchFilter();
+  const branchId = options?.allBranches ? null : activeBranchId;
 
   const query = useQuery({
     queryKey: ['parties', companyId, type, branchId],

@@ -32,9 +32,11 @@ export const normalizeArabic = (text?: string | null): string => {
   if (!text) return '';
   return normalizeArabicDigits(text)
     .replace(/[أإآٱ]/g, 'ا')
-    .replace(/ة/g, 'ه')
-    .replace(/ى/g, 'ي')
-    .replace(/ئ/g, 'ي')
+    .replace(/[ةۀ]/g, 'ه')
+    .replace(/[ىئ]/g, 'ي')
+    .replace(/[ی]/g, 'ي') // Persian/Urdu Yeh → Arabic Yeh
+    .replace(/ے/g, 'ي') // Urdu Yeh Barree → Arabic Yeh
+    .replace(/ک/g, 'ك') // Persian/Urdu Kaf → Arabic Kaf
     .replace(/ؤ/g, 'و')
     .replace(/ـ/g, '') // Remove Tatweel (kashida)
     .replace(/[\u064B-\u065F\u0670]/g, ''); // Remove Harakat + Superscript Alef

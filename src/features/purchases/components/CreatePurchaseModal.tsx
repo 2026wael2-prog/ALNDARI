@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { useReactToPrint } from 'react-to-print';
-import { Save, Printer } from 'lucide-react';
+import { Save, Printer, AlertTriangle } from 'lucide-react';
 import { usePurchaseStore } from '../store';
 import { useCreatePurchase } from '../hooks';
 import { useCompany } from '../../settings/hooks';
@@ -247,16 +247,42 @@ const CreatePurchaseModal: React.FC<Props> = ({ onSuccess }) => {
   };
 
   return (
-    <div className="animate-in fade-in mx-auto max-w-none space-y-2 px-1 pb-24 pt-1 duration-500 max-md:space-y-1.5 max-md:pb-12 max-md:pt-0 sm:space-y-3 sm:pt-2 md:px-2">
+    <div className="animate-in fade-in mx-auto max-w-none space-y-1 px-1 pb-24 pt-0 duration-500 sm:space-y-1.5 sm:px-1.5 sm:pb-24 sm:pt-0">
       <DraftStatusBanner
         itemCount={enteredItemsCount}
         onClearDraft={resetCart}
         entityName={supplier?.name}
       />
-      <div className="flex flex-col overflow-hidden rounded-2xl border-2 bg-[var(--app-surface)] shadow-2xl dark:border-gray-100 dark:border-slate-800 max-md:border">
+      <div
+        className={`flex flex-col rounded-2xl border-2 shadow-xl transition-all duration-300 ${
+          invoiceType === 'credit'
+            ? 'border-rose-500 bg-rose-50/35 ring-2 ring-rose-500/30 dark:border-rose-500 dark:bg-rose-950/20 dark:ring-rose-500/35'
+            : 'border-slate-200 bg-[var(--app-surface)] dark:border-slate-800'
+        }`}
+      >
+        {invoiceType === 'credit' && (
+          <div className="flex items-center justify-between gap-2 rounded-t-xl border-b border-rose-300 bg-gradient-to-l from-rose-600 via-red-600 to-rose-700 px-3 py-1.5 text-xs font-extrabold text-white shadow-sm">
+            <div className="flex items-center gap-2">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/20 text-white">
+                <AlertTriangle size={13} className="animate-pulse" />
+              </span>
+              <span>
+                وضع الشراء الآجل (Credit) مفعّل — العملة:{' '}
+                {currency === 'SAR' ? 'ريال سعودي (SAR)' : currency} — سيتم قيد المبلغ على حساب المورد
+              </span>
+            </div>
+            <span className="hidden rounded-full bg-white px-2.5 py-0.5 text-[11px] font-black text-rose-700 sm:inline-block">
+              فاتورة آجلة
+            </span>
+          </div>
+        )}
         {company && (
           <div className="hidden md:block">
-            <InvoiceHeader company={company} documentTypeTitle="فاتورة توريد مشتريات" />
+            <InvoiceHeader
+              company={company}
+              documentTypeTitle="فاتورة توريد مشتريات"
+              isCredit={invoiceType === 'credit'}
+            />
           </div>
         )}
         <PurchaseMeta />

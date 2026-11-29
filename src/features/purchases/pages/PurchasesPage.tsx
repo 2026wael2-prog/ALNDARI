@@ -256,8 +256,8 @@ const PurchasesPage: React.FC = () => {
           if (isPurchaseTab(id)) setActiveTab(id);
         }}
       />
-      <div className="custom-scrollbar flex-1 overflow-y-auto px-2 pb-16 pt-0">
-        <div className="h-full space-y-3 pt-2">
+      <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto px-2 pb-16 pt-2">
+        <div className="mx-auto max-w-none space-y-3">
           {activeTab !== 'create' && activeTab !== 'smart_import' && (
             <PurchaseStats
               filters={{

@@ -17,6 +17,9 @@ export interface DashboardStats {
   purchasesTrend: number;
   expensesTrend: number;
   profitTrend: number;
+  outOfStockCount?: number;
+  lowStockCount?: number;
+  negativeStockCount?: number;
 }
 
 export interface ChartDataPoint {

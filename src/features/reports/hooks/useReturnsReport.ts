@@ -48,7 +48,7 @@ function mapReturnRowToExcelItem(r: ReturnReportRow) {
 
 export const useReturnsReport = () => {
   const [filters, setFilters] = useState<FilterState>({
-    dateRange: 'month',
+    dateRange: 'today',
     type: 'all',
     status: 'all',
     reason: 'all',
@@ -88,9 +88,8 @@ export const useReturnsReport = () => {
         startDate = filters.startDate || endDate;
         break;
       default: {
-        // يطابق 'month' (آخر 30 يوماً) حتى لا يختلف السلوك الافتراضي عن المختار
-        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29);
-        startDate = formatLocalDate(d);
+        // يطابق 'today' حتى لا يختلف السلوك الافتراضي عن المختار
+        startDate = endDate;
       }
     }
 

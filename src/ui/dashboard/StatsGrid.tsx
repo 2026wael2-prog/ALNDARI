@@ -92,7 +92,7 @@ interface StatsGridProps {
 const StatsGrid: React.FC<StatsGridProps> = ({
   stats = {},
   sparklineData = [],
-  periodLabel = 'هذا الشهر',
+  periodLabel = 'اليوم',
 }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();

@@ -24,6 +24,7 @@
 - **قاعدة التوجيه الأحادي للطرف التجاري في السندات**: عند ترحيل أي سند مالي (`fn_auto_post_payment_journal` أو قيود يدوية/مستوردة)، يجب وضع `party_id` فقط على سطر حساب الذمم المدينة/الدائنة (AR/AP) وتركه `NULL` على سطر الصندوق/البنك، كما يُمنع تكرار الأرصدة الافتتاحية في `party_opening_balances` متى وُجدت قيود إقفال مرحلة في `journal_entry_lines`.
 - **توحيد تحويل العملات الأجنبية**: يُمنع جمع مبالغ العملات المختلفة (`YER`, `SAR`, إلخ) مباشرةً في أي دالة ملخص أو تقرير؛ يجب التحويل دائماً إلى العملة الأساسية عبر `public.fn_to_base_amount(...)` في SQL و`toBaseCurrency(...)` في TypeScript.
 - **مطابقة دوال قاعدة البيانات المنشورة**: عند تعديل أو تدقيق أي دالة RPC مالية (مثل `get_dashboard_summary` أو `create_financial_bond`)، يجب التحقق من مطابقة التعريف المنشور فعلياً في قاعدة البيانات مع ملفات `supabase/migrations/`.
+- **المصدر الموحّد الصارم لذمم العملاء والموردين**: تُحتسب جميع أرصدة الذمم وإجمالياتها في كل الشاشات والتقارير والداشبورد والتحصيل حصراً عبر `public.fn_canonical_party_balances(...)` و`public.fn_canonical_party_currency_balances(...)` (وعبر العروض الموحّدة `party_balances` و`party_balances_by_currency`) مع التحقق الدوري بالتوازي الصفري عبر `public.audit_accounting_consistency(company_id)`. يُمنع كتابة استعلامات تجميع ذمم مخصصة خارج هذا المحرك.
 
 ## 4. Performance & State Discipline (قوانين الأداء والاستعلامات)
 

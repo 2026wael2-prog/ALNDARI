@@ -120,19 +120,32 @@ export const reportsApi = {
     };
   },
 
-  // استخدام دالة SQL المحسنة لجلب ميزان المراجعة
+  // استخدام دالة SQL المحسنة مع التصفح الكامل لجلب جميع حسابات ميزان المراجعة بدون اقتطاع 1000 صف
   getTrialBalanceRPC: async (
     companyId: string,
     fromDate: string,
     toDate: string,
     branchId?: string | null
   ) => {
-    return await supabase.rpc('report_trial_balance', {
-      p_company_id: companyId,
-      p_from: fromDate,
-      p_to: toDate,
-      ...(branchId ? { p_branch_id: branchId } : {}),
-    });
+    return await fetchAllRpcPages<{
+      account_id: string;
+      account_code: string;
+      account_name: string;
+      account_type: string;
+      total_debit: number;
+      total_credit: number;
+      balance: number;
+    }>(
+      supabase,
+      'report_trial_balance',
+      {
+        p_company_id: companyId,
+        p_from: fromDate,
+        p_to: toDate,
+        ...(branchId ? { p_branch_id: branchId } : {}),
+      },
+      ['account_code', 'account_id']
+    );
   },
 
 

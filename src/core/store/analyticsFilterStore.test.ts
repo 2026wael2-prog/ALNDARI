@@ -10,9 +10,12 @@ describe('analyticsFilterStore', () => {
     useAnalyticsFilterStore.getState().resetFilters();
   });
 
-  it('initializes with default month period and ALL filters', () => {
+  it('initializes with default today period and ALL filters', () => {
     const state = useAnalyticsFilterStore.getState();
-    expect(state.period).toBe('month');
+    const today = formatLocalDate(new Date());
+    expect(state.period).toBe('today');
+    expect(state.startDate).toBe(today);
+    expect(state.endDate).toBe(today);
     expect(state.currency).toBe('ALL');
     expect(state.paymentType).toBe('ALL');
     expect(state.branchId).toBeNull();
@@ -50,18 +53,22 @@ describe('analyticsFilterStore', () => {
   });
 
   it('resets filters cleanly', () => {
-    const { setCurrency, setPaymentType, setBranchId, resetFilters } =
+    const { setCurrency, setPaymentType, setBranchId, setPeriod, resetFilters } =
       useAnalyticsFilterStore.getState();
     setCurrency('YER');
     setPaymentType('credit');
     setBranchId('b-999');
+    setPeriod('month');
 
     resetFilters();
     const state = useAnalyticsFilterStore.getState();
+    const today = formatLocalDate(new Date());
     expect(state.currency).toBe('ALL');
     expect(state.paymentType).toBe('ALL');
     expect(state.branchId).toBeNull();
-    expect(state.period).toBe('month');
+    expect(state.period).toBe('today');
+    expect(state.startDate).toBe(today);
+    expect(state.endDate).toBe(today);
   });
 });
 

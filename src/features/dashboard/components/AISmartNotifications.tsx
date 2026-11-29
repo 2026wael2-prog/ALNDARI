@@ -25,6 +25,8 @@ interface AISmartNotificationsProps {
         sales: number;
         expenses: number;
         debts: number;
+        lowStockCount?: number;
+        outOfStockCount?: number;
       }
     | undefined;
   lowStockProducts?: unknown[] | undefined;
@@ -44,7 +46,10 @@ const AISmartNotifications: React.FC<AISmartNotificationsProps> = ({
     const sales = stats?.sales || 0;
     const expenses = stats?.expenses || 0;
     const debts = stats?.debts || 0;
-    const lowStockCount = lowStockProducts?.length || 0;
+    const lowStockCount =
+      typeof stats?.lowStockCount === 'number' && typeof stats?.outOfStockCount === 'number'
+        ? stats.lowStockCount + stats.outOfStockCount
+        : lowStockProducts?.length || 0;
 
     // Low stock alert
     if (lowStockCount > 0) {

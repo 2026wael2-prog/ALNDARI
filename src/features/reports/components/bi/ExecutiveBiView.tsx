@@ -21,9 +21,9 @@ interface ExecutiveBiViewProps {
 }
 
 export const ExecutiveBiView: React.FC<ExecutiveBiViewProps> = ({ onNavigateToTab }) => {
-  const [datePreset, setDatePreset] = useState<BiDatePreset>('this_month');
+  const [datePreset, setDatePreset] = useState<BiDatePreset>('today');
   const [dateRange, setDateRange] = useState<{ from?: string | undefined; to?: string | undefined }>(() =>
-    getBiDateRangeForPreset('this_month')
+    getBiDateRangeForPreset('today')
   );
 
   const { data: summary, isLoading, refetch, dataUpdatedAt } = useExecutiveBiSummary(

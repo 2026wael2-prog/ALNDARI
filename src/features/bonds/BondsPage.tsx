@@ -114,6 +114,7 @@ const BondsPage: React.FC = () => {
   );
   const [previewBond, setPreviewBond] = useState<Bond | null>(null);
   const [autoPrintBond, setAutoPrintBond] = useState(false);
+  const [autoWhatsAppBond, setAutoWhatsAppBond] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const { t } = useTranslation();
 
@@ -459,10 +460,17 @@ const BondsPage: React.FC = () => {
                 displayMode={displayMode}
                 onPreviewBond={bond => {
                   setAutoPrintBond(false);
+                  setAutoWhatsAppBond(false);
                   setPreviewBond(bond);
                 }}
                 onPrintBond={bond => {
+                  setAutoWhatsAppBond(false);
                   setAutoPrintBond(true);
+                  setPreviewBond(bond);
+                }}
+                onWhatsAppBond={bond => {
+                  setAutoPrintBond(false);
+                  setAutoWhatsAppBond(true);
                   setPreviewBond(bond);
                 }}
               />
@@ -519,11 +527,14 @@ const BondsPage: React.FC = () => {
             isOpen={!!previewBond}
             onClose={() => {
               setAutoPrintBond(false);
+              setAutoWhatsAppBond(false);
               setPreviewBond(null);
             }}
             bond={previewBond}
             autoPrint={autoPrintBond}
             onAutoPrintConsumed={() => setAutoPrintBond(false)}
+            autoWhatsApp={autoWhatsAppBond}
+            onAutoWhatsAppConsumed={() => setAutoWhatsAppBond(false)}
           />
         )}
       </Suspense>

@@ -303,7 +303,14 @@ const DashboardPage: React.FC = () => {
               }
             >
               <div className="flex min-h-[200px] flex-col md:col-span-1 md:min-h-[300px] xl:col-span-4 [&>*]:h-full">
-                <InventoryOverview lowStockProducts={lowStockProducts} />
+                <InventoryOverview
+                  lowStockProducts={lowStockProducts}
+                  stockCounts={{
+                    outOfStock: stats.outOfStockCount,
+                    lowStock: stats.lowStockCount,
+                    negativeStock: stats.negativeStockCount,
+                  }}
+                />
               </div>
             </Suspense>
 
@@ -387,7 +394,14 @@ const DashboardPage: React.FC = () => {
 
             <Suspense fallback={null}>
               <div className="flex min-h-[175px] flex-col md:col-span-1 md:min-h-[260px] xl:col-span-3 [&>*]:h-full">
-                <SmartPurchaseAlert lowStockItems={lowStockProducts} />
+                <SmartPurchaseAlert
+                  lowStockItems={lowStockProducts}
+                  totalLowStockCount={
+                    typeof stats.lowStockCount === 'number' && typeof stats.outOfStockCount === 'number'
+                      ? stats.lowStockCount + stats.outOfStockCount
+                      : undefined
+                  }
+                />
               </div>
             </Suspense>
 

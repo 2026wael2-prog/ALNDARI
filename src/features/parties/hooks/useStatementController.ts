@@ -15,6 +15,7 @@ import {
 } from '../utils/statementOrdering';
 import { classifyStatementMovement } from '../components/statement/excel/statementExcelHelpers';
 import type { StatementBulkInvoiceModalMode } from '../components/statement/StatementBulkInvoiceModal';
+import { formatLocalDate } from '../../../core/utils/dateUtils';
 
 export type StatementPartyScope = 'all' | 'customer' | 'supplier';
 
@@ -132,6 +133,7 @@ export const useStatementController = ({
   // Restore last opened customer statement from URL params OR localStorage so reload/app update never loses it
   const initialHydrated = useMemo(() => {
     const saved = readPersistedStatementState(persistedStateKey);
+    const today = formatLocalDate();
     const urlParty = searchParams.get('party') || '';
     const urlCurrency = searchParams.get('currency') || '';
     const urlFrom = searchParams.get('from') || '';
@@ -143,8 +145,8 @@ export const useStatementController = ({
         urlCurrency ||
         saved?.currency ||
         'ALL',
-      startDate: urlFrom || saved?.startDate || '',
-      endDate: urlTo || saved?.endDate || '',
+      startDate: urlFrom || (saved ? saved.startDate : today),
+      endDate: urlTo || (saved ? saved.endDate : today),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- initial mount hydration only
   }, []);

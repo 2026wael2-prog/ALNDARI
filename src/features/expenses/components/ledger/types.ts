@@ -11,10 +11,10 @@ export interface LedgerMetrics {
 }
 
 export const DATE_PRESETS: Array<{ id: DatePreset; label: string }> = [
-  { id: 'all', label: 'كل الفترات' },
   { id: 'today', label: 'اليوم' },
   { id: 'this_week', label: 'آخر 7 أيام' },
   { id: 'this_month', label: 'هذا الشهر' },
   { id: 'last_month', label: 'الشهر الماضي' },
+  { id: 'all', label: 'كل الفترات' },
   { id: 'custom', label: 'مخصص' },
 ];

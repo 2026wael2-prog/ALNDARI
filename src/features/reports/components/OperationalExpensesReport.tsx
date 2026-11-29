@@ -41,7 +41,7 @@ interface ExpenseAccountRow {
   percentage?: number;
 }
 
-const useOperationalExpenses = (days = 30) => {
+const useOperationalExpenses = (days = 1) => {
   const { user } = useAuthStore();
   const { branchId } = useBranchFilter();
   return useQuery({
@@ -50,7 +50,11 @@ const useOperationalExpenses = (days = 30) => {
       if (!user?.company_id) return null;
 
       const now = new Date();
-      const fromDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - days);
+      const fromDate = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() - Math.max(0, days - 1)
+      );
 
       // استخدام RPC الخادمي report_operational_expenses_detailed (يشمل الإيجارات ويستبعد COGS والقيود الافتتاحية)
       const { data: rows, error } = await reportsApi.getOperationalExpensesDetailed(
@@ -101,7 +105,7 @@ const useOperationalExpenses = (days = 30) => {
 };
 
 const OperationalExpensesReport: React.FC = () => {
-  const [days, setDays] = useState(30);
+  const [days, setDays] = useState(1);
   const [showAll, setShowAll] = useState(false);
   const { data, isLoading } = useOperationalExpenses(days);
 
@@ -189,7 +193,7 @@ const OperationalExpensesReport: React.FC = () => {
         icon={<Wallet size={16} className="text-rose-600" />}
       />
       <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
-        {[7, 14, 30, 90].map(d => (
+        {[1, 7, 14, 30, 90].map(d => (
           <button
             key={d}
             onClick={() => {
@@ -202,7 +206,7 @@ const OperationalExpensesReport: React.FC = () => {
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
             )}
           >
-            {d} يوم
+            {d === 1 ? 'اليوم' : `${d} يوم`}
           </button>
         ))}
       </div>
@@ -210,7 +214,7 @@ const OperationalExpensesReport: React.FC = () => {
       {/* Stats */}
       <ResponsiveGrid cols={3}>
         <StatCard
-          title={`إجمالي المصروفات (${days} يوم)`}
+          title={days === 1 ? 'إجمالي المصروفات (اليوم)' : `إجمالي المصروفات (${days} يوم)`}
           value={formatCurrency(data?.totalExpenses || 0)}
           icon={TrendingDown}
           colorClass="text-rose-500"

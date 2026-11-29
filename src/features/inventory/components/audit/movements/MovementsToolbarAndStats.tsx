@@ -1,6 +1,6 @@
 import React from 'react';
 import { Download, Layers, RefreshCw, Search } from 'lucide-react';
-import { cn, formatNumberDisplay } from '../../../../../core/utils';
+import { cn, formatLocalDate, formatNumberDisplay } from '../../../../../core/utils';
 import type { MovementsStats } from './docTypeLabels';
 
 export type MovementTypeFilter = 'all' | 'in' | 'out';
@@ -145,12 +145,12 @@ export const MovementsToolbarAndStats: React.FC<MovementsToolbarAndStatsProps> =
           </select>
         </div>
 
-        <div className="col-span-2 flex items-center gap-1 lg:col-span-2">
+        <div className="col-span-2 flex flex-wrap items-center gap-1 lg:col-span-2">
           <input
             type="date"
             value={startDate}
             onChange={e => onStartDateChange(e.target.value)}
-            className="h-7 w-1/2 rounded-lg border border-slate-200 bg-slate-50/70 px-1.5 font-mono text-[10px] text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 sm:h-9 sm:rounded-xl sm:px-2 sm:text-[11px]"
+            className="h-7 min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50/70 px-1.5 font-mono text-[10px] text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 sm:h-9 sm:rounded-xl sm:px-2 sm:text-[11px]"
             title="من تاريخ"
           />
           <span className="text-slate-400">-</span>
@@ -158,9 +158,42 @@ export const MovementsToolbarAndStats: React.FC<MovementsToolbarAndStatsProps> =
             type="date"
             value={endDate}
             onChange={e => onEndDateChange(e.target.value)}
-            className="h-7 w-1/2 rounded-lg border border-slate-200 bg-slate-50/70 px-1.5 font-mono text-[10px] text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 sm:h-9 sm:rounded-xl sm:px-2 sm:text-[11px]"
+            className="h-7 min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50/70 px-1.5 font-mono text-[10px] text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 sm:h-9 sm:rounded-xl sm:px-2 sm:text-[11px]"
             title="إلى تاريخ"
           />
+          <div className="flex items-center gap-0.5 rounded-lg border border-slate-200 bg-slate-50/70 p-0.5 dark:border-slate-700 dark:bg-slate-800">
+            <button
+              type="button"
+              onClick={() => {
+                const today = formatLocalDate();
+                onStartDateChange(today);
+                onEndDateChange(today);
+              }}
+              className={cn(
+                'rounded px-1.5 py-0.5 text-[10px] font-bold transition-colors',
+                startDate === formatLocalDate() && endDate === formatLocalDate()
+                  ? 'bg-blue-600 text-white'
+                  : 'text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-700'
+              )}
+            >
+              اليوم
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onStartDateChange('');
+                onEndDateChange('');
+              }}
+              className={cn(
+                'rounded px-1.5 py-0.5 text-[10px] font-bold transition-colors',
+                startDate === '' && endDate === ''
+                  ? 'bg-blue-600 text-white'
+                  : 'text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-700'
+              )}
+            >
+              الكل
+            </button>
+          </div>
         </div>
       </div>
 

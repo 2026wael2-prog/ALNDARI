@@ -15,6 +15,8 @@ import {
   FileText,
   CornerDownLeft,
   Hash,
+  Edit,
+  X,
 } from 'lucide-react';
 import type { UseInvoiceNavigationResult } from '../../hooks/useInvoiceNavigation';
 import type { InvoiceStatus } from '../../types';
@@ -31,6 +33,11 @@ interface InvoiceNavigatorBarProps {
   isSaving?: boolean | undefined;
   totalAmount?: number | undefined;
   currencyCode?: string | undefined;
+  isEditingPrevious?: boolean | undefined;
+  canEditPrevious?: boolean | undefined;
+  onEditPrevious?: (() => void) | undefined;
+  onCancelEditPrevious?: (() => void) | undefined;
+  onSaveEditPrevious?: (() => void) | undefined;
 }
 
 export const InvoiceNavigatorBar: React.FC<InvoiceNavigatorBarProps> = ({
@@ -44,6 +51,11 @@ export const InvoiceNavigatorBar: React.FC<InvoiceNavigatorBarProps> = ({
   isSaving = false,
   totalAmount = 0,
   currencyCode = 'SAR',
+  isEditingPrevious = false,
+  canEditPrevious = false,
+  onEditPrevious,
+  onCancelEditPrevious,
+  onSaveEditPrevious,
 }) => {
   const {
     currentViewingInvoice,
@@ -75,7 +87,7 @@ export const InvoiceNavigatorBar: React.FC<InvoiceNavigatorBarProps> = ({
 
   const handleSearchSubmit = (e: React.SyntheticEvent): void => {
     e.preventDefault();
-    if (!inputVal.trim()) return;
+    if (isEditingPrevious || !inputVal.trim()) return;
     void jumpToInvoiceNumber(inputVal.trim());
   };
 
@@ -98,7 +110,7 @@ export const InvoiceNavigatorBar: React.FC<InvoiceNavigatorBarProps> = ({
           <button
             type="button"
             onClick={goToFirst}
-            disabled={!canGoFirst || isNavigating}
+            disabled={!canGoFirst || isNavigating || isEditingPrevious}
             title="الفاتورة الأولى (|◀)"
             className="group hidden h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 shadow-sm transition-all hover:border-blue-400 hover:bg-blue-50 hover:text-blue-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-blue-500 dark:hover:bg-slate-700 dark:hover:text-blue-400 sm:flex md:h-9 md:w-9"
           >
@@ -109,7 +121,7 @@ export const InvoiceNavigatorBar: React.FC<InvoiceNavigatorBarProps> = ({
           <button
             type="button"
             onClick={goToPrev}
-            disabled={!canGoPrev || isNavigating}
+            disabled={!canGoPrev || isNavigating || isEditingPrevious}
             title="الفاتورة السابقة (◀)"
             className="group flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 shadow-sm transition-all hover:border-blue-400 hover:bg-blue-50 hover:text-blue-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-blue-500 dark:hover:bg-slate-700 dark:hover:text-blue-400 md:h-9 md:w-9"
           >
@@ -124,16 +136,17 @@ export const InvoiceNavigatorBar: React.FC<InvoiceNavigatorBarProps> = ({
             <input
               type="text"
               value={inputVal}
+              disabled={isEditingPrevious}
               onChange={e => {
                 setInputVal(e.target.value);
               }}
               placeholder="رقم..."
-              className="h-8 w-24 rounded-xl border border-slate-300 bg-slate-50/80 pl-7 pr-6 text-center font-mono text-xs font-bold text-slate-900 shadow-inner transition-all focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:bg-slate-900 sm:w-40 md:h-9 md:w-44 md:pl-8 md:pr-7"
+              className="h-8 w-24 rounded-xl border border-slate-300 bg-slate-50/80 pl-7 pr-6 text-center font-mono text-xs font-bold text-slate-900 shadow-inner transition-all focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:bg-slate-900 sm:w-40 md:h-9 md:w-44 md:pl-8 md:pr-7"
               dir="ltr"
             />
             <button
               type="submit"
-              disabled={isNavigating || !inputVal.trim()}
+              disabled={isNavigating || isEditingPrevious || !inputVal.trim()}
               title="انتقال فوري لرقم الفاتورة (Enter)"
               className="absolute left-1 flex h-6 w-6 items-center justify-center rounded-lg bg-blue-600 text-white shadow-sm transition-all hover:bg-blue-700 active:scale-90 disabled:opacity-25 md:h-7 md:w-7"
             >
@@ -149,7 +162,7 @@ export const InvoiceNavigatorBar: React.FC<InvoiceNavigatorBarProps> = ({
           <button
             type="button"
             onClick={goToNext}
-            disabled={!canGoNext || isNavigating}
+            disabled={!canGoNext || isNavigating || isEditingPrevious}
             title="الفاتورة التالية (▶)"
             className="group flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 shadow-sm transition-all hover:border-blue-400 hover:bg-blue-50 hover:text-blue-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-blue-500 dark:hover:bg-slate-700 dark:hover:text-blue-400 md:h-9 md:w-9"
           >
@@ -160,7 +173,7 @@ export const InvoiceNavigatorBar: React.FC<InvoiceNavigatorBarProps> = ({
           <button
             type="button"
             onClick={goToLast}
-            disabled={!canGoLast || isNavigating}
+            disabled={!canGoLast || isNavigating || isEditingPrevious}
             title="الفاتورة الأخيرة (▶|)"
             className="group hidden h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 shadow-sm transition-all hover:border-blue-400 hover:bg-blue-50 hover:text-blue-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-blue-500 dark:hover:bg-slate-700 dark:hover:text-blue-400 sm:flex md:h-9 md:w-9"
           >
@@ -182,12 +195,28 @@ export const InvoiceNavigatorBar: React.FC<InvoiceNavigatorBarProps> = ({
         {/* الوسط: شارة الحالة ومؤشر الإجمالي السريع */}
         <div className="hidden items-center gap-2 lg:flex">
           {isViewingPrevious ? (
-            <div className="flex items-center gap-2 rounded-xl border border-amber-300/80 bg-amber-50/90 px-3 py-1.5 text-amber-900 shadow-sm dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-200">
-              <Eye size={15} className="text-amber-600 dark:text-amber-400" />
+            <div
+              className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 shadow-sm ${
+                isEditingPrevious
+                  ? 'border-blue-300 bg-blue-50/90 text-blue-950 dark:border-blue-700/70 dark:bg-blue-950/50 dark:text-blue-200'
+                  : 'border-amber-300/80 bg-amber-50/90 text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-200'
+              }`}
+            >
+              {isEditingPrevious ? (
+                <Edit size={15} className="text-blue-600 dark:text-blue-400" />
+              ) : (
+                <Eye size={15} className="text-amber-600 dark:text-amber-400" />
+              )}
               <span className="text-xs font-bold">
-                وضع معاينة: #{currentViewingInvoice?.invoice_number}
+                {isEditingPrevious ? 'وضع تعديل:' : 'وضع معاينة:'} #{currentViewingInvoice?.invoice_number}
               </span>
-              <span className="rounded bg-amber-200/60 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-900 dark:bg-amber-900/60 dark:text-amber-300">
+              <span
+                className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                  isEditingPrevious
+                    ? 'bg-blue-200/60 text-blue-900 dark:bg-blue-900/60 dark:text-blue-300'
+                    : 'bg-amber-200/60 text-amber-900 dark:bg-amber-900/60 dark:text-amber-300'
+                }`}
+              >
                 {currentViewingInvoice?.party_name ?? 'عميل نقدي'}
               </span>
             </div>
@@ -202,8 +231,50 @@ export const InvoiceNavigatorBar: React.FC<InvoiceNavigatorBarProps> = ({
           )}
         </div>
 
-        {/* الجانب الأيسر: أزرار العمليات المباشرة للحفظ والطباعة */}
-        {!isViewingPrevious && onSave && (
+        {/* الجانب الأيسر: أزرار العمليات المباشرة للفاتورة الجديدة أو تعديل السابقة */}
+        {isViewingPrevious ? (
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            {!isEditingPrevious ? (
+              canEditPrevious &&
+              onEditPrevious && (
+                <button
+                  type="button"
+                  data-testid="vcr-edit-previous-btn"
+                  onClick={onEditPrevious}
+                  className="flex h-8 items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 text-xs font-black text-amber-800 shadow-sm transition-all hover:bg-amber-100 active:scale-95 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-300 dark:hover:bg-amber-900/60 md:h-9"
+                  title="تعديل هذه الفاتورة مباشرة"
+                >
+                  <Edit size={14} />
+                  <span>تعديل الفاتورة</span>
+                </button>
+              )
+            ) : (
+              <>
+                {onCancelEditPrevious && (
+                  <button
+                    type="button"
+                    onClick={onCancelEditPrevious}
+                    className="flex h-8 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 shadow-sm transition-all hover:bg-slate-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 sm:px-3 md:h-9"
+                  >
+                    <X size={14} />
+                    <span>إلغاء التعديل</span>
+                  </button>
+                )}
+                {onSaveEditPrevious && (
+                  <button
+                    type="button"
+                    onClick={onSaveEditPrevious}
+                    className="flex h-8 items-center gap-1.5 rounded-xl bg-blue-600 px-3 text-xs font-black text-white shadow-md shadow-blue-500/20 transition-all hover:bg-blue-700 active:scale-95 sm:px-4 md:h-9"
+                  >
+                    <Save size={14} />
+                    <span>حفظ التعديلات</span>
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        ) : (
+          onSave && (
           <div className="flex items-center gap-1 sm:gap-2">
             {/* حفظ كمسودة */}
             <button
@@ -269,6 +340,7 @@ export const InvoiceNavigatorBar: React.FC<InvoiceNavigatorBarProps> = ({
               <span>حفظ وترحيل</span>
             </button>
           </div>
+          )
         )}
 
       </div>

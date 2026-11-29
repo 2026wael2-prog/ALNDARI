@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { AccountingView } from '../types';
-import { formatLocalDate, getLocalYearStart } from '../../../core/utils';
+import { formatLocalDate } from '../../../core/utils';
 
 const VALID_VIEWS: ReadonlySet<AccountingView> = new Set([
   'overview',
@@ -24,7 +24,7 @@ export const useAccountingView = () => {
   const [activeView, setActiveView] = useState<AccountingView>(initialView);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [dateRange, setDateRange] = useState({
-    from: getLocalYearStart(),
+    from: formatLocalDate(),
     to: formatLocalDate(),
   });
 

@@ -81,12 +81,12 @@ const PurchasesPage: React.FC = () => {
   const [viewInvoiceId, setViewInvoiceId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [datePreset, setDatePreset] = useState<DatePreset>('this_year');
+  const [datePreset, setDatePreset] = useState<DatePreset>('today');
   const [dateFrom, setDateFrom] = useState<string | undefined>(
-    () => getDateRangeForPreset('this_year').from
+    () => getDateRangeForPreset('today').from
   );
   const [dateTo, setDateTo] = useState<string | undefined>(
-    () => getDateRangeForPreset('this_year').to
+    () => getDateRangeForPreset('today').to
   );
   const [statusFilter, setStatusFilter] = useState('all');
   const [paymentMethodFilter, setPaymentMethodFilter] = useState('all');
@@ -125,10 +125,10 @@ const PurchasesPage: React.FC = () => {
   usePurchasePrefill(setActiveTab);
 
   const handleResetFilters = useCallback(() => {
-    const currentRange = getDateRangeForPreset('this_year');
+    const currentRange = getDateRangeForPreset('today');
     setSearchTerm('');
     setDebouncedSearch('');
-    setDatePreset('this_year');
+    setDatePreset('today');
     setDateFrom(currentRange.from);
     setDateTo(currentRange.to);
     setStatusFilter('all');

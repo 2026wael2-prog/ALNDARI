@@ -82,10 +82,10 @@ export interface AnalyticsFilterState {
   resetFilters: () => void;
 }
 
-const initialDateRange = computePeriodDateRange('month');
+const initialDateRange = computePeriodDateRange('today');
 
 export const useAnalyticsFilterStore = create<AnalyticsFilterState>(set => ({
-  period: 'month',
+  period: 'today',
   startDate: initialDateRange.startDate,
   endDate: initialDateRange.endDate,
   currency: 'ALL',
@@ -116,9 +116,9 @@ export const useAnalyticsFilterStore = create<AnalyticsFilterState>(set => ({
   setBranchId: branchId => set({ branchId }),
 
   resetFilters: () => {
-    const range = computePeriodDateRange('month');
+    const range = computePeriodDateRange('today');
     set({
-      period: 'month',
+      period: 'today',
       startDate: range.startDate,
       endDate: range.endDate,
       currency: 'ALL',

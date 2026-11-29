@@ -47,15 +47,23 @@ interface StatRow {
 /** عدّاد رقمي كنص — يمنع إقحام أرقام غير مُنمّطة داخل قوالب نصية. */
 const formatCount = (value: number | undefined): string => String(asNumber(value));
 
-const receivableRows = (a: DebtAnalytics, baseCurrency: string): StatRow[] => [
-  {
-    title: 'إجمالي المديونية',
-    value: formatCurrency(asNumber(a.total_receivables), baseCurrency),
-    subtext: `${formatCount(a.total_debtors)} عميل مدين`,
-    icon: Wallet,
-    colorClass: 'text-blue-600',
-    iconBgClass: 'bg-blue-500',
-  },
+const receivableRows = (a: DebtAnalytics, baseCurrency: string): StatRow[] => {
+  const nonCollectible = asNumber(a.non_collectible_receivables);
+  const collectible = asNumber(a.collectible_receivables);
+  const totalSubtext =
+    nonCollectible > 0
+      ? `${formatCount(a.total_debtors)} عميل • قابل للتحصيل ${formatCurrency(collectible, baseCurrency)} • مستبعد ${formatCurrency(nonCollectible, baseCurrency)}`
+      : `${formatCount(a.total_debtors)} عميل مدين`;
+
+  return [
+    {
+      title: 'إجمالي المديونية',
+      value: formatCurrency(asNumber(a.total_receivables), baseCurrency),
+      subtext: totalSubtext,
+      icon: Wallet,
+      colorClass: 'text-blue-600',
+      iconBgClass: 'bg-blue-500',
+    },
   {
     title: 'متأخر',
     value: formatCurrency(asNumber(a.overdue_receivables), baseCurrency),
@@ -72,7 +80,8 @@ const receivableRows = (a: DebtAnalytics, baseCurrency: string): StatRow[] => [
     colorClass: 'text-amber-600',
     iconBgClass: 'bg-amber-500',
   },
-];
+  ];
+};
 
 const followUpRows = (a: DebtAnalytics, baseCurrency: string): StatRow[] => [
   {
@@ -208,6 +217,7 @@ const StatsGrid: React.FC<{
               amountSAR={amountSAR}
               amountYER={amountYER}
               currencyMode={currencyMode}
+              countText={`الإجمالي الموحّد: ${formatCurrency(asNumber(analytics?.total_receivables), baseCurrency)}`}
               subtext={s.subtext}
               icon={s.icon}
               colorClass={s.colorClass}

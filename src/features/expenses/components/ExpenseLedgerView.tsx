@@ -13,6 +13,7 @@ import { ExpenseLedgerToolbar } from './ledger/ExpenseLedgerToolbar';
 import { getExpenseLedgerColumns } from './ledger/expenseLedgerColumns';
 import type { AccountFilterType, LedgerMetrics } from './ledger/types';
 import type { DatePreset } from '@/core/types/invoiceSearch';
+import { getDateRangeForPreset } from '@/core/utils/dateUtils';
 
 interface Props {
   initialAccountId?: string | null;
@@ -24,9 +25,13 @@ export const ExpenseLedgerView: React.FC<Props> = ({ initialAccountId, onBackToL
   const { data: categories = [] } = useExpenseCategories();
 
   const [selectedAccountId, setSelectedAccountId] = useState<string>(initialAccountId || '');
-  const [datePreset, setDatePreset] = useState<DatePreset>('all');
-  const [dateFrom, setDateFrom] = useState<string | undefined>();
-  const [dateTo, setDateTo] = useState<string | undefined>();
+  const [datePreset, setDatePreset] = useState<DatePreset>('today');
+  const [dateFrom, setDateFrom] = useState<string | undefined>(
+    () => getDateRangeForPreset('today').from
+  );
+  const [dateTo, setDateTo] = useState<string | undefined>(
+    () => getDateRangeForPreset('today').to
+  );
   const [accountFilterType, setAccountFilterType] = useState<AccountFilterType>('all');
 
   // Sync initial account ID only when prop or reference lists change

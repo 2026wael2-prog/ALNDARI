@@ -65,8 +65,8 @@ const InventoryMovementView: React.FC = () => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   // Date & Type Filtering State
-  const [fromDate, setFromDate] = useState<string>('');
-  const [toDate, setToDate] = useState<string>('');
+  const [fromDate, setFromDate] = useState<string>(() => formatLocalDate());
+  const [toDate, setToDate] = useState<string>(() => formatLocalDate());
   const [movementFilter, setMovementFilter] = useState<'all' | 'in' | 'out'>('all');
   const [activeDocument, setActiveDocument] = useState<ActiveMovementDocument | null>(null);
   const [editingSalesInvoiceId, setEditingSalesInvoiceId] = useState<string | null>(null);
@@ -438,6 +438,39 @@ const InventoryMovementView: React.FC = () => {
               }}
               className="w-full rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-hover)] px-3 py-1.5 font-mono text-xs font-bold outline-none transition-all focus:border-blue-500 dark:text-white"
             />
+          </div>
+          <div className="flex items-center gap-1 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-hover)] p-1">
+            <button
+              type="button"
+              onClick={() => {
+                const today = formatLocalDate();
+                setFromDate(today);
+                setToDate(today);
+              }}
+              className={cn(
+                'rounded-lg px-2.5 py-1 text-[10px] font-bold transition-colors',
+                fromDate === formatLocalDate() && toDate === formatLocalDate()
+                  ? 'bg-blue-600 text-white'
+                  : 'text-slate-500 hover:text-slate-700 dark:text-slate-300'
+              )}
+            >
+              اليوم
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setFromDate('');
+                setToDate('');
+              }}
+              className={cn(
+                'rounded-lg px-2.5 py-1 text-[10px] font-bold transition-colors',
+                fromDate === '' && toDate === ''
+                  ? 'bg-blue-600 text-white'
+                  : 'text-slate-500 hover:text-slate-700 dark:text-slate-300'
+              )}
+            >
+              الكل
+            </button>
           </div>
         </div>
       </div>

@@ -118,16 +118,15 @@ export const useInvoiceExportActions = (
   }, [invoice]);
 
   const generateInvoicePdfBlob = useCallback(async (): Promise<Blob> => {
-    setIsExporting(true);
-    await new Promise(resolve => setTimeout(resolve, 80));
-    try {
-      if (!printRef.current) {
-        throw new Error('Print element not ready');
-      }
-      return await generatePDFBlob(printRef.current);
-    } finally {
-      setIsExporting(false);
+    if (!printRef.current) {
+      await new Promise<void>(resolve => {
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 80)));
+      });
     }
+    if (!printRef.current) {
+      throw new Error('Print element not ready');
+    }
+    return await generatePDFBlob(printRef.current);
   }, []);
 
   const whatsAppTextMessage = useMemo(() => {

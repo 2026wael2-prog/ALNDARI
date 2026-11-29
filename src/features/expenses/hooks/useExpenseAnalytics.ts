@@ -7,7 +7,7 @@ export type ExpenseAnalyticsPeriod = 'today' | 'week' | 'month' | 'quarter' | 'y
 
 export const useExpenseAnalytics = (
   expenses: Expense[] | undefined,
-  period: ExpenseAnalyticsPeriod = 'month'
+  period: ExpenseAnalyticsPeriod = 'today'
 ) => {
   return useMemo(() => {
     // استبعاد المصروفات الملغاة من جميع الإحصائيات

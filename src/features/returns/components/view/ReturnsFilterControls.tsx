@@ -1,6 +1,7 @@
 import React from 'react';
 import { Search, Filter, Download, Printer, RefreshCw, X } from 'lucide-react';
 import Button from '../../../../ui/base/Button';
+import { formatLocalDate } from '../../../../core/utils/dateUtils';
 import type { SortField, SortDirection, ReturnsListFilters } from '../../hooks/useReturnsListView';
 
 interface Props {
@@ -46,6 +47,16 @@ export const ReturnsFilterControls: React.FC<Props> = ({
 }) => {
   // filters مضمون النوع الآن (ReturnsListFilters) — لا حاجة لحاجز التحويل
   const safeFilters = filters;
+  const today = formatLocalDate();
+  const isCustomDateRange = safeFilters.startDate !== today || safeFilters.endDate !== today;
+  const activeFilterCount = [
+    safeFilters.status,
+    isCustomDateRange ? 'date' : '',
+    safeFilters.minAmount,
+    safeFilters.maxAmount,
+    safeFilters.returnReason,
+    localSearchTerm,
+  ].filter(Boolean).length;
   return (
     <div className="rounded-lg border border-gray-100 bg-white p-1.5 dark:border-slate-700 dark:bg-slate-800 sm:rounded-xl sm:p-3">
       <div className="flex flex-col gap-1.5 sm:gap-3 lg:flex-row">
@@ -86,17 +97,7 @@ export const ReturnsFilterControls: React.FC<Props> = ({
             فلترة
             {hasActiveFilters && (
               <span className="mr-1 rounded-full bg-red-500 px-1.5 py-0.5 text-xs text-white">
-                {
-                  [
-                    safeFilters.status,
-                    safeFilters.startDate,
-                    safeFilters.endDate,
-                    safeFilters.minAmount,
-                    safeFilters.maxAmount,
-                    safeFilters.returnReason,
-                    localSearchTerm,
-                  ].filter(Boolean).length
-                }
+                {activeFilterCount}
               </span>
             )}
           </Button>
@@ -186,7 +187,37 @@ export const ReturnsFilterControls: React.FC<Props> = ({
 
             {/* End Date */}
             <div>
-              <label className="mb-1 block text-xs font-bold text-gray-500">إلى تاريخ</label>
+              <div className="mb-1 flex items-center justify-between gap-1">
+                <label className="block text-xs font-bold text-gray-500">إلى تاريخ</label>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFilters({ ...safeFilters, startDate: today, endDate: today });
+                    }}
+                    className={`rounded px-1.5 py-0.5 text-[10px] font-bold transition-colors ${
+                      safeFilters.startDate === today && safeFilters.endDate === today
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    اليوم
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFilters({ ...safeFilters, startDate: '', endDate: '' });
+                    }}
+                    className={`rounded px-1.5 py-0.5 text-[10px] font-bold transition-colors ${
+                      safeFilters.startDate === '' && safeFilters.endDate === ''
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    كل الفترات
+                  </button>
+                </div>
+              </div>
               <input
                 type="date"
                 value={safeFilters.endDate}

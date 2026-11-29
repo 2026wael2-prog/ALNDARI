@@ -216,21 +216,44 @@ export type PartyListStatusFilter =
   | 'active'
   | 'blocked';
 
+export type PartyRoleFilter = 'all' | 'only' | 'both';
+
 /**
  * فلترة الأطراف بدقة حسب العملة وحالة المديونية:
  * - عند اختيار SAR أو YER، تُحتسب المديونية والدائنية من رصيد تلك العملة وحدها (دون خلط).
  * - عند اختيار MIXED، يُعرض العملاء ذوو الأرصدة النشطة في أكثر من عملة معاً.
+ * - عند تحديد roleFilter، يمكن فصل الحسابات الخالصة ('only') عن المشتركة ('both').
  */
 export function filterPartiesStrict(params: {
   parties: Party[];
   currencyFilter: PartyCurrencyFilter;
   statusFilter: PartyListStatusFilter;
   selectedCategory?: string;
+  roleFilter?: PartyRoleFilter;
+  partyType?: PartyType;
 }): Party[] {
-  const { parties, currencyFilter, statusFilter, selectedCategory = 'all' } = params;
+  const {
+    parties,
+    currencyFilter,
+    statusFilter,
+    selectedCategory = 'all',
+    roleFilter = 'all',
+    partyType,
+  } = params;
 
   return parties.filter(p => {
     if (selectedCategory !== 'all' && p.category !== selectedCategory) {
+      return false;
+    }
+
+    if (roleFilter === 'both' && p.type !== 'both') {
+      return false;
+    }
+    if (
+      roleFilter === 'only' &&
+      (partyType === 'customer' || partyType === 'supplier') &&
+      p.type !== partyType
+    ) {
       return false;
     }
 
@@ -266,6 +289,40 @@ export function filterPartiesStrict(params: {
     if (statusFilter === 'settled') return cls === 'settled';
     return true;
   });
+}
+
+export type PartySortOption = 'name_asc' | 'debt_desc' | 'credit_desc' | 'activity_desc';
+
+/**
+ * ترتيب قائمة الأطراف حسب الخيار المختار مع الحفاظ على فصل العملات عند اختيار SAR أو YER.
+ */
+export function sortParties(
+  parties: Party[],
+  sortBy: PartySortOption,
+  currencyFilter: PartyCurrencyFilter = 'ALL'
+): Party[] {
+  const list = [...parties];
+  const getMetric = (p: Party): number =>
+    currencyFilter === 'SAR' || currencyFilter === 'YER'
+      ? getPartyCurrencyBalance(p, currencyFilter)
+      : Number(p.balance ?? 0);
+
+  list.sort((a, b) => {
+    if (sortBy === 'debt_desc') {
+      const diff = getMetric(b) - getMetric(a);
+      if (Math.abs(diff) > PARTY_BALANCE_EPSILON) return diff;
+    } else if (sortBy === 'credit_desc') {
+      const diff = getMetric(a) - getMetric(b);
+      if (Math.abs(diff) > PARTY_BALANCE_EPSILON) return diff;
+    } else if (sortBy === 'activity_desc') {
+      const da = a.last_invoice_date || a.updated_at || a.created_at || '';
+      const db = b.last_invoice_date || b.updated_at || b.created_at || '';
+      if (db !== da) return db.localeCompare(da);
+    }
+    return (a.name || '').localeCompare(b.name || '', 'ar');
+  });
+
+  return list;
 }
 
 /** Computes aggregate counts, receivable/payable totals, and strict per-currency breakdowns for parties. */

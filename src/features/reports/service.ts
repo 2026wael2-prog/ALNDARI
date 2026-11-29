@@ -316,7 +316,7 @@ export const reportsService = {
       supabase.from('companies').select('base_currency').eq('id', companyId).maybeSingle(),
       supabase.rpc('report_debts', {
         p_company_id: companyId,
-        ...(branchId ? { p_branch_id: branchId } : {}),
+        p_branch_id: branchId ?? null,
       }),
       fetchCurrenciesSafe(),
     ]);

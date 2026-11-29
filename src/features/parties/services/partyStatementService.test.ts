@@ -6,6 +6,7 @@ import {
   getPartyActiveCurrencies,
   getPartyCurrencyBalance,
   hasMultipleActiveCurrencies,
+  sortParties,
 } from './partyStatementService';
 import type { Party } from '../types';
 
@@ -124,5 +125,115 @@ describe('classifyPartyBalance & calculatePartyStats', () => {
       statusFilter: 'all',
     });
     expect(mixedOnly.map(p => p.id)).toEqual(['p-mixed']);
+  });
+
+  it('filters strictly by roleFilter (all | only | both) for customer and supplier lists', () => {
+    const cust = makeParty({ id: 'c-1', type: 'customer', balance: 100 });
+    const supp = makeParty({ id: 's-1', type: 'supplier', balance: -200 });
+    const dual = makeParty({ id: 'b-1', type: 'both', balance: 50 });
+
+    const customerScope = [cust, dual];
+    expect(
+      filterPartiesStrict({
+        parties: customerScope,
+        currencyFilter: 'ALL',
+        statusFilter: 'all',
+        roleFilter: 'all',
+        partyType: 'customer',
+      }).map(p => p.id)
+    ).toEqual(['c-1', 'b-1']);
+
+    expect(
+      filterPartiesStrict({
+        parties: customerScope,
+        currencyFilter: 'ALL',
+        statusFilter: 'all',
+        roleFilter: 'only',
+        partyType: 'customer',
+      }).map(p => p.id)
+    ).toEqual(['c-1']);
+
+    expect(
+      filterPartiesStrict({
+        parties: customerScope,
+        currencyFilter: 'ALL',
+        statusFilter: 'all',
+        roleFilter: 'both',
+        partyType: 'customer',
+      }).map(p => p.id)
+    ).toEqual(['b-1']);
+
+    const supplierScope = [supp, dual];
+    expect(
+      filterPartiesStrict({
+        parties: supplierScope,
+        currencyFilter: 'ALL',
+        statusFilter: 'all',
+        roleFilter: 'only',
+        partyType: 'supplier',
+      }).map(p => p.id)
+    ).toEqual(['s-1']);
+
+    expect(
+      filterPartiesStrict({
+        parties: supplierScope,
+        currencyFilter: 'ALL',
+        statusFilter: 'all',
+        roleFilter: 'both',
+        partyType: 'supplier',
+      }).map(p => p.id)
+    ).toEqual(['b-1']);
+  });
+
+  it('sorts parties by name, debt, credit, and activity respecting active currency', () => {
+    const p1 = makeParty({
+      id: 'p-1',
+      name: 'بدر',
+      balance: 200,
+      last_invoice_date: '2026-11-10',
+      balances_by_currency: [
+        { currency: 'SAR', balance: 200 },
+        { currency: 'YER', balance: 50000 },
+      ],
+    });
+    const p2 = makeParty({
+      id: 'p-2',
+      name: 'أحمد',
+      balance: -500,
+      last_invoice_date: '2026-11-28',
+      balances_by_currency: [
+        { currency: 'SAR', balance: -500 },
+        { currency: 'YER', balance: 150000 },
+      ],
+    });
+    const p3 = makeParty({
+      id: 'p-3',
+      name: 'جابر',
+      balance: 900,
+      last_invoice_date: '2026-11-15',
+      balances_by_currency: [{ currency: 'SAR', balance: 900 }],
+    });
+
+    expect(sortParties([p1, p2, p3], 'name_asc').map(p => p.id)).toEqual(['p-2', 'p-1', 'p-3']);
+    expect(sortParties([p1, p2, p3], 'debt_desc', 'SAR').map(p => p.id)).toEqual([
+      'p-3',
+      'p-1',
+      'p-2',
+    ]);
+    expect(sortParties([p1, p2, p3], 'debt_desc', 'YER').map(p => p.id)).toEqual([
+      'p-2',
+      'p-1',
+      'p-3',
+    ]);
+    expect(sortParties([p1, p2, p3], 'credit_desc', 'SAR').map(p => p.id)).toEqual([
+      'p-2',
+      'p-1',
+      'p-3',
+    ]);
+    expect(sortParties([p1, p2, p3], 'activity_desc').map(p => p.id)).toEqual([
+      'p-2',
+      'p-3',
+      'p-1',
+    ]);
   });
 });

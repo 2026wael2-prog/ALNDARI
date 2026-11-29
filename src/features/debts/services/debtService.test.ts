@@ -127,6 +127,22 @@ describe('normalizeAnalytics (M-9: لا بيانات ≠ صفر)', () => {
     expect(out).not.toBeNull();
     expect(out?.total_receivables).toBe(0);
   });
+
+  it('preserves canonical reconciled collectible vs non-collectible breakdown fields', () => {
+    const payload = {
+      total_receivables: 2991701.57,
+      gross_receivables: 2991701.57,
+      collectible_receivables: 1478301.42,
+      non_collectible_receivables: 1513400.15,
+      non_collectible_count: 2,
+      total_debtors: 2254,
+    };
+    const out = normalizeAnalytics(payload);
+    expect(out?.gross_receivables).toBe(2991701.57);
+    expect(out?.collectible_receivables).toBe(1478301.42);
+    expect(out?.non_collectible_receivables).toBe(1513400.15);
+    expect(out?.non_collectible_count).toBe(2);
+  });
 });
 
 describe('resolveEngineParams', () => {

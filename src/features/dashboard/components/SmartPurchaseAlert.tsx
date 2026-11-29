@@ -10,9 +10,10 @@ interface Props {
     min_quantity: number;
     avgMonthlyUsage?: number;
   }>;
+  totalLowStockCount?: number | undefined;
 }
 
-const SmartPurchaseAlert: React.FC<Props> = ({ lowStockItems }) => {
+const SmartPurchaseAlert: React.FC<Props> = ({ lowStockItems, totalLowStockCount }) => {
   const [result, setResult] = useState<{
     items: Array<{ name: string; suggestedQty: number; priority: string }>;
     summary: string;
@@ -51,7 +52,7 @@ const SmartPurchaseAlert: React.FC<Props> = ({ lowStockItems }) => {
           <div>
             <h3 className="text-xs font-bold text-[var(--app-text)]">اقتراح أوامر الشراء</h3>
             <p className="text-[10px] text-[var(--app-text-secondary)]">
-              {lowStockItems.length} منتج منخفض المخزون
+              {totalLowStockCount ?? lowStockItems.length} منتج منخفض المخزون
             </p>
           </div>
         </div>

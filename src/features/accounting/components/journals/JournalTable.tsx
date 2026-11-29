@@ -10,20 +10,24 @@ import { getDateRangeForPreset } from '../../../../core/utils/dateUtils';
 import { CustomizableTableWrapper } from '@/ui/table-settings/TableSettingsButton';
 
 const JOURNAL_DATE_PRESETS: Array<{ id: DatePreset; label: string }> = [
-  { id: 'all', label: 'كل الفترات' },
   { id: 'today', label: 'اليوم' },
   { id: 'this_week', label: 'آخر 7 أيام' },
   { id: 'this_month', label: 'هذا الشهر' },
   { id: 'last_month', label: 'الشهر الماضي' },
+  { id: 'all', label: 'كل الفترات' },
   { id: 'custom', label: 'مخصص' },
 ];
 
 const JournalTable: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [datePreset, setDatePreset] = useState<DatePreset>('all');
-  const [dateFrom, setDateFrom] = useState<string | undefined>();
-  const [dateTo, setDateTo] = useState<string | undefined>();
+  const [datePreset, setDatePreset] = useState<DatePreset>('today');
+  const [dateFrom, setDateFrom] = useState<string | undefined>(
+    () => getDateRangeForPreset('today').from
+  );
+  const [dateTo, setDateTo] = useState<string | undefined>(
+    () => getDateRangeForPreset('today').to
+  );
   const [typeFilter, setTypeFilter] = useState('all');
   const [sortBy, setSortBy] = useState<'date' | 'amount' | 'number'>('date');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
@@ -125,19 +129,18 @@ const JournalTable: React.FC = () => {
   const hasActiveFilters = Boolean(
     (searchTerm && searchTerm.trim() !== '') ||
     typeFilter !== 'all' ||
-    datePreset !== 'all' ||
-    dateFrom ||
-    dateTo ||
+    datePreset !== 'today' ||
     sortBy !== 'date' ||
     sortOrder !== 'desc'
   );
 
   const handleResetFilters = () => {
+    const todayRange = getDateRangeForPreset('today');
     setSearchTerm('');
     setTypeFilter('all');
-    setDatePreset('all');
-    setDateFrom(undefined);
-    setDateTo(undefined);
+    setDatePreset('today');
+    setDateFrom(todayRange.from);
+    setDateTo(todayRange.to);
     setSortBy('date');
     setSortOrder('desc');
   };

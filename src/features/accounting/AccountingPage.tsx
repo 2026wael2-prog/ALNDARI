@@ -127,6 +127,7 @@ const AccountingPage: React.FC = () => {
     const today = formatLocalDate();
     const yearStart = getLocalYearStart();
     const presets = [
+      { key: 'today', label: 'اليوم', from: today, to: today },
       { key: 'current', label: `السنة الجارية (${currentYear})`, from: yearStart, to: today },
       {
         key: `y-${currentYear - 1}`,

@@ -12,6 +12,7 @@ interface Props {
   displayMode?: 'table' | 'cards';
   onPreviewBond?: (bond: Bond) => void;
   onPrintBond?: (bond: Bond) => void;
+  onWhatsAppBond?: (bond: Bond) => void;
 }
 
 const BondsList: React.FC<Props> = ({
@@ -21,6 +22,7 @@ const BondsList: React.FC<Props> = ({
   displayMode = 'cards',
   onPreviewBond,
   onPrintBond,
+  onWhatsAppBond,
 }) => {
   const { filteredBonds, pageTotals, handleDelete, handleWhatsAppShare, handleExport } =
     useBondActions(bonds, searchTerm);
@@ -53,7 +55,11 @@ const BondsList: React.FC<Props> = ({
         onPreviewBond={onPreviewBond}
         onPrintBond={onPrintBond}
         onWhatsAppShare={bond => {
-          void handleWhatsAppShare(bond);
+          if (onWhatsAppBond) {
+            onWhatsAppBond(bond);
+          } else {
+            void handleWhatsAppShare(bond);
+          }
         }}
         onExport={bond => {
           void handleExport(bond);
@@ -69,7 +75,11 @@ const BondsList: React.FC<Props> = ({
       onPreviewBond={onPreviewBond}
       onPrintBond={onPrintBond}
       onWhatsAppShare={bond => {
-        void handleWhatsAppShare(bond);
+        if (onWhatsAppBond) {
+          onWhatsAppBond(bond);
+        } else {
+          void handleWhatsAppShare(bond);
+        }
       }}
       onExport={bond => {
         void handleExport(bond);

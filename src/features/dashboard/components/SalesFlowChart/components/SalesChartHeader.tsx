@@ -15,6 +15,7 @@ interface SalesChartHeaderProps {
 }
 
 const periodLabels: Record<PeriodType, string> = {
+  today: 'اليوم',
   week: 'أسبوع',
   month: 'شهر',
   quarter: '3 أشهر',
@@ -64,7 +65,7 @@ export const SalesChartHeader: React.FC<SalesChartHeaderProps> = ({
         {/* Period Selector */}
         {showPeriodSelector && (
           <div className="flex items-center gap-1 rounded-xl bg-[var(--app-surface-hover)] p-1">
-            {(['week', 'month', 'quarter', 'year', 'all'] as PeriodType[]).map(p => (
+            {(['today', 'week', 'month', 'quarter', 'year', 'all'] as PeriodType[]).map(p => (
               <button
                 key={p}
                 onClick={() => {

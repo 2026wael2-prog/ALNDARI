@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { exportGenericTableToExcel } from '@/core/utils/genericExcelExporter';
+import { formatLocalDate } from '@/core/utils/dateUtils';
 import type { InventoryMovementsFilterParams } from '../../types';
 import { useInventoryMovementsFeed } from '../../hooks';
 import {
@@ -38,8 +39,8 @@ export const GeneralMovementsFeed: React.FC<GeneralMovementsFeedProps> = ({ onSe
   const [search, setSearch] = useState('');
   const [movementType, setMovementType] = useState<MovementTypeFilter>('all');
   const [docType, setDocType] = useState<string>('all');
-  const [startDate, setStartDate] = useState<string>('');
-  const [endDate, setEndDate] = useState<string>('');
+  const [startDate, setStartDate] = useState<string>(() => formatLocalDate());
+  const [endDate, setEndDate] = useState<string>(() => formatLocalDate());
   const [activeDocument, setActiveDocument] = useState<ActiveMovementDocument | null>(null);
   const [editingSalesInvoiceId, setEditingSalesInvoiceId] = useState<string | null>(null);
 
@@ -78,11 +79,12 @@ export const GeneralMovementsFeed: React.FC<GeneralMovementsFeedProps> = ({ onSe
   }, [movements]);
 
   const handleResetFilters = () => {
+    const today = formatLocalDate();
     setSearch('');
     setMovementType('all');
     setDocType('all');
-    setStartDate('');
-    setEndDate('');
+    setStartDate(today);
+    setEndDate(today);
   };
 
   const handleExport = () => {

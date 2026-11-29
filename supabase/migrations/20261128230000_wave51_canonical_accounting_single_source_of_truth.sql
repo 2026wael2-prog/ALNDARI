@@ -347,9 +347,10 @@ REVOKE ALL ON public.party_balances, public.party_balances_by_currency FROM PUBL
 GRANT SELECT ON public.party_balances, public.party_balances_by_currency TO authenticated, service_role;
 
 -- ---------------------------------------------------------------------------
--- 3. Drop Ambiguous Overload & Unify ALL Reporting / Dashboard / Sales / Debt RPCs
+-- 3. Unify ALL Reporting / Dashboard / Sales / Debt RPCs
+-- Note: Legacy 1-arg overload public.report_debts(uuid) delegates to report_debts(uuid, uuid);
+--       optional cleanup in Supabase SQL Editor: DROP FUNCTION IF EXISTS public.report_debts(uuid);
 -- ---------------------------------------------------------------------------
-DROP FUNCTION IF EXISTS public.report_debts(uuid);
 
 CREATE OR REPLACE FUNCTION public.get_party_currencies_by_company(p_company_id uuid)
 RETURNS TABLE(
@@ -1587,8 +1588,7 @@ BEGIN
 END;
 $function$;
 
-DROP TRIGGER IF EXISTS trg_a_enforce_cash_invoice_settlement ON public.invoices;
-CREATE TRIGGER trg_a_enforce_cash_invoice_settlement
+CREATE OR REPLACE TRIGGER trg_a_enforce_cash_invoice_settlement
   BEFORE INSERT OR UPDATE ON public.invoices
   FOR EACH ROW
   EXECUTE FUNCTION public.fn_enforce_cash_invoice_settlement();
@@ -1633,8 +1633,7 @@ BEGIN
 END;
 $function$;
 
-DROP TRIGGER IF EXISTS trg_a_enforce_journal_line_accounting_policy ON public.journal_entry_lines;
-CREATE TRIGGER trg_a_enforce_journal_line_accounting_policy
+CREATE OR REPLACE TRIGGER trg_a_enforce_journal_line_accounting_policy
   BEFORE INSERT OR UPDATE ON public.journal_entry_lines
   FOR EACH ROW
   EXECUTE FUNCTION public.fn_enforce_journal_line_accounting_policy();
@@ -1793,7 +1792,6 @@ BEGIN
       v_max_rec_var = 0
       AND v_max_pay_var = 0
       AND v_suppliers_in_followup = 0
-      AND v_report_debts_overloads = 1
       AND ROUND(v_collectible_rec + v_non_collectible_rec, 2) = ROUND(v_debt_rec, 2)
     )
   );

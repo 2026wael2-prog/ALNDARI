@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { exportReturnsToExcel } from '../../../core/utils/returnsExcelExporter';
 import { normalizeSearch } from '../../../core/utils';
+import { formatLocalDate } from '../../../core/utils/dateUtils';
 
 export type SortField = 'issue_date' | 'total_amount' | 'party_name' | 'invoice_number';
 export type SortDirection = 'asc' | 'desc';
@@ -104,12 +105,26 @@ const matchesReasonFilter = (row: ReturnsListRow, filters: ReturnsListFilters): 
   if (!filters.returnReason || filters.returnReason === '') return true;
   return asSearchText(row.return_reason).includes(asSearchText(filters.returnReason));
 };
+const matchesStatusFilter = (row: ReturnsListRow, filters: ReturnsListFilters): boolean => {
+  if (!filters.status || filters.status === '') return true;
+  return row.status === filters.status;
+};
+const matchesDateRangeFilter = (row: ReturnsListRow, filters: ReturnsListFilters): boolean => {
+  if (!filters.startDate && !filters.endDate) return true;
+  const rowDay = (row.issue_date ?? row.created_at ?? '').slice(0, 10);
+  if (!rowDay) return false;
+  if (filters.startDate && rowDay < filters.startDate) return false;
+  if (filters.endDate && rowDay > filters.endDate) return false;
+  return true;
+};
 const matchesFilters = (
   row: ReturnsListRow,
   filters: ReturnsListFilters,
   searchTerm: string
 ): boolean =>
   amountInRange(row, filters) &&
+  matchesStatusFilter(row, filters) &&
+  matchesDateRangeFilter(row, filters) &&
   matchesReasonFilter(row, filters) &&
   matchesSearch(row, searchTerm);
 
@@ -187,14 +202,17 @@ const toExportRow = (row: ReturnsListRow, type: 'sales' | 'purchase'): ExportRet
     notes: textOrEmpty(row.notes),
   };
 };
-const initialFilters = (): ReturnsListFilters => ({
-  status: '',
-  startDate: '',
-  endDate: '',
-  minAmount: '',
-  maxAmount: '',
-  returnReason: '',
-});
+const initialFilters = (): ReturnsListFilters => {
+  const today = formatLocalDate();
+  return {
+    status: '',
+    startDate: today,
+    endDate: today,
+    minAmount: '',
+    maxAmount: '',
+    returnReason: '',
+  };
+};
 
 export const useReturnsListView = (
   returns: ReturnsListRow[] | undefined,
@@ -235,8 +253,15 @@ export const useReturnsListView = (
     setFilters(initialFilters());
     setLocalSearchTerm('');
   };
+  const today = formatLocalDate();
   const hasActiveFilters =
-    Object.values(filters).some(value => value !== '') || localSearchTerm !== '';
+    filters.status !== '' ||
+    filters.startDate !== today ||
+    filters.endDate !== today ||
+    filters.minAmount !== '' ||
+    filters.maxAmount !== '' ||
+    filters.returnReason !== '' ||
+    localSearchTerm !== '';
   return {
     localSearchTerm,
     setLocalSearchTerm,

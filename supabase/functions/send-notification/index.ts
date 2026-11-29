@@ -367,6 +367,185 @@ async function sendWhatsAppImage(apiUrl: string, apiKey: string, phone: string, 
     }
 }
 
+// ---- WhatsApp: Document (PDF / XLSX) ----
+async function sendWhatsAppDocument(
+    apiUrl: string,
+    apiKey: string,
+    phone: string,
+    docBase64: string,
+    fileName: string,
+    mimeType: string,
+    caption: string
+): Promise<{ ok: boolean; error?: string }> {
+    try {
+        const cleanPhone = phone.replace(/[^0-9]/g, '');
+        const resolvedMime = mimeType || 'application/pdf';
+        const resolvedName = fileName || 'document.pdf';
+        const rawBase64 = docBase64.includes(',') ? docBase64.split(',')[1] ?? docBase64 : docBase64;
+        const dataUri = docBase64.startsWith('data:')
+            ? docBase64
+            : `data:${resolvedMime};base64,${rawBase64}`;
+
+        // 1. Evolution API / Evolution Go Document Support
+        if (apiUrl.includes('evolution') || apiUrl.includes('/message/sendMedia') || apiUrl.includes(':8080')) {
+            const cleanUrl = apiUrl.replace(/\/+$/, '');
+            let endpoint = cleanUrl;
+            if (!endpoint.includes('/message/sendMedia')) {
+                const parts = cleanUrl.split('/');
+                const lastSegment = parts[parts.length - 1];
+                if (lastSegment && !lastSegment.includes(':') && !lastSegment.startsWith('http')) {
+                    const base = cleanUrl.substring(0, cleanUrl.lastIndexOf('/'));
+                    endpoint = `${base}/message/sendMedia/${lastSegment}`;
+                } else {
+                    endpoint = `${cleanUrl}/message/sendMedia/default`;
+                }
+            }
+
+            const res = await fetch(endpoint, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'apikey': apiKey,
+                },
+                body: JSON.stringify({
+                    number: cleanPhone,
+                    mediatype: 'document',
+                    mimetype: resolvedMime,
+                    fileName: resolvedName,
+                    media: rawBase64,
+                    caption,
+                }),
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok) {
+                return { ok: false, error: data?.message || data?.error || `Evolution document API error: ${res.status}` };
+            }
+            return { ok: true };
+        }
+
+        // 2. WASender Document Support
+        if (apiUrl.includes('wasender') || apiUrl.includes('localhost') || apiUrl.includes('127.0.0.1') || apiUrl.includes(':3000')) {
+            const cleanUrl = apiUrl.replace(/\/+$/, '');
+            const endpoint = cleanUrl.endsWith('/api/send-media') || cleanUrl.endsWith('/send-media')
+                ? cleanUrl
+                : `${cleanUrl}/api/send-media`;
+            const authHeader = apiKey ? (apiKey.startsWith('Bearer ') ? apiKey : `Bearer ${apiKey}`) : undefined;
+            const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+            if (authHeader) headers['Authorization'] = authHeader;
+            if (apiKey) headers['x-api-key'] = apiKey;
+
+            const res = await fetch(endpoint, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({
+                    phone: cleanPhone,
+                    to: cleanPhone,
+                    documentUrl: dataUri,
+                    media: dataUri,
+                    fileName: resolvedName,
+                    mimetype: resolvedMime,
+                    caption,
+                }),
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok) {
+                return { ok: false, error: data?.error || data?.message || `WASender document error: ${res.status}` };
+            }
+            return { ok: true };
+        }
+
+        // 3. UltraMsg Document Support
+        if (apiUrl.includes('ultramsg.com')) {
+            const cleanUrl = apiUrl.replace(/\/+$/, '');
+            const endpoint = cleanUrl.endsWith('/messages/document') ? cleanUrl : `${cleanUrl}/messages/document`;
+            const params = new URLSearchParams({
+                token: apiKey,
+                to: phone,
+                filename: resolvedName,
+                document: rawBase64,
+                caption,
+            });
+            const res = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: params.toString(),
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok || (data?.sent !== 'true' && data?.sent !== true)) {
+                return { ok: false, error: data?.error || data?.message || `UltraMsg document error: ${res.status}` };
+            }
+            return { ok: true };
+        }
+
+        const docBytes = Uint8Array.from(atob(rawBase64), c => c.charCodeAt(0));
+        const blob = new Blob([docBytes], { type: resolvedMime });
+
+        // 4. Meta Cloud API Document Support
+        if (apiUrl.includes('graph.facebook.com')) {
+            const baseApiUrl = apiUrl.substring(0, apiUrl.lastIndexOf('/messages'));
+            const uploadUrl = `${baseApiUrl}/media`;
+
+            const uploadForm = new FormData();
+            uploadForm.append('file', blob, resolvedName);
+            uploadForm.append('type', resolvedMime);
+            uploadForm.append('messaging_product', 'whatsapp');
+
+            const uploadRes = await fetch(uploadUrl, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${apiKey}` },
+                body: uploadForm,
+            });
+            if (!uploadRes.ok) {
+                const errText = await uploadRes.text().catch(() => '');
+                return { ok: false, error: `Meta media upload error: ${uploadRes.status} ${errText}` };
+            }
+
+            const uploadData = await uploadRes.json();
+            const mediaId = uploadData.id;
+
+            const sendRes = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+                body: JSON.stringify({
+                    messaging_product: 'whatsapp',
+                    to: phone,
+                    type: 'document',
+                    document: {
+                        id: mediaId,
+                        filename: resolvedName,
+                        caption: caption.substring(0, 1024),
+                    },
+                }),
+            });
+            if (!sendRes.ok) {
+                const errText = await sendRes.text().catch(() => '');
+                return { ok: false, error: `Meta document send error: ${sendRes.status} ${errText}` };
+            }
+            return { ok: true };
+        }
+
+        // 5. Generic Multipart Upload
+        const formData = new FormData();
+        formData.append('phone', phone);
+        formData.append('caption', caption);
+        formData.append('filename', resolvedName);
+        formData.append('document', blob, resolvedName);
+
+        const res = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${apiKey}` },
+            body: formData,
+        });
+        if (!res.ok) {
+            const errText = await res.text().catch(() => '');
+            return { ok: false, error: `WhatsApp document API error: ${res.status} ${errText}` };
+        }
+        return { ok: true };
+    } catch (e) {
+        return { ok: false, error: (e as Error).message };
+    }
+}
+
 Deno.serve(async (req: Request) => {
     const cors = getCorsHeaders(req);
     if (req.method === 'OPTIONS') {
@@ -546,7 +725,17 @@ Deno.serve(async (req: Request) => {
             });
         } else if (config.whatsapp_enabled && config.whatsapp_api_url && config.whatsapp_api_key && whatsappTargetPhone) {
             let whatsappResult;
-            if (image_base64) {
+            if (document_base64) {
+                whatsappResult = await sendWhatsAppDocument(
+                    config.whatsapp_api_url,
+                    config.whatsapp_api_key,
+                    whatsappTargetPhone,
+                    document_base64,
+                    document_name || 'document.pdf',
+                    mime_type || 'application/pdf',
+                    message
+                );
+            } else if (image_base64) {
                 whatsappResult = await sendWhatsAppImage(config.whatsapp_api_url, config.whatsapp_api_key, whatsappTargetPhone, image_base64, message);
             } else {
                 whatsappResult = await sendWhatsAppText(config.whatsapp_api_url, config.whatsapp_api_key, whatsappTargetPhone, message, reference_id);
@@ -557,7 +746,11 @@ Deno.serve(async (req: Request) => {
                 company_id,
                 channel: 'whatsapp',
                 event_type,
-                message: image_base64 ? `[IMAGE] ${message.substring(0, 200)}` : message,
+                message: document_base64
+                    ? `[DOCUMENT: ${document_name || 'document.pdf'}] ${message.substring(0, 180)}`
+                    : image_base64
+                      ? `[IMAGE] ${message.substring(0, 200)}`
+                      : message,
                 status: whatsappResult.ok ? 'sent' : 'failed',
                 error_message: whatsappResult.error || null,
                 reference_id: reference_id || null,

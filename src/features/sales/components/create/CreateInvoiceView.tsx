@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import InvoiceHeader from './InvoiceHeader';
 import InvoiceMeta from './InvoiceMeta';
@@ -55,6 +55,19 @@ const CreateInvoiceView: React.FC<CreateInvoiceViewProps> = ({ onSuccess }) => {
     warehouseName,
   } = useCreateInvoiceController(onSuccess);
 
+  const [isEditingPrevious, setIsEditingPrevious] = useState(false);
+  const editSaveTriggerRef = useRef<(() => void) | null>(null);
+
+  const currentViewingId = navigation.currentViewingInvoice?.id ?? null;
+  useEffect(() => {
+    setIsEditingPrevious(false);
+  }, [currentViewingId]);
+
+  const handleExitViewing = () => {
+    setIsEditingPrevious(false);
+    navigation.exitViewingMode();
+  };
+
   if (companyLoading && !comp) return <PageLoader />;
   if (companyError && !comp)
     return <ErrorDisplay error={companyError?.message || null} variant="full" />;
@@ -68,11 +81,24 @@ const CreateInvoiceView: React.FC<CreateInvoiceViewProps> = ({ onSuccess }) => {
         </div>
 
         {navigation.currentViewingInvoice ? (
-          /* وضع استعراض فاتورة سابقة بنظام الميزان */
+          /* وضع استعراض وتعديل فاتورة سابقة بنظام الميزان */
           <PreviousInvoiceView
             invoiceId={navigation.currentViewingInvoice.id}
-            onClose={navigation.exitViewingMode}
-            onCopiedToNewInvoice={navigation.exitViewingMode}
+            onClose={handleExitViewing}
+            onCopiedToNewInvoice={handleExitViewing}
+            isEditing={isEditingPrevious}
+            onEditingChange={setIsEditingPrevious}
+            editSaveTriggerRef={editSaveTriggerRef}
+            onInvoiceUpdated={info => {
+              const curr = navigation.currentViewingInvoice;
+              if (curr) {
+                navigation.setCurrentViewingInvoice({
+                  ...curr,
+                  party_name: info.partyName,
+                  total_amount: info.totalAmount,
+                });
+              }
+            }}
           />
         ) : (
           /* وضع تحرير الفاتورة الجديدة المفتوحة */
@@ -140,7 +166,7 @@ const CreateInvoiceView: React.FC<CreateInvoiceViewProps> = ({ onSuccess }) => {
         <InvoiceNavigatorBar
           navigation={navigation}
           defaultNextNumber={nextInvoiceNumber ?? undefined}
-          onNewInvoiceClick={navigation.exitViewingMode}
+          onNewInvoiceClick={handleExitViewing}
           onSave={handleSave}
           onSaveAsQuotation={() => {
             void handleSaveAsQuotation();
@@ -152,6 +178,11 @@ const CreateInvoiceView: React.FC<CreateInvoiceViewProps> = ({ onSuccess }) => {
           isSaving={isPending}
           totalAmount={summary.totalAmount}
           currencyCode={currency}
+          isEditingPrevious={isEditingPrevious}
+          canEditPrevious={Boolean(navigation.currentViewingInvoice)}
+          onEditPrevious={() => setIsEditingPrevious(true)}
+          onCancelEditPrevious={() => setIsEditingPrevious(false)}
+          onSaveEditPrevious={() => editSaveTriggerRef.current?.()}
         />
       </div>
 

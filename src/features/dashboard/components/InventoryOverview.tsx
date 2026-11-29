@@ -21,6 +21,11 @@ import StockTransferRequestModal from '../../inventory/components/StockTransferR
 
 interface InventoryOverviewProps {
   lowStockProducts?: unknown[];
+  stockCounts?: {
+    outOfStock?: number | undefined;
+    lowStock?: number | undefined;
+    negativeStock?: number | undefined;
+  } | undefined;
   className?: string;
 }
 
@@ -36,6 +41,7 @@ interface SelectedTransferTarget {
 
 const InventoryOverview: React.FC<InventoryOverviewProps> = ({
   lowStockProducts: _rawLowStock,
+  stockCounts,
   className,
 }) => {
   const navigate = useNavigate();
@@ -217,7 +223,9 @@ const InventoryOverview: React.FC<InventoryOverviewProps> = ({
               <AlertTriangle size={10} className="shrink-0 text-amber-500 sm:h-3 sm:w-3" />
             </div>
             <p className="truncate font-mono text-xs font-bold text-[var(--app-text)] sm:text-base">
-              {enrichedLowStock.length}
+              {typeof stockCounts?.lowStock === 'number' && typeof stockCounts?.outOfStock === 'number'
+                ? stockCounts.lowStock + stockCounts.outOfStock
+                : enrichedLowStock.length}
             </p>
           </div>
 
@@ -237,7 +245,9 @@ const InventoryOverview: React.FC<InventoryOverviewProps> = ({
               <AlertOctagon size={10} className="shrink-0 text-rose-500 sm:h-3 sm:w-3" />
             </div>
             <p className="truncate font-mono text-xs font-bold text-rose-600 dark:text-rose-400 sm:text-base">
-              {zeroStockCount}
+              {typeof stockCounts?.outOfStock === 'number'
+                ? stockCounts.outOfStock
+                : zeroStockCount}
             </p>
           </div>
 

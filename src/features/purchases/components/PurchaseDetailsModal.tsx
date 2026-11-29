@@ -2,7 +2,7 @@ import React, { useRef, useState, useMemo } from 'react';
 import { FileText, Printer, Loader2, Building2, Table as TableIcon } from 'lucide-react';
 import Modal from '@/ui/base/Modal';
 import { usePurchaseDetails } from '../hooks';
-import { cn } from '../../../core/utils';
+import { cn, formatCurrency } from '../../../core/utils';
 import { useReactToPrint } from 'react-to-print';
 import { useAuth } from '../../../features/auth';
 import { useFeedbackStore } from '../../../features/feedback/store';
@@ -10,12 +10,9 @@ import { useCompany } from '../../settings/hooks';
 import PurchaseInvoicePrintTemplate, {
   type PurchasePrintItem,
 } from './PurchaseInvoicePrintTemplate';
-import { exportToPDF } from '../../../core/utils/pdfExporter';
-import {
-  exportInvoiceToExcel,
-  generateInvoiceExcelBlob,
-} from '../../../core/utils/invoiceExcelExporter';
-import { shareSpreadsheet } from '../../../core/utils/shareUtils';
+import { exportToPDF, generatePDFBlob } from '../../../core/utils/pdfExporter';
+import { exportInvoiceToExcel } from '../../../core/utils/invoiceExcelExporter';
+import WhatsAppShareChoiceModal from '@/ui/common/WhatsAppShareChoiceModal';
 import { AdvancedReturnModal } from '../../returns/components/AdvancedReturnModal';
 import { logger } from '../../../core/utils/logger';
 import { useDocumentHeaderSettings } from '../../settings/settingsStore';
@@ -47,6 +44,7 @@ export const PurchaseDetailsModal: React.FC<PurchaseDetailsModalProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedSku, setCopiedSku] = useState<string | null>(null);
   const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
+  const [isWhatsAppModalOpen, setIsWhatsAppModalOpen] = useState(false);
   const headerConfig = useDocumentHeaderSettings();
 
   const directPrintRef = useRef<HTMLDivElement>(null);
@@ -147,70 +145,56 @@ export const PurchaseDetailsModal: React.FC<PurchaseDetailsModalProps> = ({
     }
   };
 
-  const handleShareWhatsApp = async () => {
+  const handleShareWhatsApp = () => {
     if (!invoice) return;
-    setIsExporting(true);
-    try {
-      const invoiceNumber = invoice.invoice_number ?? '';
-      const items = (invoice.invoice_items ?? []).map(item => ({
-        name: item.product?.name_ar ?? item.description ?? 'صنف غير محدد',
-        quantity: item.quantity,
-        unitPrice: item.unit_price,
-        total: item.total,
-      }));
-      const excelTotals = resolveExcelTotals(invoice);
-
-      const blob = await generateInvoiceExcelBlob({
-        companyName,
-        companyAddress,
-        taxNumber,
-        invoiceNumber,
-        issueDate: invoice.issue_date,
-        customerName: invoice.party?.name ?? 'مورد عام',
-        issuedBy: issuedByName,
-        items,
-        subtotal: excelTotals.subtotal,
-        totalAmount: excelTotals.totalAmount,
-      });
-
-      const waHeader = headerConfig?.whatsapp
-        ? buildWhatsappHeader(headerConfig.whatsapp, {
-            name: headerConfig.details.companyNameOverride || companyName,
-            phone: (company as { phone?: string })?.phone || undefined,
-            taxNumber,
-            slogan: headerConfig.details.sloganText || undefined,
-          })
-        : '';
-      const shareText = `${waHeader}مرفق فاتورة مشتريات رقم #${invoiceNumber} من ${companyName}`;
-
-      await shareSpreadsheet({
-        blob,
-        fileName: `فاتورة_شراء_${invoiceNumber}.xlsx`,
-        shareTitle: `فاتورة مشتريات #${invoiceNumber}`,
-        shareText,
-        fallbackText: `${shareText}\nالمورد: ${invoice.party?.name ?? 'مورد عام'}`,
-        onDownloadFallback: () =>
-          exportInvoiceToExcel({
-            companyName,
-            companyAddress,
-            taxNumber,
-            invoiceNumber,
-            issueDate: invoice.issue_date,
-            customerName: invoice.party?.name ?? 'مورد عام',
-            issuedBy: issuedByName,
-            items,
-            subtotal: excelTotals.subtotal,
-            totalAmount: excelTotals.totalAmount,
-          }),
-      });
-      showToast('تمت مشاركة الفاتورة بنجاح', 'success');
-    } catch (error) {
-      logger.error('PurchaseDetailsModal', 'Share WhatsApp failed', error);
-      showToast('فشل في مشاركة الفاتورة عبر واتساب', 'error');
-    } finally {
-      setIsExporting(false);
-    }
+    setIsWhatsAppModalOpen(true);
   };
+
+  const generatePurchasePdfBlob = async (): Promise<Blob> => {
+    if (!pdfCaptureRef.current) {
+      await new Promise<void>(resolve => {
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 80)));
+      });
+    }
+    if (!pdfCaptureRef.current) {
+      throw new Error('Purchase invoice print target not ready');
+    }
+    return await generatePDFBlob(pdfCaptureRef.current);
+  };
+
+  const purchaseWhatsAppText = useMemo(() => {
+    if (!invoice) return '';
+    const invoiceNumber = invoice.invoice_number ?? '';
+    const excelTotals = resolveExcelTotals(invoice);
+    const currency = invoice.currency_code ?? 'SAR';
+    const waHeader = headerConfig?.whatsapp
+      ? buildWhatsappHeader(headerConfig.whatsapp, {
+          name: headerConfig.details.companyNameOverride || companyName,
+          phone: (company as { phone?: string })?.phone || undefined,
+          taxNumber,
+          slogan: headerConfig.details.sloganText || undefined,
+        })
+      : '';
+    const lines = (invoice.invoice_items ?? [])
+      .map(
+        (item, idx) =>
+          `${idx + 1}. ${item.product?.name_ar ?? item.description ?? 'صنف'} — ${item.quantity} × ${formatCurrency(item.unit_price, currency)} = ${formatCurrency(item.total, currency)}`
+      )
+      .join('\n');
+    return [
+      waHeader ? waHeader.trim() : '',
+      `🧾 *${invoice.type === 'purchase_return' ? 'مرتجع مشتريات' : 'فاتورة مشتريات'} رقم:* ${invoiceNumber}`,
+      `📅 *التاريخ:* ${invoice.issue_date}`,
+      `🏢 *المورد:* ${invoice.party?.name ?? 'مورد عام'}`,
+      '',
+      '*الأصناف:*',
+      lines,
+      '',
+      `💰 *الإجمالي:* ${formatCurrency(excelTotals.totalAmount, currency)}`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }, [invoice, companyName, company, taxNumber, headerConfig]);
 
   const isReturn = invoice?.type === 'purchase_return';
 
@@ -358,8 +342,8 @@ export const PurchaseDetailsModal: React.FC<PurchaseDetailsModalProps> = ({
               </div>
             </div>
 
-            {/* Off-screen capture host for PDF export (only mounted when exporting) */}
-            {isExporting && (
+            {/* Off-screen capture host for PDF export & WhatsApp pre-generation */}
+            {(isExporting || isWhatsAppModalOpen) && (
               <PdfCaptureHost innerRef={pdfCaptureRef}>
                 <PurchaseInvoicePrintTemplate invoice={invoice} />
               </PdfCaptureHost>
@@ -367,6 +351,20 @@ export const PurchaseDetailsModal: React.FC<PurchaseDetailsModalProps> = ({
           </div>
         )}
       </Modal>
+
+      {invoice && (
+        <WhatsAppShareChoiceModal
+          isOpen={isWhatsAppModalOpen}
+          onClose={() => setIsWhatsAppModalOpen(false)}
+          title={`${isReturn ? 'مرتجع مشتريات' : 'فاتورة مشتريات'} #${invoice.invoice_number ?? ''}`}
+          defaultPhone={(invoice.party as { phone?: string } | null)?.phone || undefined}
+          textMessage={purchaseWhatsAppText}
+          pdfFileName={`فاتورة_شراء_${invoice.invoice_number ?? invoice.id}`}
+          pdfCaption={`مرفق فاتورة مشتريات رقم ${invoice.invoice_number ?? ''} بصيغة PDF`}
+          referenceId={invoice.id}
+          onGeneratePdfBlob={generatePurchasePdfBlob}
+        />
+      )}
 
       {/* Embedded Advanced Return Modal for 1-Click Purchase Return (mounted only when opened) */}
       {invoice && isReturnModalOpen && (

@@ -10,9 +10,9 @@ import { exportGenericTableToExcel } from '@/core/utils/genericExcelExporter';
 
 export const SupplierPriceComparisonView: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
-  const [datePreset, setDatePreset] = useState<BiDatePreset>('last_3_months');
+  const [datePreset, setDatePreset] = useState<BiDatePreset>('today');
   const [dateRange, setDateRange] = useState<{ from?: string | undefined; to?: string | undefined }>(() =>
-    getBiDateRangeForPreset('last_3_months')
+    getBiDateRangeForPreset('today')
   );
   const [page, setPage] = useState(1);
   const [selectedProduct, setSelectedProduct] = useState<string | null>(null);

@@ -19,7 +19,7 @@ const ExpensesPage: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [viewType, setViewType] = useState<ViewType>('list');
-  const [period, setPeriod] = useState<PeriodType>('month');
+  const [period, setPeriod] = useState<PeriodType>('today');
   const [selectedLedgerAccountId, setSelectedLedgerAccountId] = useState<string | null>(null);
 
   const { expenses, isLoading, stats } = useExpensesData(searchTerm);

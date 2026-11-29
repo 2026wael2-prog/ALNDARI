@@ -33,12 +33,12 @@ const InvoiceListView: React.FC<InvoiceListViewProps> = ({
 }) => {
   const [internalSearch, setInternalSearch] = useState(searchTerm || '');
   const [debouncedSearch, setDebouncedSearch] = useState(searchTerm || '');
-  const [datePreset, setDatePreset] = useState<DatePreset>('this_year');
+  const [datePreset, setDatePreset] = useState<DatePreset>('today');
   const [dateFrom, setDateFrom] = useState<string | undefined>(
-    () => getDateRangeForPreset('this_year').from
+    () => getDateRangeForPreset('today').from
   );
   const [dateTo, setDateTo] = useState<string | undefined>(
-    () => getDateRangeForPreset('this_year').to
+    () => getDateRangeForPreset('today').to
   );
   const [statusFilter, setStatusFilter] = useState('all');
   const [paymentMethodFilter, setPaymentMethodFilter] = useState('all');
@@ -103,10 +103,10 @@ const InvoiceListView: React.FC<InvoiceListViewProps> = ({
   );
 
   const handleResetFilters = useCallback(() => {
-    const currentRange = getDateRangeForPreset('this_year');
+    const currentRange = getDateRangeForPreset('today');
     setInternalSearch('');
     setDebouncedSearch('');
-    setDatePreset('this_year');
+    setDatePreset('today');
     setDateFrom(currentRange.from);
     setDateTo(currentRange.to);
     setStatusFilter('all');

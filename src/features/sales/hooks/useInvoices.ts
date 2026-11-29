@@ -213,6 +213,8 @@ export const useUpdateInvoice = () => {
 
       // Drop stale invoice_details cache so re-opening details/edit fetches fresh items & totals
       queryClient.removeQueries({ queryKey: ['invoice_details', vars.invoiceId] });
+      void queryClient.invalidateQueries({ queryKey: ['invoice_nav_boundaries'] });
+      void queryClient.invalidateQueries({ queryKey: ['invoice_nav_adjacent'] });
       invalidateInvoiceMutationQueries(queryClient);
     },
     onError: (error: any) => {

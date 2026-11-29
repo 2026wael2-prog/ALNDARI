@@ -179,6 +179,9 @@ export function transformRawDashboardData(
   const summaryWithCogs = summary as typeof summary & {
     gross_profit?: number | null;
     total_cogs?: number | null;
+    out_of_stock_count?: number | string | null;
+    low_stock_count?: number | string | null;
+    negative_stock_count?: number | string | null;
   };
   const resolvedAccountingProfit = resolveNetProfit(profitLossRows, safeTrialBalance);
   const netProfit =
@@ -221,6 +224,15 @@ export function transformRawDashboardData(
       purchasesTrend: Math.round(insightsResult.purchasesTrend * 10) / 10,
       expensesTrend: Math.round(insightsResult.expensesTrend * 10) / 10,
       profitTrend: 0,
+      ...(summaryWithCogs.out_of_stock_count !== undefined && summaryWithCogs.out_of_stock_count !== null
+        ? { outOfStockCount: toNumber(summaryWithCogs.out_of_stock_count) }
+        : {}),
+      ...(summaryWithCogs.low_stock_count !== undefined && summaryWithCogs.low_stock_count !== null
+        ? { lowStockCount: toNumber(summaryWithCogs.low_stock_count) }
+        : {}),
+      ...(summaryWithCogs.negative_stock_count !== undefined && summaryWithCogs.negative_stock_count !== null
+        ? { negativeStockCount: toNumber(summaryWithCogs.negative_stock_count) }
+        : {}),
     },
     salesData: safeSalesChart.length ? safeSalesChart : [{ name: 'اليوم', value: 0 }],
     categoryData: productCategoryData.length

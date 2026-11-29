@@ -219,6 +219,16 @@ const PartiesPage: React.FC<PartiesPageProps> = ({ partyType, title, icon, iconC
             stats={stats}
             columns={columns}
             onEdit={handleEdit}
+            onDelete={deleteParty}
+            onOpenTimeline={party => {
+              setSelectedCustomer(party);
+              setIsTimelineOpen(true);
+            }}
+            onOpenPortal={party => {
+              setSelectedSupplierForPortal(party);
+              setIsPortalModalOpen(true);
+            }}
+            onViewStatement={openPartyStatement}
             currencyFilter={currencyFilter}
             onCurrencyFilterChange={setCurrencyFilter}
           />

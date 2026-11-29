@@ -30,6 +30,8 @@ interface BondVoucherModalProps {
   bond: Bond | null;
   autoPrint?: boolean;
   onAutoPrintConsumed?: () => void;
+  autoWhatsApp?: boolean;
+  onAutoWhatsAppConsumed?: () => void;
 }
 
 export const BondVoucherModal: React.FC<BondVoucherModalProps> = ({
@@ -38,6 +40,8 @@ export const BondVoucherModal: React.FC<BondVoucherModalProps> = ({
   bond,
   autoPrint = false,
   onAutoPrintConsumed,
+  autoWhatsApp = false,
+  onAutoWhatsAppConsumed,
 }) => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
@@ -46,6 +50,7 @@ export const BondVoucherModal: React.FC<BondVoucherModalProps> = ({
   const [isBalanceReady, setIsBalanceReady] = useState(true);
   const [resolvedPartyPhone, setResolvedPartyPhone] = useState<string>('');
   const autoPrintTriggeredRef = useRef(false);
+  const autoWhatsAppTriggeredRef = useRef(false);
   const printRef = useRef<HTMLDivElement>(null);
   const pdfCaptureRef = useRef<HTMLDivElement>(null);
   const { data: settingsCompany } = useCompany();
@@ -159,6 +164,18 @@ export const BondVoucherModal: React.FC<BondVoucherModalProps> = ({
     };
   }, [isOpen, bond, autoPrint, isBalanceReady, handlePrint, onAutoPrintConsumed]);
 
+  useEffect(() => {
+    if (!isOpen || !bond || !autoWhatsApp) {
+      autoWhatsAppTriggeredRef.current = false;
+      return;
+    }
+    if (!isBalanceReady || autoWhatsAppTriggeredRef.current) return;
+
+    autoWhatsAppTriggeredRef.current = true;
+    setIsWhatsAppModalOpen(true);
+    onAutoWhatsAppConsumed?.();
+  }, [isOpen, bond, autoWhatsApp, isBalanceReady, onAutoWhatsAppConsumed]);
+
   if (!isOpen || !bond) return null;
 
   const company: BondVoucherCompanyInfo = {
@@ -200,16 +217,10 @@ export const BondVoucherModal: React.FC<BondVoucherModalProps> = ({
   };
 
   const generateBondPdfBlob = async (): Promise<Blob> => {
-    setIsExportingPdf(true);
-    await new Promise(resolve => setTimeout(resolve, 80));
-    try {
-      const target = pdfCaptureRef.current || printRef.current;
-      if (!target) throw new Error('Bond print target not ready');
-      const { generatePDFBlob } = await import('../../../core/utils/pdfExporter');
-      return await generatePDFBlob(target);
-    } finally {
-      setIsExportingPdf(false);
-    }
+    const target = pdfCaptureRef.current || printRef.current;
+    if (!target) throw new Error('Bond print target not ready');
+    const { generatePDFBlob } = await import('../../../core/utils/pdfExporter');
+    return await generatePDFBlob(target);
   };
 
   const waHeader = headerConfig?.whatsapp
@@ -359,6 +370,8 @@ export const BondVoucherModal: React.FC<BondVoucherModalProps> = ({
         textMessage={bondWhatsAppText}
         pdfFileName={`${meta.voucherTitle.replace(/\s+/g, '_')}_${bond.payment_number}`}
         pdfCaption={`مرفق ${meta.voucherTitle} رقم ${bond.payment_number} بصيغة PDF`}
+        pdfReadyTrigger={isBalanceReady}
+        referenceId={bond.id}
         onGeneratePdfBlob={generateBondPdfBlob}
       />
     </>

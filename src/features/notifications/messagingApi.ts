@@ -224,6 +224,9 @@ export const messagingApi = {
     eventType?: string;
     referenceId?: string;
     imageBase64?: string;
+    documentBase64?: string;
+    documentName?: string;
+    mimeType?: string;
   }): Promise<{ ok: boolean; error?: string }> => {
     try {
       const {
@@ -249,6 +252,9 @@ export const messagingApi = {
             recipient_phone: params.toPhone,
             ...(params.referenceId !== undefined ? { reference_id: params.referenceId } : {}),
             ...(params.imageBase64 !== undefined ? { image_base64: params.imageBase64 } : {}),
+            ...(params.documentBase64 !== undefined ? { document_base64: params.documentBase64 } : {}),
+            ...(params.documentName !== undefined ? { document_name: params.documentName } : {}),
+            ...(params.mimeType !== undefined ? { mime_type: params.mimeType } : {}),
           }),
         }
       );

@@ -11,11 +11,11 @@ import type { DatePreset } from '../../../core/types/invoiceSearch';
 import { getDateRangeForPreset } from '../../../core/utils/dateUtils';
 
 const EXPENSE_DATE_PRESETS: Array<{ id: DatePreset; label: string }> = [
-  { id: 'this_year', label: 'الفترة الحالية' },
   { id: 'today', label: 'اليوم' },
   { id: 'this_week', label: 'آخر 7 أيام' },
   { id: 'this_month', label: 'هذا الشهر' },
   { id: 'last_month', label: 'الشهر الماضي' },
+  { id: 'this_year', label: 'الفترة الحالية' },
   { id: 'all', label: 'كل الفترات' },
   { id: 'custom', label: 'مخصص' },
 ];
@@ -34,12 +34,12 @@ const ExpensesListView: React.FC<ExpensesListViewProps> = ({
   onDelete,
   onOpenLedger,
 }) => {
-  const [datePreset, setDatePreset] = useState<DatePreset>('this_year');
+  const [datePreset, setDatePreset] = useState<DatePreset>('today');
   const [dateFrom, setDateFrom] = useState<string | undefined>(
-    () => getDateRangeForPreset('this_year').from
+    () => getDateRangeForPreset('today').from
   );
   const [dateTo, setDateTo] = useState<string | undefined>(
-    () => getDateRangeForPreset('this_year').to
+    () => getDateRangeForPreset('today').to
   );
   const [currencyFilter, setCurrencyFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
@@ -120,17 +120,17 @@ const ExpensesListView: React.FC<ExpensesListViewProps> = ({
   const hasActiveFilters = Boolean(
     currencyFilter !== 'all' ||
     categoryFilter !== 'all' ||
-    datePreset !== 'this_year' ||
+    datePreset !== 'today' ||
     showVoided ||
     sortBy !== 'date' ||
     sortOrder !== 'desc'
   );
 
   const handleResetFilters = () => {
-    const currentRange = getDateRangeForPreset('this_year');
+    const currentRange = getDateRangeForPreset('today');
     setCurrencyFilter('all');
     setCategoryFilter('all');
-    setDatePreset('this_year');
+    setDatePreset('today');
     setDateFrom(currentRange.from);
     setDateTo(currentRange.to);
     setShowVoided(false);

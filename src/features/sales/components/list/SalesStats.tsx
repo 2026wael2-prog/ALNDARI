@@ -19,11 +19,11 @@ export interface SalesStatsProps {
 }
 
 const STATS_PRESETS: Array<{ id: DatePreset; label: string }> = [
-  { id: 'this_year', label: 'الفترة الحالية' },
   { id: 'today', label: 'اليوم' },
   { id: 'this_week', label: 'آخر 7 أيام' },
   { id: 'this_month', label: 'هذا الشهر' },
   { id: 'last_month', label: 'الشهر السابق' },
+  { id: 'this_year', label: 'الفترة الحالية' },
   { id: 'all', label: 'كل الفترات' },
 ];
 
@@ -34,11 +34,11 @@ export const SalesStats: React.FC<SalesStatsProps> = ({
   onDatePresetChange,
   showPeriodFilter = true,
 }) => {
-  const [internalPreset, setInternalPreset] = useState<DatePreset>('this_year');
+  const [internalPreset, setInternalPreset] = useState<DatePreset>('today');
   const [internalRange, setInternalRange] = useState<{
     from?: string | undefined;
     to?: string | undefined;
-  }>(() => getDateRangeForPreset('this_year'));
+  }>(() => getDateRangeForPreset('today'));
 
   const activePreset = externalPreset ?? internalPreset;
   const effectiveDateFrom = externalDateFrom !== undefined ? externalDateFrom : internalRange.from;

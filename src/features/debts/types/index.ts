@@ -64,6 +64,10 @@ export type ReminderRecord =
 /** get_debt_analytics_summary returns Json — typed here for display. */
 export interface DebtAnalytics {
   total_receivables: number;
+  gross_receivables?: number;
+  collectible_receivables?: number;
+  non_collectible_receivables?: number;
+  non_collectible_count?: number;
   overdue_receivables: number;
   due_today: number;
   opening_balances_total: number;
@@ -75,6 +79,8 @@ export interface DebtAnalytics {
   failed_messages: number;
   failed_messages_24h: number;
   total_debtors: number;
+  collectible_debtors?: number;
+  critical_debtors?: number;
   needs_reminder: number;
   by_currency: Array<{ currency: string; balance: number; count: number }> | null;
   /** شرائح أعمار الديون (مبالغ محوَّلة للعملة الأساس + عدد العملاء). */

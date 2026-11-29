@@ -8,9 +8,9 @@ import { getBiDateRangeForPreset } from '@/core/utils/dateUtils';
 import { exportGenericTableToExcel } from '@/core/utils/genericExcelExporter';
 
 export const InventoryBiView: React.FC = () => {
-  const [datePreset, setDatePreset] = useState<BiDatePreset>('this_month');
+  const [datePreset, setDatePreset] = useState<BiDatePreset>('today');
   const [dateRange, setDateRange] = useState<{ from?: string | undefined; to?: string | undefined }>(() =>
-    getBiDateRangeForPreset('this_month')
+    getBiDateRangeForPreset('today')
   );
   const [branchId, setBranchId] = useState<string | null>(null);
 

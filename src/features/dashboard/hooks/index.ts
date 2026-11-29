@@ -79,7 +79,7 @@ export const useDashboardStats = () => {
   return { stats, isLoading, error };
 };
 
-export const useSalesChart = (_period: 'today' | 'week' | 'month' | 'year' = 'week') => {
+export const useSalesChart = (_period: 'today' | 'week' | 'month' | 'year' = 'today') => {
   const { salesData, isLoading } = useDashboardData();
   return { chartData: salesData, isLoading };
 };

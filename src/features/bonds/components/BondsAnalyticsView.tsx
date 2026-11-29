@@ -23,7 +23,7 @@ interface Props {
 }
 
 const BondsAnalyticsView: React.FC<Props> = ({ onSwitchToList }) => {
-  const [period, setPeriod] = useState<PeriodType>('month');
+  const [period, setPeriod] = useState<PeriodType>('today');
   const { theme } = useThemeStore();
   const isDark = theme === 'dark';
 

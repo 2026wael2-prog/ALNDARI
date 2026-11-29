@@ -257,7 +257,7 @@ const InvoiceDetailsModal: React.FC<Props> = ({ invoiceId, onClose, onReturn }) 
             </div>
 
             {/* Off-screen capture host for PDF export */}
-            {isExporting && (
+            {(isExporting || isWhatsAppModalOpen) && (
               <PdfCaptureHost innerRef={printRef}>
                 <PrintableInvoice
                   invoice={fullInvoiceData}
@@ -305,6 +305,7 @@ const InvoiceDetailsModal: React.FC<Props> = ({ invoiceId, onClose, onReturn }) 
           textMessage={whatsAppTextMessage}
           pdfFileName={`فاتورة_${invoice.invoice_number || invoice.id}`}
           pdfCaption={`مرفق فاتورة رقم ${invoice.invoice_number || ''} بصيغة PDF`}
+          referenceId={invoice.id}
           onGeneratePdfBlob={generateInvoicePdfBlob}
         />
       )}

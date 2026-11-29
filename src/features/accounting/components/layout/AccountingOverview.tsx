@@ -22,7 +22,7 @@ const AccountingOverview: React.FC<AccountingOverviewProps> = ({
   const currentYear = new Date().getFullYear();
   const today = formatLocalDate();
   const yearStart = getLocalYearStart();
-  const effectiveDateRange = dateRange ?? { from: yearStart, to: today };
+  const effectiveDateRange = dateRange ?? { from: today, to: today };
 
   const fromYear = Number(effectiveDateRange.from.slice(0, 4));
   const toYear = Number(effectiveDateRange.to.slice(0, 4));
@@ -30,6 +30,7 @@ const AccountingOverview: React.FC<AccountingOverviewProps> = ({
     Number.isFinite(toYear) && toYear >= 2000 ? (fromYear === toYear ? fromYear : toYear) : currentYear;
 
   const yearPresets = [
+    { key: 'today', label: 'اليوم', from: today, to: today },
     { key: 'current', label: `السنة الجارية (${currentYear})`, from: yearStart, to: today },
     {
       key: `y-${currentYear - 1}`,

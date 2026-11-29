@@ -11,9 +11,9 @@ import { exportGenericTableToExcel } from '@/core/utils/genericExcelExporter';
 export const ProductBiView: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [brandFilter, setBrandFilter] = useState('');
-  const [datePreset, setDatePreset] = useState<BiDatePreset>('this_month');
+  const [datePreset, setDatePreset] = useState<BiDatePreset>('today');
   const [dateRange, setDateRange] = useState<{ from?: string | undefined; to?: string | undefined }>(() =>
-    getBiDateRangeForPreset('this_month')
+    getBiDateRangeForPreset('today')
   );
   const [viewType, setViewType] = useState<ProductViewType>('profitability');
   const [branchId, setBranchId] = useState<string | null>(null);

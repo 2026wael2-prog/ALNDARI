@@ -49,10 +49,13 @@ const SalesReturnsView: React.FC<SalesReturnsViewProps> = ({
     [queryClient, user?.company_id]
   );
 
-  const [queryFilters, setQueryFilters] = useState({
-    status: '',
-    startDate: '',
-    endDate: '',
+  const [queryFilters, setQueryFilters] = useState(() => {
+    const today = formatLocalDate();
+    return {
+      status: '',
+      startDate: today,
+      endDate: today,
+    };
   });
 
   const {

@@ -1,9 +1,10 @@
 /* eslint-disable max-lines-per-function, complexity */
-import React, { useState, useMemo } from 'react';
-import { Filter, X, Coins, AlertTriangle } from 'lucide-react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { Filter, X, Coins, AlertTriangle, LayoutGrid, Table2, ArrowUpDown } from 'lucide-react';
 import type { Party, PartyCurrencyFilter, PartyType, PartyStats } from '../types';
 import type { Column } from '../../../ui/common/ExcelTable';
 import PartiesStats from './PartiesStats';
+import PartiesCardsView from './PartiesCardsView';
 import ExcelTable from '../../../ui/common/ExcelTable';
 import { cn } from '../../../core/utils';
 import { useAccompanyingInfoStore } from '../../accompanying-info';
@@ -14,8 +15,26 @@ import {
   getPartyCurrencyBalance,
   hasMultipleActiveCurrencies,
   PARTY_BALANCE_EPSILON,
+  sortParties,
   type PartyListStatusFilter,
+  type PartyRoleFilter,
+  type PartySortOption,
 } from '../services/partyStatementService';
+
+type PartyDisplayMode = 'table' | 'cards';
+
+const getDisplayModeStorageKey = (partyType: PartyType): string =>
+  `alndari:parties:display-mode:${partyType}`;
+
+const readStoredDisplayMode = (partyType: PartyType): PartyDisplayMode => {
+  try {
+    if (typeof window === 'undefined') return 'table';
+    const raw = window.localStorage.getItem(getDisplayModeStorageKey(partyType));
+    return raw === 'cards' ? 'cards' : 'table';
+  } catch {
+    return 'table';
+  }
+};
 
 interface PartiesListViewProps {
   partyType: PartyType;
@@ -24,6 +43,10 @@ interface PartiesListViewProps {
   stats?: PartyStats;
   columns: Array<Column<Party>>;
   onEdit: (party: Party) => void;
+  onDelete?: (partyId: string) => void;
+  onOpenTimeline?: (party: Party) => void;
+  onOpenPortal?: (party: Party) => void;
+  onViewStatement?: (party: Party, currencyCode?: string) => void;
   currencyFilter?: PartyCurrencyFilter;
   onCurrencyFilterChange?: (currency: PartyCurrencyFilter) => void;
 }
@@ -35,6 +58,10 @@ export const PartiesListView: React.FC<PartiesListViewProps> = ({
   stats,
   columns,
   onEdit,
+  onDelete,
+  onOpenTimeline,
+  onOpenPortal,
+  onViewStatement,
   currencyFilter: controlledCurrencyFilter,
   onCurrencyFilterChange,
 }) => {
@@ -42,9 +69,34 @@ export const PartiesListView: React.FC<PartiesListViewProps> = ({
   const [internalCurrencyFilter, setInternalCurrencyFilter] =
     useState<PartyCurrencyFilter>('ALL');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [roleFilter, setRoleFilter] = useState<PartyRoleFilter>('all');
+  const [sortBy, setSortBy] = useState<PartySortOption>('name_asc');
+  const [displayMode, setDisplayMode] = useState<PartyDisplayMode>(() =>
+    readStoredDisplayMode(partyType)
+  );
+
+  useEffect(() => {
+    setDisplayMode(readStoredDisplayMode(partyType));
+  }, [partyType]);
+
+  const handleDisplayModeChange = (mode: PartyDisplayMode) => {
+    setDisplayMode(mode);
+    try {
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(getDisplayModeStorageKey(partyType), mode);
+      }
+    } catch {
+      // Ignore storage quota/privacy mode errors
+    }
+  };
 
   const currencyFilter = controlledCurrencyFilter ?? internalCurrencyFilter;
   const setCurrencyFilter = onCurrencyFilterChange ?? setInternalCurrencyFilter;
+
+  const bothCount = useMemo(
+    () => parties.filter(p => p.type === 'both').length,
+    [parties]
+  );
 
   // Extract unique categories from parties
   const categories = useMemo(() => {
@@ -68,15 +120,17 @@ export const PartiesListView: React.FC<PartiesListViewProps> = ({
     return { all: parties.length, sar, yer, mixed };
   }, [parties]);
 
-  // Scope parties by currency + category first so status chip counts reflect the active currency!
+  // Scope parties by currency + category + role first so status chip counts reflect active filters!
   const currencyScopedParties = useMemo(() => {
     return filterPartiesStrict({
       parties,
       currencyFilter,
       statusFilter: 'all',
       selectedCategory,
+      roleFilter,
+      partyType,
     });
-  }, [parties, currencyFilter, selectedCategory]);
+  }, [parties, currencyFilter, selectedCategory, roleFilter, partyType]);
 
   // Final filtered parties
   const filteredParties = useMemo(() => {
@@ -85,8 +139,15 @@ export const PartiesListView: React.FC<PartiesListViewProps> = ({
       currencyFilter,
       statusFilter: activeFilter,
       selectedCategory,
+      roleFilter,
+      partyType,
     });
-  }, [parties, currencyFilter, activeFilter, selectedCategory]);
+  }, [parties, currencyFilter, activeFilter, selectedCategory, roleFilter, partyType]);
+
+  const sortedParties = useMemo(
+    () => sortParties(filteredParties, sortBy, currencyFilter),
+    [filteredParties, sortBy, currencyFilter]
+  );
 
   // Status chip counts strictly scoped to active currency
   const counts = useMemo(() => {
@@ -172,7 +233,10 @@ export const PartiesListView: React.FC<PartiesListViewProps> = ({
   ];
 
   const isFiltered =
-    activeFilter !== 'all' || currencyFilter !== 'ALL' || selectedCategory !== 'all';
+    activeFilter !== 'all' ||
+    currencyFilter !== 'ALL' ||
+    selectedCategory !== 'all' ||
+    roleFilter !== 'all';
 
   const effectiveStats: PartyStats = useMemo(() => {
     if (!isFiltered && stats) return stats;
@@ -183,6 +247,8 @@ export const PartiesListView: React.FC<PartiesListViewProps> = ({
     setActiveFilter('all');
     setCurrencyFilter('ALL');
     setSelectedCategory('all');
+    setRoleFilter('all');
+    setSortBy('name_asc');
   };
 
   return (
@@ -288,8 +354,42 @@ export const PartiesListView: React.FC<PartiesListViewProps> = ({
           })}
         </div>
 
-        {/* Category Filter & Reset */}
-        <div className="flex items-center gap-2">
+        {/* Role Split, Category Filter & Reset */}
+        <div className="flex flex-wrap items-center gap-2">
+          {(partyType === 'customer' || partyType === 'supplier') && bothCount > 0 && (
+            <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800">
+              <button
+                type="button"
+                onClick={() => {
+                  setRoleFilter(prev => (prev === 'only' ? 'all' : 'only'));
+                }}
+                className={cn(
+                  'rounded-md px-2 py-0.5 text-[11px] font-bold transition-colors',
+                  roleFilter === 'only'
+                    ? 'bg-white text-blue-600 shadow-2xs dark:bg-slate-700 dark:text-blue-400'
+                    : 'text-slate-600 hover:text-slate-800 dark:text-slate-300'
+                )}
+              >
+                {partyType === 'customer' ? 'عملاء فقط' : 'موردون فقط'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setRoleFilter(prev => (prev === 'both' ? 'all' : 'both'));
+                }}
+                className={cn(
+                  'flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold transition-colors',
+                  roleFilter === 'both'
+                    ? 'bg-violet-600 text-white shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-800 dark:text-slate-300'
+                )}
+              >
+                <span>عميل ومورد</span>
+                <span className="font-mono text-[10px] opacity-80">({bothCount})</span>
+              </button>
+            </div>
+          )}
+
           {categories.length > 0 && (
             <div className="flex items-center gap-1.5">
               <Filter size={13} className="text-slate-400" />
@@ -310,6 +410,22 @@ export const PartiesListView: React.FC<PartiesListViewProps> = ({
             </div>
           )}
 
+          {/* Sort Order Selector */}
+          <div className="flex items-center gap-1">
+            <ArrowUpDown size={13} className="text-slate-400" />
+            <select
+              aria-label="ترتيب القائمة"
+              value={sortBy}
+              onChange={e => setSortBy(e.target.value as PartySortOption)}
+              className="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-bold text-slate-700 outline-none transition-colors hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            >
+              <option value="name_asc">الاسم (أ-ي)</option>
+              <option value="debt_desc">الأعلى مديونية</option>
+              <option value="credit_desc">الأعلى دائنية</option>
+              <option value="activity_desc">الأحدث نشاطاً</option>
+            </select>
+          </div>
+
           {isFiltered && (
             <button
               type="button"
@@ -321,32 +437,96 @@ export const PartiesListView: React.FC<PartiesListViewProps> = ({
               <span>إعادة ضبط</span>
             </button>
           )}
+
+          {/* Segmented View Switcher: Table vs 3-Column Cards */}
+          <div
+            data-testid="parties-view-mode-switcher"
+            role="group"
+            aria-label="طريقة عرض السجلات"
+            className="flex items-center gap-0.5 rounded-lg border border-slate-200 bg-slate-100 p-0.5 dark:border-slate-700 dark:bg-slate-800"
+          >
+            <button
+              type="button"
+              aria-pressed={displayMode === 'table'}
+              onClick={() => handleDisplayModeChange('table')}
+              className={cn(
+                'inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold transition-all',
+                displayMode === 'table'
+                  ? 'bg-white text-blue-600 shadow-2xs dark:bg-slate-700 dark:text-blue-400'
+                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-300'
+              )}
+              title="عرض كجدول تفصيلي"
+            >
+              <Table2 size={13} />
+              <span>جدول</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={displayMode === 'cards'}
+              onClick={() => handleDisplayModeChange('cards')}
+              className={cn(
+                'inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold transition-all',
+                displayMode === 'cards'
+                  ? 'bg-white text-blue-600 shadow-2xs dark:bg-slate-700 dark:text-blue-400'
+                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-300'
+              )}
+              title="عرض كبطاقات (3 بطائق في الصف)"
+            >
+              <LayoutGrid size={13} />
+              <span>بطائق</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      <div className="flex min-h-[300px] flex-1 flex-col overflow-hidden rounded-xl border border-gray-100 bg-[var(--app-surface)] shadow-sm dark:border-slate-800 md:min-h-[480px]">
-        <ExcelTable
-          columns={columns}
-          data={filteredParties}
-          colorTheme={partyType === 'customer' ? 'blue' : 'indigo'}
-          isRTL={true}
-          showSearch={false}
+      {displayMode === 'cards' ? (
+        <PartiesCardsView
+          partyType={partyType}
+          parties={sortedParties}
           isLoading={isLoading}
-          onRowClick={row => {
-            const store = useAccompanyingInfoStore.getState();
-            if (store.isOpen) {
-              store.setTarget({
-                type: partyType === 'supplier' ? 'supplier' : 'customer',
-                id: row.id,
-                title: row.name,
-              });
-            }
-          }}
-          onRowDoubleClick={row => {
-            onEdit(row);
-          }}
+          currencyFilter={currencyFilter}
+          isFiltered={isFiltered}
+          onResetFilters={handleResetAll}
+          onEdit={onEdit}
+          {...(onDelete ? { onDelete } : {})}
+          {...(onOpenTimeline ? { onOpenTimeline } : {})}
+          {...(onOpenPortal ? { onOpenPortal } : {})}
+          {...(onViewStatement ? { onViewStatement } : {})}
         />
-      </div>
+      ) : (
+        <div className="flex min-h-[300px] flex-1 flex-col overflow-hidden rounded-xl border border-slate-200/80 bg-[var(--app-surface)] shadow-sm dark:border-slate-800 md:min-h-[480px]">
+          <ExcelTable
+            columns={columns}
+            data={sortedParties}
+            colorTheme={partyType === 'customer' ? 'blue' : 'indigo'}
+            isRTL={true}
+            showSearch={false}
+            isLoading={isLoading}
+            pageSize={25}
+            resizeStorageKey={`parties-table-${partyType}`}
+            emptyMessage={
+              partyType === 'customer'
+                ? 'لا يوجد عملاء مطابقون للبحث أو الفلاتر الحالية'
+                : partyType === 'supplier'
+                  ? 'لا يوجد موردون مطابقون للبحث أو الفلاتر الحالية'
+                  : 'لا توجد بيانات مطابقة'
+            }
+            onRowClick={row => {
+              const store = useAccompanyingInfoStore.getState();
+              if (store.isOpen) {
+                store.setTarget({
+                  type: partyType === 'supplier' ? 'supplier' : 'customer',
+                  id: row.id,
+                  title: row.name,
+                });
+              }
+            }}
+            onRowDoubleClick={row => {
+              onEdit(row);
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 };

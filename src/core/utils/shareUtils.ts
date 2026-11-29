@@ -101,6 +101,10 @@ export interface SharePdfOptions {
   shareTitle: string;
   shareText: string;
   phone?: string | undefined;
+  /** Pre-built PDF File so navigator.share can be invoked synchronously during user click activation. */
+  file?: File | undefined;
+  /** When false, desktop fallback only downloads the PDF instead of opening a WhatsApp text tab. */
+  openWhatsAppOnDesktop?: boolean | undefined;
   /** Optional window pre-opened synchronously during the click event so desktop browsers never block WhatsApp after async PDF generation. */
   preOpenedWindow?: Window | null | undefined;
 }
@@ -136,39 +140,42 @@ const buildWaLink = (text: string, phone?: string): string => {
     : `https://wa.me/?text=${encoded}`;
 };
 
-/**
- * Shares a generated PDF file via the native share sheet (mobile/supported browsers),
- * or downloads the PDF and opens WhatsApp directly to the recipient so the user can attach it.
- */
-export const sharePdfViaWhatsApp = async ({
-  blob,
-  fileName,
-  shareTitle,
-  shareText,
-  phone,
-  preOpenedWindow,
-}: SharePdfOptions): Promise<'native' | 'download_and_wa'> => {
-  const normalizedName = fileName.toLowerCase().endsWith('.pdf') ? fileName : `${fileName}.pdf`;
-  const file = new File([blob], normalizedName, { type: 'application/pdf' });
+/** Sanitizes an arbitrary filename and guarantees a `.pdf` extension. */
+export const sanitizePdfFileName = (fileName: string): string => {
+  const cleaned = fileName
+    .trim()
+    .replace(/[/\\:*?"<>|]+/g, '_')
+    .replace(/\s+/g, '_');
+  const base = cleaned || 'document';
+  return base.toLowerCase().endsWith('.pdf') ? base : `${base}.pdf`;
+};
 
-  if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: shareTitle, text: shareText });
-      if (preOpenedWindow && !preOpenedWindow.closed) {
-        preOpenedWindow.close();
-      }
-      return 'native';
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') {
-        if (preOpenedWindow && !preOpenedWindow.closed) {
-          preOpenedWindow.close();
-        }
-        return 'native';
-      }
-    }
-  }
+/** Builds a clean WhatsApp chat URL with NO prefilled text (so a PDF attachment isn't substituted by text). */
+export const buildCleanWhatsAppChatLink = (phone?: string): string => {
+  const cleanPhone = normalizeWhatsAppPhone(phone);
+  return cleanPhone.length >= 9 ? `https://wa.me/${cleanPhone}` : 'https://wa.me/';
+};
 
-  // Fallback for desktop browsers: download the colored PDF & open WhatsApp
+/** Opens a clean WhatsApp chat window without prefilled text. */
+export const openWhatsAppCleanChat = (phone?: string): void => {
+  window.open(buildCleanWhatsAppChatLink(phone), '_blank', 'noopener,noreferrer');
+};
+
+/** Wraps a PDF Blob into a strongly typed `File` suitable for `navigator.share({ files })`. */
+export const createPdfFile = (blob: Blob, fileName: string): File => {
+  const normalizedName = sanitizePdfFileName(fileName);
+  return new File([blob], normalizedName, { type: 'application/pdf' });
+};
+
+/** Checks whether the current browser supports native binary file sharing for a PDF. */
+export const canNativeSharePdfFile = (file: File): boolean =>
+  typeof navigator !== 'undefined' &&
+  typeof navigator.canShare === 'function' &&
+  navigator.canShare({ files: [file] });
+
+/** Triggers a direct browser download for a PDF Blob and returns the sanitized filename. */
+export const downloadPdfBlob = (blob: Blob, fileName: string): string => {
+  const normalizedName = sanitizePdfFileName(fileName);
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -179,8 +186,54 @@ export const sharePdfViaWhatsApp = async ({
   setTimeout(() => {
     URL.revokeObjectURL(url);
   }, 4000);
+  return normalizedName;
+};
 
-  const waUrl = buildWaLink(shareText, phone);
+/**
+ * Shares a generated PDF file via the native share sheet (`files` ONLY so WhatsApp never
+ * drops the PDF in favor of plain text), or downloads the PDF cleanly on desktop.
+ */
+export const sharePdfViaWhatsApp = async ({
+  blob,
+  fileName,
+  phone,
+  file: providedFile,
+  openWhatsAppOnDesktop = true,
+  preOpenedWindow,
+}: SharePdfOptions): Promise<'native' | 'aborted' | 'downloaded' | 'download_and_wa'> => {
+  const normalizedName = sanitizePdfFileName(fileName);
+  const file = providedFile ?? createPdfFile(blob, normalizedName);
+
+  if (canNativeSharePdfFile(file)) {
+    try {
+      // Pass ONLY `{ files: [file] }` — mixing `text` causes Android/iOS WhatsApp
+      // to treat the intent as text or throw TypeError when `canShare` only checked `files`.
+      await navigator.share({ files: [file] });
+      if (preOpenedWindow && !preOpenedWindow.closed) {
+        preOpenedWindow.close();
+      }
+      return 'native';
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        if (preOpenedWindow && !preOpenedWindow.closed) {
+          preOpenedWindow.close();
+        }
+        return 'aborted';
+      }
+    }
+  }
+
+  // Fallback when native binary sharing isn't available: download the PDF
+  downloadPdfBlob(blob, normalizedName);
+
+  if (!openWhatsAppOnDesktop) {
+    if (preOpenedWindow && !preOpenedWindow.closed) {
+      preOpenedWindow.close();
+    }
+    return 'downloaded';
+  }
+
+  const waUrl = buildCleanWhatsAppChatLink(phone);
   if (preOpenedWindow && !preOpenedWindow.closed) {
     preOpenedWindow.location.href = waUrl;
   } else {

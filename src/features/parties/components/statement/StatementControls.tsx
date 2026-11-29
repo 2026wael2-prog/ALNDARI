@@ -111,7 +111,7 @@ export const StatementControls: React.FC<StatementControlsProps> = ({
     currency: r.currency || 'SAR',
   }));
 
-  const applyQuickRange = (preset: 'this_month' | 'this_year' | 'all'): void => {
+  const applyQuickRange = (preset: 'today' | 'this_month' | 'this_year' | 'all'): void => {
     if (preset === 'all') {
       onStartDateChange('');
       onEndDateChange('');
@@ -280,21 +280,55 @@ export const StatementControls: React.FC<StatementControlsProps> = ({
               className="w-[114px] rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] font-bold text-black outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
           </div>
-          <div className="hidden items-center gap-0.5 border-r border-slate-200 pr-1 dark:border-slate-700 xl:flex">
-            <button
-              type="button"
-              onClick={() => applyQuickRange('this_month')}
-              className="rounded px-1.5 py-0.5 text-[10px] font-bold text-slate-700 hover:bg-white hover:text-blue-700 dark:text-slate-300 dark:hover:bg-slate-800"
-            >
-              الشهر
-            </button>
-            <button
-              type="button"
-              onClick={() => applyQuickRange('this_year')}
-              className="rounded px-1.5 py-0.5 text-[10px] font-bold text-slate-700 hover:bg-white hover:text-blue-700 dark:text-slate-300 dark:hover:bg-slate-800"
-            >
-              السنة
-            </button>
+          <div className="flex items-center gap-0.5 border-r border-slate-200 pr-1 dark:border-slate-700">
+            {(() => {
+              const todayRange = getDateRangeForPreset('today');
+              const monthRange = getDateRangeForPreset('this_month');
+              const yearRange = getDateRangeForPreset('this_year');
+              const isToday = startDate === todayRange.from && endDate === todayRange.to;
+              const isMonth = startDate === monthRange.from && endDate === monthRange.to;
+              const isYear = startDate === yearRange.from && endDate === yearRange.to;
+              return (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => applyQuickRange('today')}
+                    className={cn(
+                      'rounded px-1.5 py-0.5 text-[10px] font-bold transition-colors',
+                      isToday
+                        ? 'bg-blue-600 text-white'
+                        : 'text-slate-700 hover:bg-white hover:text-blue-700 dark:text-slate-300 dark:hover:bg-slate-800'
+                    )}
+                  >
+                    اليوم
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyQuickRange('this_month')}
+                    className={cn(
+                      'rounded px-1.5 py-0.5 text-[10px] font-bold transition-colors',
+                      isMonth && !isToday
+                        ? 'bg-blue-600 text-white'
+                        : 'text-slate-700 hover:bg-white hover:text-blue-700 dark:text-slate-300 dark:hover:bg-slate-800'
+                    )}
+                  >
+                    الشهر
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyQuickRange('this_year')}
+                    className={cn(
+                      'rounded px-1.5 py-0.5 text-[10px] font-bold transition-colors',
+                      isYear && !isMonth && !isToday
+                        ? 'bg-blue-600 text-white'
+                        : 'text-slate-700 hover:bg-white hover:text-blue-700 dark:text-slate-300 dark:hover:bg-slate-800'
+                    )}
+                  >
+                    السنة
+                  </button>
+                </>
+              );
+            })()}
             {hasDateFilter && (
               <button
                 type="button"

@@ -44,7 +44,7 @@ interface DailyInvoiceRow extends DailyInvoice {
   converted_amount?: number;
 }
 
-const useDailySalesReport = (days = 30) => {
+const useDailySalesReport = (days = 1) => {
   const { user } = useAuthStore();
   const { branchId } = useBranchFilter();
   return useQuery({
@@ -52,7 +52,11 @@ const useDailySalesReport = (days = 30) => {
     queryFn: async () => {
       if (!user?.company_id) return null;
       const now = new Date();
-      const fromDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - days);
+      const fromDate = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() - Math.max(0, days - 1)
+      );
 
       const { data: invoices, error } = await reportsApi.getDailySalesInvoices(
         user.company_id,
@@ -122,10 +126,37 @@ const useDailySalesReport = (days = 30) => {
 };
 
 const DailySalesReport: React.FC = () => {
-  const [days, setDays] = useState(30);
+  const [days, setDays] = useState(1);
   const [showAllInvoices, setShowAllInvoices] = useState(false);
   const { data, isLoading } = useDailySalesReport(days);
   const { containerRef, isMounted } = useContainerReady();
+
+  const periodSelectorBar = (
+    <div className="flex items-center justify-between max-md:gap-2">
+      <MobileSectionTitle
+        title="تقرير المبيعات اليومي"
+        icon={<BarChart3 size={16} className="text-blue-600" />}
+      />
+      <div className="flex flex-shrink-0 gap-1">
+        {[1, 7, 14, 30, 90].map(d => (
+          <button
+            key={d}
+            onClick={() => {
+              setDays(d);
+            }}
+            className={cn(
+              'min-h-[36px] rounded-lg px-2 py-1.5 text-[10px] font-bold transition-all active:scale-95 sm:px-3 sm:py-2 sm:text-xs',
+              days === d
+                ? 'bg-blue-600 text-white shadow-md'
+                : 'bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-slate-800'
+            )}
+          >
+            {d === 1 ? 'اليوم' : `${d} يوم`}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 
   const columns = useMemo(
     () => [
@@ -256,10 +287,7 @@ const DailySalesReport: React.FC = () => {
   if (!data || data.invoices.length === 0) {
     return (
       <div className="space-y-3">
-        <MobileSectionTitle
-          title="تقرير المبيعات اليومي"
-          icon={<BarChart3 size={16} className="text-blue-600" />}
-        />
+        {periodSelectorBar}
         <MobileEmptyState
           title="لا توجد مبيعات"
           description="لا توجد فواتير مبيعات في الفترة المحددة"
@@ -273,30 +301,7 @@ const DailySalesReport: React.FC = () => {
   return (
     <div className="space-y-3">
       {/* Period Selector */}
-      <div className="flex items-center justify-between max-md:gap-2">
-        <MobileSectionTitle
-          title="تقرير المبيعات اليومي"
-          icon={<BarChart3 size={16} className="text-blue-600" />}
-        />
-        <div className="flex flex-shrink-0 max-md:gap-1">
-          {[7, 14, 30, 90].map(d => (
-            <button
-              key={d}
-              onClick={() => {
-                setDays(d);
-              }}
-              className={cn(
-                'min-h-[36px] rounded-lg px-2 py-1.5 text-[10px] font-bold transition-all active:scale-95 sm:px-3 sm:py-2 sm:text-xs',
-                days === d
-                  ? 'bg-blue-600 text-white shadow-md'
-                  : 'bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-slate-800'
-              )}
-            >
-              {d}
-            </button>
-          ))}
-        </div>
-      </div>
+      {periodSelectorBar}
 
       {/* Stats Cards */}
       <ResponsiveGrid cols={4}>
@@ -315,7 +320,7 @@ const DailySalesReport: React.FC = () => {
           iconBgClass="bg-indigo-500"
         />
         <StatCard
-          title={`إجمالي ${days} يوم`}
+          title={days === 1 ? 'إجمالي اليوم' : `إجمالي ${days} يوم`}
           value={formatCurrency(data?.totalSales || 0)}
           icon={TrendingUp}
           colorClass="text-emerald-500"

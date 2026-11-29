@@ -12,6 +12,9 @@ export interface SummaryRow {
   total_debts?: number | string;
   total_supplier_debts?: number | string;
   invoice_count?: number | string;
+  out_of_stock_count?: number | string;
+  low_stock_count?: number | string;
+  negative_stock_count?: number | string;
 }
 
 export interface RawTopProduct {

@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
+import { formatLocalDate } from '../../../../../core/utils/dateUtils';
 
-export type PeriodType = 'week' | 'month' | 'quarter' | 'year' | 'all';
+export type PeriodType = 'today' | 'week' | 'month' | 'quarter' | 'year' | 'all';
 export type ChartType = 'area' | 'bar' | 'composed';
 export type SeriesType = 'sales' | 'purchases' | 'expenses' | 'profit';
 
@@ -19,7 +20,7 @@ interface UseSalesFlowChartParams {
 }
 
 export const useSalesFlowChart = ({ data, onPeriodChange }: UseSalesFlowChartParams) => {
-    const [period, setPeriod] = useState<PeriodType>('month');
+    const [period, setPeriod] = useState<PeriodType>('today');
     const [chartType, setChartType] = useState<ChartType>('area');
 
     // Series visibility state
@@ -40,6 +41,20 @@ export const useSalesFlowChart = ({ data, onPeriodChange }: UseSalesFlowChartPar
 
         const now = new Date();
         const cutoff = new Date();
+        const todayStr = formatLocalDate(now);
+
+        if (period === 'today') {
+            return data.filter(d => {
+                const time = new Date(d.name).getTime();
+                if (Number.isNaN(time)) return true;
+                return d.name.slice(0, 10) === todayStr;
+            }).map(d => ({
+                ...d,
+                sales: Math.max(0, d.sales || 0),
+                purchases: Math.max(0, d.purchases || 0),
+                expenses: Math.max(0, d.expenses || 0),
+            }));
+        }
 
         switch (period) {
             case 'week': cutoff.setDate(now.getDate() - 7); break;

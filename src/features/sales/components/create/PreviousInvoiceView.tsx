@@ -1,5 +1,5 @@
 /* eslint-disable max-lines-per-function, complexity, @typescript-eslint/strict-boolean-expressions, @typescript-eslint/no-unnecessary-condition */
-import React, { useRef } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import {
   Printer,
   Copy,
@@ -10,6 +10,8 @@ import {
   CreditCard,
   Package,
   ArrowRight,
+  Edit,
+  StickyNote,
 } from 'lucide-react';
 import { useInvoiceDetails } from '../../hooks/index';
 import type { InvoiceDetailItem } from '../../api';
@@ -20,22 +22,44 @@ import { useSalesStore, type SalesCartItem } from '../../store';
 import { useFeedbackStore } from '@/features/feedback/store';
 import { formatCurrency, getDisplayItemName } from '@/core/utils';
 import PageLoader from '@/ui/base/PageLoader';
+import { PreviousInvoiceInlineEditor } from './PreviousInvoiceInlineEditor';
 
 interface PreviousInvoiceViewProps {
   invoiceId: string;
   onClose: () => void;
   onCopiedToNewInvoice?: () => void;
+  isEditing?: boolean | undefined;
+  onEditingChange?: ((editing: boolean) => void) | undefined;
+  onInvoiceUpdated?: ((info: { partyName: string; totalAmount: number }) => void) | undefined;
+  editSaveTriggerRef?: React.MutableRefObject<(() => void) | null>;
 }
 
 export const PreviousInvoiceView: React.FC<PreviousInvoiceViewProps> = ({
   invoiceId,
   onClose,
   onCopiedToNewInvoice,
+  isEditing: controlledIsEditing,
+  onEditingChange,
+  onInvoiceUpdated,
+  editSaveTriggerRef,
 }) => {
-  const { data: invoice, isLoading, error } = useInvoiceDetails(invoiceId);
+  const { data: invoice, isLoading, error, refetch } = useInvoiceDetails(invoiceId);
   const { data: company } = useCompany();
   const { loadCartState } = useSalesStore();
   const { showToast } = useFeedbackStore();
+  const [internalIsEditing, setInternalIsEditing] = useState(false);
+
+  const effectiveIsEditing = controlledIsEditing ?? internalIsEditing;
+  const setEditing = (next: boolean) => {
+    setInternalIsEditing(next);
+    onEditingChange?.(next);
+  };
+
+  useEffect(() => {
+    setInternalIsEditing(false);
+    onEditingChange?.(false);
+    // Reset edit mode cleanly whenever the user navigates to a different invoice
+  }, [invoiceId, onEditingChange]);
 
   const printRef = useRef<HTMLDivElement>(null);
   const handlePrint = useReactToPrint({
@@ -49,19 +73,25 @@ export const PreviousInvoiceView: React.FC<PreviousInvoiceViewProps> = ({
       return;
     }
 
-    const newCartItems: SalesCartItem[] = invoice.invoice_items.map((item: InvoiceDetailItem) => ({
-      id: crypto.randomUUID(),
-      productId: item.id ?? item.product?.sku ?? '',
-      sku: item.product?.sku ?? '',
-      name: getDisplayItemName(item, 'صنف'),
-      partNumber: item.product?.part_number ?? '',
-      brand: item.product?.brand ?? '',
-      quantity: item.quantity > 0 ? item.quantity : 1,
-      basePrice: item.unit_price,
-      price: item.unit_price,
-      discount: 0,
-      costPrice: item.product?.cost_price ?? 0,
-    }));
+    const newCartItems: SalesCartItem[] = invoice.invoice_items.map((item: InvoiceDetailItem) => {
+      const rawLine = item as InvoiceDetailItem & {
+        product_id?: string;
+        product?: InvoiceDetailItem['product'] & { id?: string };
+      };
+      return {
+        id: crypto.randomUUID(),
+        productId: rawLine.product_id ?? rawLine.product?.id ?? '',
+        sku: item.product?.sku ?? '',
+        name: getDisplayItemName(item, 'صنف'),
+        partNumber: item.product?.part_number ?? '',
+        brand: item.product?.brand ?? '',
+        quantity: item.quantity > 0 ? item.quantity : 1,
+        basePrice: item.unit_price,
+        price: item.unit_price,
+        discount: 0,
+        costPrice: item.product?.cost_price ?? 0,
+      };
+    });
 
     loadCartState({
       items: newCartItems,
@@ -115,6 +145,24 @@ export const PreviousInvoiceView: React.FC<PreviousInvoiceViewProps> = ({
   const docTotal = Number(rawInv.total_document_amount) || 0;
   const totalAmount =
     currencyCode.toUpperCase() !== 'SAR' && docTotal > 0 ? docTotal : (invoice.total_amount ?? 0);
+  const canEdit = Boolean(
+    invoice.type === 'sale' && invoice.status !== 'void' && invoice.status !== 'cancelled'
+  );
+
+  if (effectiveIsEditing && canEdit) {
+    return (
+      <PreviousInvoiceInlineEditor
+        invoiceId={invoiceId}
+        onCancel={() => setEditing(false)}
+        onSaved={info => {
+          setEditing(false);
+          void refetch();
+          onInvoiceUpdated?.(info);
+        }}
+        {...(editSaveTriggerRef ? { saveTriggerRef: editSaveTriggerRef } : {})}
+      />
+    );
+  }
 
   const invoiceForPrint = {
     ...invoice,
@@ -167,7 +215,20 @@ export const PreviousInvoiceView: React.FC<PreviousInvoiceViewProps> = ({
         </div>
 
         {/* أزرار العمليات على الفاتورة السابقة */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {canEdit && (
+            <button
+              type="button"
+              data-testid="previous-invoice-edit-btn"
+              onClick={() => setEditing(true)}
+              title="تعديل أصناف وأسعار وبيانات هذه الفاتورة مباشرة من هذه الصفحة"
+              className="flex h-9 items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 text-xs font-black text-amber-800 shadow-sm transition hover:bg-amber-100 active:scale-95 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-300 dark:hover:bg-amber-900/60"
+            >
+              <Edit size={14} />
+              <span>تعديل الفاتورة</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={handleCopyItemsToCart}
@@ -257,6 +318,16 @@ export const PreviousInvoiceView: React.FC<PreviousInvoiceViewProps> = ({
             </tbody>
           </table>
         </div>
+
+        {invoice.notes && invoice.notes.trim().length > 0 && (
+          <div className="flex items-start gap-2 border-t border-slate-200 bg-slate-50/70 px-4 py-2.5 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-300">
+            <StickyNote size={14} className="mt-0.5 shrink-0 text-amber-500" />
+            <div>
+              <span className="font-bold text-slate-700 dark:text-slate-200">ملاحظات: </span>
+              <span>{invoice.notes}</span>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* قسم الطباعة المركّب خارج الشاشة لتهيئة الشعار والترويسة قبل الطباعة */}

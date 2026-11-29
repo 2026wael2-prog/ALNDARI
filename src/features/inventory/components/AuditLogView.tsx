@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useItemMovement } from '../hooks/index';
 import { Info, RefreshCw, Search } from 'lucide-react';
 import { createPortal } from 'react-dom';
-import { cn, formatNumberDisplay } from '../../../core/utils';
+import { cn, formatLocalDate, formatNumberDisplay } from '../../../core/utils';
 import AuditLogHeader from './audit/AuditLogHeader';
 import AuditLogTable from './audit/AuditLogTable';
 import GeneralMovementsFeed from './audit/GeneralMovementsFeed';
@@ -19,8 +19,8 @@ const AuditLogView: React.FC = () => {
   const [search, setSearch] = useState('');
   const [directionFilter, setDirectionFilter] = useState<'all' | 'in' | 'out'>('all');
   const [docTypeFilter, setDocTypeFilter] = useState<string>('all');
-  const [fromDate, setFromDate] = useState<string>('');
-  const [toDate, setToDate] = useState<string>('');
+  const [fromDate, setFromDate] = useState<string>(() => formatLocalDate());
+  const [toDate, setToDate] = useState<string>(() => formatLocalDate());
   const [activeDocument, setActiveDocument] = useState<ActiveMovementDocument | null>(null);
   const [editingSalesInvoiceId, setEditingSalesInvoiceId] = useState<string | null>(null);
 
@@ -81,12 +81,13 @@ const AuditLogView: React.FC = () => {
   }, [filteredLog]);
 
   const handleBack = () => {
+    const today = formatLocalDate();
     setSelectedProduct(null);
     setSearch('');
     setDirectionFilter('all');
     setDocTypeFilter('all');
-    setFromDate('');
-    setToDate('');
+    setFromDate(today);
+    setToDate(today);
   };
 
   const content = (
@@ -189,6 +190,40 @@ const AuditLogView: React.FC = () => {
                   className="h-8 rounded-lg border border-slate-200 bg-white px-2 font-mono text-[11px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                   title="إلى تاريخ"
                 />
+
+                <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const today = formatLocalDate();
+                      setFromDate(today);
+                      setToDate(today);
+                    }}
+                    className={cn(
+                      'rounded-md px-2 py-1 text-[10px] font-bold transition-colors',
+                      fromDate === formatLocalDate() && toDate === formatLocalDate()
+                        ? 'bg-blue-600 text-white'
+                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700'
+                    )}
+                  >
+                    اليوم
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFromDate('');
+                      setToDate('');
+                    }}
+                    className={cn(
+                      'rounded-md px-2 py-1 text-[10px] font-bold transition-colors',
+                      fromDate === '' && toDate === ''
+                        ? 'bg-blue-600 text-white'
+                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700'
+                    )}
+                  >
+                    الكل
+                  </button>
+                </div>
 
                 <button
                   type="button"

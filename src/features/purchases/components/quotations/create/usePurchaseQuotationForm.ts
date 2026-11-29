@@ -235,7 +235,11 @@ export function usePurchaseQuotationForm(
   const items = useQuotationItems(restored.items);
   const party = useQuotationPartyState(restored);
   const terms = useQuotationTermsState(restored);
-  const { data: suppliers, isLoading: suppliersLoading } = useParties('supplier', party.partyQuery);
+  const { data: suppliers, isLoading: suppliersLoading } = useParties(
+    'supplier',
+    party.partyQuery,
+    { allBranches: true }
+  );
 
   const snapshot = useQuotationSnapshot(items.items, party.selectedParty, terms);
 

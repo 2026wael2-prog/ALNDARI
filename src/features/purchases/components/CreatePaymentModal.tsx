@@ -31,7 +31,7 @@ const CreatePaymentModal: React.FC<CreatePaymentModalProps> = ({ isOpen, onClose
   const [supplierQuery, setSupplierQuery] = useState('');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [treasuryAccountId, setTreasuryAccountId] = useState<string | null>(null);
-  const { data: suppliers } = useParties('supplier', supplierQuery);
+  const { data: suppliers } = useParties('supplier', supplierQuery, { allBranches: true });
   // نقداً → الصناديق النشطة، بنكياً → شركات الصرافة المرتبطة بحسابات دفترية
   const { data: cashAccounts } = useCashPaymentAccounts();
   const { data: exchangeAccounts } = useExchangePaymentAccounts();

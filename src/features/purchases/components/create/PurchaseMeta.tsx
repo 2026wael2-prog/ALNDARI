@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useSupplierSearch } from '../../hooks';
+import { useParties } from '../../../parties/hooks';
 import { usePurchaseStore } from '../../store';
 import { usePaymentAccounts } from '../../../accounting/hooks/index';
 import { useCurrencies } from '../../../settings/hooks';
@@ -28,7 +28,7 @@ const PurchaseMeta: React.FC = () => {
   } = usePurchaseStore();
   const [query, setQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
-  const { data: supplierRows } = useSupplierSearch(query);
+  const { data: supplierRows } = useParties('supplier', query, { allBranches: true });
   const suppliers = supplierRows ?? [];
   const { data: cashAccounts } = usePaymentAccounts();
   const paymentAccounts = cashAccounts.filter(isPaymentAccount);

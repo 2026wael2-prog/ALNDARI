@@ -90,12 +90,12 @@ const PurchasesPage: React.FC = () => {
   const [viewInvoiceId, setViewInvoiceId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [datePreset, setDatePreset] = useState<DatePreset>('today');
+  const [datePreset, setDatePreset] = useState<DatePreset>('this_month');
   const [dateFrom, setDateFrom] = useState<string | undefined>(
-    () => getDateRangeForPreset('today').from
+    () => getDateRangeForPreset('this_month').from
   );
   const [dateTo, setDateTo] = useState<string | undefined>(
-    () => getDateRangeForPreset('today').to
+    () => getDateRangeForPreset('this_month').to
   );
   const [statusFilter, setStatusFilter] = useState('all');
   const [paymentMethodFilter, setPaymentMethodFilter] = useState('all');
@@ -129,15 +129,15 @@ const PurchasesPage: React.FC = () => {
     [debouncedSearch, dateFrom, dateTo, statusFilter, paymentMethodFilter, activeTab, limit]
   );
 
-  const { data: allPurchases = [], isLoading } = usePurchases(searchParams);
+  const { data: allPurchases = [], isLoading, isError, refetch } = usePurchases(searchParams);
   const { bulkLoadItems, setMetadata, setSupplier } = usePurchaseStore();
   usePurchasePrefill(setActiveTab);
 
   const handleResetFilters = useCallback(() => {
-    const currentRange = getDateRangeForPreset('today');
+    const currentRange = getDateRangeForPreset('this_month');
     setSearchTerm('');
     setDebouncedSearch('');
-    setDatePreset('today');
+    setDatePreset('this_month');
     setDateFrom(currentRange.from);
     setDateTo(currentRange.to);
     setStatusFilter('all');
@@ -277,6 +277,18 @@ const PurchasesPage: React.FC = () => {
             />
           )}
           <div className="animate-in fade-in slide-in-from-bottom-1 h-full">
+            {isError && (activeTab === 'list' || activeTab === 'returns') && (
+              <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50/70 px-4 py-3 text-xs font-bold text-rose-700 dark:border-rose-900/40 dark:bg-rose-950/20 dark:text-rose-300">
+                <span>تعذر تحميل فواتير المشتريات. يرجى التحقق من الاتصال والمحاولة مرة أخرى.</span>
+                <button
+                  type="button"
+                  onClick={() => void refetch()}
+                  className="rounded-lg border border-rose-300 bg-white px-3 py-1 text-xs font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-800 dark:bg-slate-900 dark:text-rose-300"
+                >
+                  إعادة المحاولة
+                </button>
+              </div>
+            )}
             <PurchasePageContent
               activeTab={activeTab}
               data={filteredData}

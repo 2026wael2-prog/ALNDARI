@@ -125,7 +125,15 @@ const PartiesPage: React.FC<PartiesPageProps> = ({ partyType, title, icon, iconC
     [setActiveView, setSearchParams]
   );
 
-  const { data: parties, isLoading, stats } = useParties(partyType, searchTerm);
+  const {
+    data: parties,
+    isLoading,
+    isError,
+    refetch,
+    stats,
+  } = useParties(partyType, searchTerm, {
+    allBranches: partyType === 'supplier',
+  });
   const { saveParty, deleteParty, isSaving } = usePartyMutations(partyType);
 
   // Modal states
@@ -212,6 +220,18 @@ const PartiesPage: React.FC<PartiesPageProps> = ({ partyType, title, icon, iconC
   const renderContent = () => {
     switch (activeView) {
       case 'list':
+        if (isError) {
+          return (
+            <div className="flex min-h-[240px] flex-col items-center justify-center gap-3 rounded-xl border border-rose-200 bg-rose-50/70 p-6 text-center dark:border-rose-900/40 dark:bg-rose-950/20">
+              <p className="text-sm font-bold text-rose-700 dark:text-rose-300">
+                تعذر تحميل قائمة البيانات. يرجى التحقق من الاتصال والمحاولة مرة أخرى.
+              </p>
+              <Button onClick={() => void refetch()} variant="outline" size="sm">
+                إعادة المحاولة
+              </Button>
+            </div>
+          );
+        }
         return (
           <PartiesListView
             partyType={partyType}

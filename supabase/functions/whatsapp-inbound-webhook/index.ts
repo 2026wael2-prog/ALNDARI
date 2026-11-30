@@ -315,10 +315,11 @@ Deno.serve(async (req: Request) => {
   const authHeader = req.headers.get('authorization');
   const bearerToken = authHeader?.replace(/^Bearer\s+/i, '').trim() ?? '';
   const headerSecret = req.headers.get('x-webhook-secret')?.trim() ?? '';
-  // The secret in the URL query string leaks into logs and proxies, so it is
-  // refused unless WHATSAPP_ALLOW_QUERY_SECRET=true is set (legacy providers
-  // that cannot send headers). Prefer the x-webhook-secret header.
-  const allowQuerySecret = Deno.env.get('WHATSAPP_ALLOW_QUERY_SECRET') === 'true';
+  // The secret in the URL query string leaks into logs and proxies. It stays
+  // accepted by default so existing provider setups keep working; set
+  // WHATSAPP_ALLOW_QUERY_SECRET=false once the provider sends the
+  // x-webhook-secret header instead.
+  const allowQuerySecret = Deno.env.get('WHATSAPP_ALLOW_QUERY_SECRET') !== 'false';
   const querySecret = allowQuerySecret ? (new URL(req.url).searchParams.get('secret')?.trim() ?? '') : '';
   const providedSecret = headerSecret || bearerToken || querySecret;
   if (!providedSecret || !timingSafeEqualStr(providedSecret, expectedSecret)) {

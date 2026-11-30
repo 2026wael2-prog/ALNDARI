@@ -2827,7 +2827,7 @@ html:not(.dark) :is(table, .excel-cell-content, .printable-invoice-container, [d
   [data-main-header='true'] [role='button']::after {
     content: '';
     position: absolute;
-    inset: -6px;
+    inset: -9px;
   }
 
   /* Smallest text classes are raised to 11px on phones. */

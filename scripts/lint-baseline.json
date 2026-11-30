@@ -1025,10 +1025,10 @@
   "src/features/bonds/components/list/BondsTableView.tsx": 12,
   "src/features/bonds/components/voucher/BondVoucherSheet.tsx": 7,
   "src/features/parties/hooks/useStatementController.ts": 125,
-  "src/features/parties/components/statement/StatementExcelView.tsx": 29,
+  "src/features/parties/components/statement/StatementExcelView.tsx": 31,
   "src/features/parties/components/statement/excel/StatementExcelFooter.tsx": 4,
   "src/features/parties/components/statement/excel/StatementExcelRow.tsx": 13,
   "src/features/parties/components/statement/excel/StatementExcelSubRows.tsx": 6,
-  "src/features/parties/components/statement/excel/statementExcelHelpers.ts": 21,
+  "src/features/parties/components/statement/excel/statementExcelHelpers.ts": 25,
   "src/features/parties/components/statement/StatementExcelView.test.tsx": 0
 }

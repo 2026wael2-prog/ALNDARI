@@ -177,10 +177,14 @@ export function getCurrencyArabicLabel(code: string | null | undefined): string 
   return normalized;
 }
 
-export function buildDocumentHeaderTitle(row: StatementMovement): string {
-  const op = (row.operation_type || row.type || 'قيد محاسبي').trim();
-  const ref = (row.ref || '').trim();
+export function buildDocumentHeaderTitle(
+  row: StatementMovement,
+  partyType: PartyType = 'customer'
+): string {
+  const op = (row.operation_type ?? row.type ?? 'قيد محاسبي').trim();
+  const ref = (row.ref ?? '').trim();
   const dateStr = row.date ? row.date.replace(/-/g, '/') : '';
+  const isPaymentLeg = isInvoicePaymentLeg(row, partyType);
   const paymentNote =
     row.payment_status === 'paid'
       ? 'نقدي / خالص'
@@ -188,17 +192,10 @@ export function buildDocumentHeaderTitle(row: StatementMovement): string {
         ? 'آجل'
         : '';
 
-  const parts: string[] = [];
-  if (ref) {
-    parts.push(`${op} (${ref})`);
-  } else {
-    parts.push(op);
-  }
-  if (paymentNote) {
-    parts.push(paymentNote);
-  }
-  const base = parts.join(' ');
-  return dateStr ? `${base}  |  [ التاريخ: ${dateStr} ]` : base;
+  const kind = isPaymentLeg ? 'سداد فاتورة' : op;
+  const base = ref.length > 0 ? `${kind} (${ref})` : kind;
+  const withNote = !isPaymentLeg && paymentNote.length > 0 ? `${base} ${paymentNote}` : base;
+  return dateStr.length > 0 ? `${withNote}  |  [ التاريخ: ${dateStr} ]` : withNote;
 }
 
 export function getExcelCellDisplayValue(
@@ -240,17 +237,27 @@ export interface CurrencyFooterTotal {
 export function computeFooterTotalsByCurrency(
   movements: StatementMovement[],
   isNewestFirst = false,
-  batchDetailsMap?: Map<string, StatementTransactionDetails>
+  batchDetailsMap?: Map<string, StatementTransactionDetails>,
+  partyType: PartyType = 'customer'
 ): CurrencyFooterTotal[] {
   const map = new Map<string, CurrencyFooterTotal>();
+  const countedDocs = new Set<string>();
   for (const m of movements) {
     const code = (m.currency ?? 'SAR').toUpperCase();
     let rowQty = 0;
     let rowItemsVal = 0;
     const refId = m.reference_id;
-    if (refId !== null && refId !== undefined && refId !== '' && batchDetailsMap instanceof Map) {
+    if (
+      refId !== null &&
+      refId !== undefined &&
+      refId !== '' &&
+      !countedDocs.has(refId) &&
+      !isInvoicePaymentLeg(m, partyType) &&
+      batchDetailsMap instanceof Map
+    ) {
       const detail = batchDetailsMap.get(refId);
       if (detail?.kind === 'invoice' && Array.isArray(detail.items)) {
+        countedDocs.add(refId);
         for (const item of detail.items) {
           rowQty += item.quantity ?? 0;
           rowItemsVal += item.total_amount ?? 0;
@@ -338,4 +345,17 @@ export function classifyStatementMovement(row: StatementMovement): StatementMove
     row.payment_status === 'partial' || row.payment_status === 'partially_paid';
 
   return { refType, isInv, isEditableSalesInvoice, isBond, isPartialStatus };
+}
+
+/**
+ * A credit (customer) / debit (supplier) movement that points at an invoice is the payment leg
+ * of that invoice, not the invoice itself. It must not repeat the invoice items or quantities.
+ */
+export function isInvoicePaymentLeg(row: StatementMovement, partyType: PartyType = 'customer'): boolean {
+  const { isInv, refType } = classifyStatementMovement(row);
+  const op = (row.operation_type ?? row.type ?? '').toLowerCase();
+  if (!isInv || refType.includes('return') || op.includes('مرتجع')) return false;
+  const debit = row.debit ?? 0;
+  const credit = row.credit ?? 0;
+  return partyType === 'supplier' ? debit > 0 && credit === 0 : credit > 0 && debit === 0;
 }

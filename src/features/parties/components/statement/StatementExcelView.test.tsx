@@ -85,14 +85,20 @@ describe('StatementExcelView', () => {
     }
     expect(screen.getByText(/INV-2026-001/)).toBeInTheDocument();
     expect(screen.getByText(/PAY-2026-001/)).toBeInTheDocument();
-    expect(screen.getByText(/INV-YER-002/)).toBeInTheDocument();
+    // Multi-currency data: SAR is shown first, YER only after switching (no mixed/duplicated footers)
+    expect(screen.queryByText(/INV-YER-002/)).not.toBeInTheDocument();
+    expect(screen.getAllByText(/المجموع \( الكلي \)/)).toHaveLength(1);
     expect(screen.getAllByText(/المجموع \( الكلي \)/).length).toBeGreaterThan(0);
 
     // Direct transaction print trigger
     const printButtons = screen.getAllByTitle('طباعة المعاملة');
-    expect(printButtons.length).toBe(3);
+    expect(printButtons.length).toBe(2);
     fireEvent.click(printButtons[0]);
     expect(onPrintSingle).toHaveBeenCalledWith(sampleMovements[0]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'ريال يمني' }));
+    expect(screen.getByText(/INV-YER-002/)).toBeInTheDocument();
+    expect(screen.queryByText(/INV-2026-001/)).not.toBeInTheDocument();
 
     // Density switcher
     fireEvent.click(screen.getByRole('button', { name: 'كبير' }));

@@ -110,6 +110,7 @@ export const StatementExcelView: React.FC<StatementExcelViewProps> = ({
   const [chronologicalOrder, setChronologicalOrder] = useState<boolean>(true);
   const [activeCell, setActiveCell] = useState<{ row: number; col: number } | null>(null);
   const [copiedFormula, setCopiedFormula] = useState(false);
+  const [pickedCurrency, setPickedCurrency] = useState<string | null>(null);
 
   const setDensityMode = (mode: ExcelDensityMode) => {
     setDensityModeState(mode);
@@ -124,15 +125,33 @@ export const StatementExcelView: React.FC<StatementExcelViewProps> = ({
 
   // Display chronological (oldest -> newest) by default like classic Al-Mizan statements,
   // with a 1-click toggle to flip to newest-first.
+  // A classic statement is always single-currency: when several currencies exist,
+  // the user picks one (SAR first) instead of mixing them with duplicated footers.
+  const availableCurrencies = useMemo(() => {
+    const set = new Set<string>();
+    for (const m of filteredMovements) set.add((m.currency ?? 'SAR').toUpperCase());
+    return Array.from(set).sort((a, b) => (a === 'SAR' ? -1 : b === 'SAR' ? 1 : a.localeCompare(b)));
+  }, [filteredMovements]);
+
+  const viewCurrency =
+    pickedCurrency !== null && availableCurrencies.includes(pickedCurrency)
+      ? pickedCurrency
+      : (availableCurrencies[0] ?? 'SAR');
+
+  const scopedMovements = useMemo(
+    () =>
+      availableCurrencies.length > 1
+        ? filteredMovements.filter(m => (m.currency ?? 'SAR').toUpperCase() === viewCurrency)
+        : filteredMovements,
+    [filteredMovements, availableCurrencies, viewCurrency]
+  );
+
   const displayMovements = useMemo(() => {
-    if (chronologicalOrder && isNewestFirst) {
-      return [...filteredMovements].reverse();
+    if (chronologicalOrder === isNewestFirst) {
+      return [...scopedMovements].reverse();
     }
-    if (!chronologicalOrder && !isNewestFirst) {
-      return [...filteredMovements].reverse();
-    }
-    return filteredMovements;
-  }, [filteredMovements, chronologicalOrder, isNewestFirst]);
+    return scopedMovements;
+  }, [scopedMovements, chronologicalOrder, isNewestFirst]);
 
   const effectiveIsNewestFirst = !chronologicalOrder;
 
@@ -165,17 +184,13 @@ export const StatementExcelView: React.FC<StatementExcelViewProps> = ({
     (displayMovements.length > 0 && selectedRowIds.size === displayMovements.length);
 
   const footerTotalsByCurrency = useMemo(
-    () => computeFooterTotalsByCurrency(displayMovements, effectiveIsNewestFirst, batchDetailsMap),
-    [displayMovements, effectiveIsNewestFirst, batchDetailsMap]
+    () => computeFooterTotalsByCurrency(displayMovements, effectiveIsNewestFirst, batchDetailsMap, partyType),
+    [displayMovements, effectiveIsNewestFirst, batchDetailsMap, partyType]
   );
 
-  const isMultiCurrency = footerTotalsByCurrency.length > 1;
   const openingBalance = useMemo(
-    () =>
-      !isMultiCurrency
-        ? computeOpeningBalance(displayMovements, effectiveIsNewestFirst, partyType)
-        : 0,
-    [displayMovements, effectiveIsNewestFirst, partyType, isMultiCurrency]
+    () => computeOpeningBalance(displayMovements, effectiveIsNewestFirst, partyType),
+    [displayMovements, effectiveIsNewestFirst, partyType]
   );
 
   const activeCellInfo = useMemo(() => {
@@ -220,10 +235,9 @@ export const StatementExcelView: React.FC<StatementExcelViewProps> = ({
   const reportTitle = partyType === 'supplier' ? 'تقرير كشف حساب مورد' : 'تقرير كشف حساب عميل';
   const partyLabel = partyType === 'supplier' ? 'حساب المورد' : 'حساب العميل';
   const partyBannerLabel = partyType === 'supplier' ? 'اسم المورد' : 'اسم العميل';
-  const activeCurrencyLabel =
-    selectedCurrency === 'ALL' && footerTotalsByCurrency.length === 1
-      ? getCurrencyArabicLabel(footerTotalsByCurrency[0]?.currency)
-      : getCurrencyArabicLabel(selectedCurrency);
+  const activeCurrencyLabel = getCurrencyArabicLabel(
+    availableCurrencies.length > 0 ? viewCurrency : selectedCurrency
+  );
 
   const gridBorder = 'border border-slate-300/90 dark:border-slate-700';
 
@@ -245,6 +259,29 @@ export const StatementExcelView: React.FC<StatementExcelViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          {/* Currency switcher (only when the statement has several currencies) */}
+          {availableCurrencies.length > 1 && (
+            <div className="flex items-center gap-0.5 rounded-md bg-black/25 p-0.5">
+              {availableCurrencies.map(code => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => {
+                    setPickedCurrency(code);
+                  }}
+                  className={cn(
+                    'rounded px-2 py-0.5 text-[11px] font-bold transition-colors',
+                    viewCurrency === code
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-200 hover:bg-white/15'
+                  )}
+                >
+                  {getCurrencyArabicLabel(code)}
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* Chronological / Newest First Toggle */}
           <button
             type="button"
@@ -474,7 +511,7 @@ export const StatementExcelView: React.FC<StatementExcelViewProps> = ({
             ) : (
               <>
                 {/* Opening Balance Row (الرصيد السابق) */}
-                {!isMultiCurrency && chronologicalOrder && (
+                {chronologicalOrder && (
                   <tr className="bg-[#f9f8f5] font-bold text-slate-800 dark:bg-slate-900/70 dark:text-slate-200">
                     <td className={cn('no-print', density.subCellPad, gridBorder)} />
                     <td className={cn(density.subCellPad, gridBorder)} />
@@ -525,7 +562,6 @@ export const StatementExcelView: React.FC<StatementExcelViewProps> = ({
                       idx={idx}
                       partyName={partyName}
                       partyType={partyType}
-                      showCurrencyBadge={isMultiCurrency}
                       density={density}
                       gridBorder={gridBorder}
                       isSelected={selectedRowIds.has(row.id)}

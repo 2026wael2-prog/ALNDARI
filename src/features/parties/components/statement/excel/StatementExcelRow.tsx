@@ -21,6 +21,7 @@ import {
   formatClassicBalance,
   formatStatementNumber,
   getStatementRowSemanticTone,
+  isInvoicePaymentLeg,
   type ExcelDensityStyles,
 } from './statementExcelHelpers';
 
@@ -106,7 +107,8 @@ export const StatementExcelRow: React.FC<StatementExcelRowProps> = ({
       : '';
 
   const cellPad = density.cellPad;
-  const docTitle = buildDocumentHeaderTitle(row);
+  const docTitle = buildDocumentHeaderTitle(row, partyType);
+  const isPaymentLeg = isInvoicePaymentLeg(row, partyType);
 
   const handleOpenDocument = (e: React.MouseEvent): void => {
     e.stopPropagation();
@@ -233,7 +235,7 @@ export const StatementExcelRow: React.FC<StatementExcelRowProps> = ({
           className={cn('cursor-cell text-right align-middle', cellPad, gridBorder, cellRing(4))}
         >
           <div className="flex items-center gap-1.5">
-            {row.reference_id && (
+            {row.reference_id && !isPaymentLeg && (
               <button
                 type="button"
                 onClick={e => {
@@ -251,7 +253,7 @@ export const StatementExcelRow: React.FC<StatementExcelRowProps> = ({
                 type="button"
                 onClick={handleOpenDocument}
                 className={cn(
-                  'text-right font-extrabold text-slate-950 hover:text-blue-700 hover:underline dark:text-white dark:hover:text-blue-300',
+                  'whitespace-nowrap text-right font-extrabold text-slate-950 hover:text-blue-700 hover:underline dark:text-white dark:hover:text-blue-300',
                   density.tableText,
                   colorStyle?.text
                 )}
@@ -262,7 +264,7 @@ export const StatementExcelRow: React.FC<StatementExcelRowProps> = ({
             ) : (
               <span
                 className={cn(
-                  'font-extrabold text-slate-950 dark:text-white',
+                  'whitespace-nowrap font-extrabold text-slate-950 dark:text-white',
                   density.tableText,
                   colorStyle?.text
                 )}
@@ -443,7 +445,7 @@ export const StatementExcelRow: React.FC<StatementExcelRowProps> = ({
         </td>
       </tr>
 
-      {isExpanded && (
+      {isExpanded && !isPaymentLeg && (
         <StatementExcelSubRows
           row={row}
           parentIdx={idx}

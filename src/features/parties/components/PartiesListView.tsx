@@ -1,6 +1,6 @@
 /* eslint-disable max-lines-per-function, complexity */
 import React, { useState, useMemo, useEffect } from 'react';
-import { Filter, X, Coins, AlertTriangle, LayoutGrid, Table2, ArrowUpDown } from 'lucide-react';
+import { Search, Filter, X, Coins, AlertTriangle, LayoutGrid, Table2, ArrowUpDown } from 'lucide-react';
 import type { Party, PartyCurrencyFilter, PartyType, PartyStats } from '../types';
 import type { Column } from '../../../ui/common/ExcelTable';
 import PartiesStats from './PartiesStats';
@@ -49,6 +49,8 @@ interface PartiesListViewProps {
   onViewStatement?: (party: Party, currencyCode?: string) => void;
   currencyFilter?: PartyCurrencyFilter;
   onCurrencyFilterChange?: (currency: PartyCurrencyFilter) => void;
+  searchTerm?: string;
+  onSearchChange?: (value: string) => void;
 }
 
 export const PartiesListView: React.FC<PartiesListViewProps> = ({
@@ -64,6 +66,8 @@ export const PartiesListView: React.FC<PartiesListViewProps> = ({
   onViewStatement,
   currencyFilter: controlledCurrencyFilter,
   onCurrencyFilterChange,
+  searchTerm = '',
+  onSearchChange,
 }) => {
   const [activeFilter, setActiveFilter] = useState<PartyListStatusFilter>('all');
   const [internalCurrencyFilter, setInternalCurrencyFilter] =
@@ -253,6 +257,46 @@ export const PartiesListView: React.FC<PartiesListViewProps> = ({
 
   return (
     <div className="animate-in fade-in space-y-1.5 duration-500">
+      {onSearchChange && (
+        <div data-testid="parties-search-box" className="space-y-1">
+          <div className="relative">
+            <Search
+              size={18}
+              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              type="search"
+              inputMode="search"
+              enterKeyHint="search"
+              value={searchTerm}
+              onChange={e => onSearchChange(e.target.value)}
+              placeholder={
+                partyType === 'supplier'
+                  ? 'ابحث عن مورد بالاسم أو الهاتف أو الفئة...'
+                  : 'ابحث عن عميل بالاسم أو الهاتف أو الفئة...'
+              }
+              className="h-11 w-full rounded-xl border border-slate-200 bg-white pe-10 ps-10 text-sm font-bold text-slate-800 shadow-2xs outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            />
+            {searchTerm !== '' && (
+              <button
+                type="button"
+                aria-label="مسح البحث"
+                onClick={() => onSearchChange('')}
+                className="absolute left-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500"
+              >
+                <X size={16} />
+              </button>
+            )}
+          </div>
+          {searchTerm.trim() !== '' && !isLoading && (
+            <p className="px-1 text-[11px] font-bold text-slate-500 dark:text-slate-400">
+              {parties.length > 0
+                ? `نتائج البحث: ${parties.length}`
+                : 'لا توجد نتائج مطابقة للبحث'}
+            </p>
+          )}
+        </div>
+      )}
       <PartiesStats
         stats={effectiveStats}
         type={partyType}

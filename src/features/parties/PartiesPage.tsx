@@ -252,6 +252,8 @@ const PartiesPage: React.FC<PartiesPageProps> = ({ partyType, title, icon, iconC
             onViewStatement={openPartyStatement}
             currencyFilter={currencyFilter}
             onCurrencyFilterChange={setCurrencyFilter}
+            searchTerm={searchTerm}
+            onSearchChange={setSearchTerm}
           />
         );
       case 'statements':

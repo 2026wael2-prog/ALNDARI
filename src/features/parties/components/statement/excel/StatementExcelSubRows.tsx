@@ -1,6 +1,7 @@
 import type React from 'react';
 import { cn, formatCurrency } from '@/core/utils';
 import type { StatementMovement, StatementTransactionDetails } from '../../../service';
+import { formatStatementNumber, type ExcelDensityStyles } from './statementExcelHelpers';
 
 type SemanticTone = 'emerald' | 'rose';
 
@@ -16,6 +17,12 @@ interface SubRowSpec {
   statusText: string;
   debitText: string;
   creditText: string;
+  // Classic detailed statement columns:
+  movementNote?: string;
+  qtyText?: string;
+  unitPriceText?: string;
+  lineTotalText?: string;
+  isSummaryBar?: boolean;
 }
 
 const PAYMENT_METHOD_LABELS = new Map<string, string>([
@@ -67,14 +74,20 @@ function buildInvoiceSpecs(
 ): SubRowSpec[] {
   const isDebitParent = row.debit > 0;
   const isCreditParent = !isDebitParent && row.credit > 0;
-  const specs: SubRowSpec[] = (details.items ?? []).map((item, idx) => {
-    const code = firstNonEmpty('—', item.part_number, item.sku);
+  const items = details.items ?? [];
+
+  const specs: SubRowSpec[] = items.map((item, idx) => {
+    const code = firstNonEmpty('', item.part_number, item.sku);
     const discount = item.discount_amount ?? 0;
     const amounts = resolveAmountPair(item.total_amount, currency, isDebitParent, isCreditParent);
+    const noteParts: string[] = [];
+    if (code) noteParts.push(code);
+    if (discount > 0) noteParts.push(`خصم ${formatStatementNumber(discount)}`);
+
     return {
       key: firstNonEmpty(`${row.id}-it-${String(idx)}`, item.id),
       tag: 'صنف',
-      colB: code,
+      colB: code || '—',
       colBMono: true,
       colC: `${String(item.quantity)} × ${formatCurrency(item.unit_price, currency)}`,
       colCMono: true,
@@ -83,6 +96,10 @@ function buildInvoiceSpecs(
       statusText: discount > 0 ? `خصم: ${formatCurrency(discount, currency)}` : '—',
       debitText: amounts.debitText,
       creditText: amounts.creditText,
+      movementNote: noteParts.join(' • '),
+      qtyText: formatStatementNumber(item.quantity),
+      unitPriceText: formatStatementNumber(item.unit_price),
+      lineTotalText: formatStatementNumber(item.total_amount),
     };
   });
 
@@ -98,8 +115,38 @@ function buildInvoiceSpecs(
       statusText: '—',
       debitText: '—',
       creditText: '—',
+      movementNote: 'ملاحظة الفاتورة',
     });
   }
+
+  // Classic invoice footer sub-row (matching "المتبقي: 740.00 | [ التاريخ: 2020/07/02 ]")
+  if (items.length > 0) {
+    const dateStr = row.date ? row.date.replace(/-/g, '/') : '';
+    const remaining =
+      typeof row.remaining_amount === 'number'
+        ? row.remaining_amount
+        : row.payment_status === 'paid'
+          ? 0
+          : Math.max(Number(row.debit) || 0, Number(row.credit) || 0);
+    const summaryLabel =
+      remaining > 0.005
+        ? `المتبقي: ${formatStatementNumber(remaining)}${dateStr ? `  |  [ التاريخ: ${dateStr} ]` : ''}`
+        : `مسدد بالكامل (خالص)${dateStr ? `  |  [ التاريخ: ${dateStr} ]` : ''}`;
+
+    specs.push({
+      key: `${row.id}-inv-remaining`,
+      tag: 'ملخص',
+      colB: '—',
+      colC: '—',
+      currency,
+      description: summaryLabel,
+      statusText: '—',
+      debitText: '—',
+      creditText: '—',
+      isSummaryBar: true,
+    });
+  }
+
   return specs;
 }
 
@@ -128,6 +175,7 @@ function buildBondSummarySpec(
     statusText: '—',
     debitText: '—',
     creditText: '—',
+    movementNote: methodLabel,
   };
 }
 
@@ -150,10 +198,12 @@ function buildBondSpecs(
       colC: invDate.length > 0 ? invDate : '—',
       colCMono: true,
       currency,
-      description: `تسوية فاتورة رقم #${alloc.invoice_number}`,
+      description: `تسوية فاتورة رقم #${alloc.invoice_number}${invDate ? `  |  [ التاريخ: ${invDate} ]` : ''}`,
       statusText: 'مخصص',
       debitText: amounts.debitText,
       creditText: amounts.creditText,
+      movementNote: 'تسوية فاتورة',
+      lineTotalText: formatStatementNumber(alloc.allocated_amount),
     };
   });
   return summary !== null ? [summary, ...allocSpecs] : allocSpecs;
@@ -173,7 +223,7 @@ function buildSubRowSpecs(
         colB: '—',
         colC: '—',
         currency,
-        description: 'جاري تحميل تفاصيل البنود...',
+        description: 'جاري تحميل تفاصيل الأصناف...',
         statusText: '—',
         debitText: '—',
         creditText: '—',
@@ -202,46 +252,101 @@ function getToneClasses(tone: SemanticTone): { rowBg: string; numBg: string } {
 
 interface ExcelGridSubRowProps {
   spec: SubRowSpec;
-  rowLabel: string;
-  toneCls: { rowBg: string; numBg: string };
   gridBorder: string;
+  density?: ExcelDensityStyles | undefined;
 }
 
-const ExcelGridSubRow: React.FC<ExcelGridSubRowProps> = ({ spec, rowLabel, toneCls, gridBorder }) => {
+/**
+ * Classic ERP 11-column item detail sub-row:
+ * [Checkbox | التاريخ | مدين | دائن | الرصيد | البيان | بيان الحركة | الكمية | سعر الإفرادي | الإجمالي | الإجراءات]
+ */
+const ExcelGridSubRow: React.FC<ExcelGridSubRowProps> = ({ spec, gridBorder, density }) => {
   const b = gridBorder;
-  const muted = 'whitespace-nowrap px-2 py-1 text-center text-xs font-bold text-black dark:text-slate-200';
-  const valCls = 'whitespace-nowrap px-2 py-1 text-center text-xs font-extrabold text-black dark:text-slate-100';
-  const numCls = 'whitespace-nowrap px-2.5 py-1 font-mono text-[13px] font-extrabold tabular-nums';
-  const dashCls = 'text-center text-black/45 dark:text-slate-500';
+  const pad = density?.subCellPad ?? 'px-2.5 py-1';
+  const numCls = cn(
+    'whitespace-nowrap text-left align-middle font-mono font-bold tabular-nums text-slate-900 dark:text-slate-100',
+    density?.monoText ?? 'text-[13px]',
+    pad,
+    b
+  );
+
+  if (spec.isSummaryBar === true) {
+    return (
+      <tr className="bg-sky-100/75 text-slate-900 dark:bg-sky-950/40 dark:text-sky-100">
+        <td className={cn('no-print', pad, b)} />
+        <td className={cn(pad, b)} />
+        <td className={cn(pad, b)} />
+        <td className={cn(pad, b)} />
+        <td className={cn(pad, b)} />
+        <td
+          className={cn(
+            'text-right font-extrabold text-slate-900 dark:text-sky-100',
+            density?.tableText ?? 'text-[13px]',
+            pad,
+            b
+          )}
+        >
+          {spec.description}
+        </td>
+        <td className={cn(pad, b)} />
+        <td className={cn(pad, b)} />
+        <td className={cn(pad, b)} />
+        <td className={cn(pad, b)} />
+        <td className={cn('no-print', pad, b)} />
+      </tr>
+    );
+  }
+
   return (
-    <tr className={cn('print:hidden text-xs transition-colors', toneCls.rowBg)}>
-      <td className={cn('no-print py-1 text-center', b)} />
-      <td className={cn('select-none py-1 text-center font-mono text-xs font-extrabold text-black dark:text-slate-200', toneCls.numBg, b)}>
-        {rowLabel}
+    <tr className="bg-white transition-colors hover:bg-slate-50/90 dark:bg-slate-950 dark:hover:bg-slate-900/70">
+      {/* Checkbox */}
+      <td className={cn('no-print', pad, b)} />
+      {/* التاريخ */}
+      <td className={cn(pad, b)} />
+      {/* مدين */}
+      <td className={cn(pad, b)} />
+      {/* دائن */}
+      <td className={cn(pad, b)} />
+      {/* الرصيد */}
+      <td className={cn(pad, b)} />
+      {/* البيان (اسم الصنف / التفصيل) */}
+      <td
+        className={cn(
+          'text-right align-middle font-semibold text-slate-800 dark:text-slate-200',
+          density?.tableText ?? 'text-[13px]',
+          pad,
+          b
+        )}
+      >
+        <div className="pr-3">{spec.description}</div>
       </td>
-      <td className={cn(muted, b)}>{spec.tag}</td>
-      <td dir={spec.colBMono === true ? 'ltr' : undefined} className={cn(valCls, spec.colBMono === true && 'font-mono', b)}>
-        {spec.colB}
+      {/* بيان الحركة (رقم القطعة / ملاحظة الصنف) */}
+      <td
+        className={cn(
+          'whitespace-nowrap text-center align-middle font-mono text-[11.5px] font-semibold text-slate-500 dark:text-slate-400',
+          pad,
+          b
+        )}
+      >
+        {spec.movementNote ?? ''}
       </td>
-      <td dir={spec.colCMono === true ? 'ltr' : undefined} className={cn(valCls, spec.colCMono === true && 'font-mono', b)}>
-        {spec.colC}
+      {/* الكمية */}
+      <td dir="ltr" className={numCls}>
+        {spec.qtyText ?? ''}
       </td>
-      <td className={cn('whitespace-nowrap px-2 py-1 text-center font-mono text-xs font-extrabold text-black dark:text-slate-200', b)}>
-        {spec.currency}
+      {/* سعر الإفرادي */}
+      <td dir="ltr" className={numCls}>
+        {spec.unitPriceText ?? ''}
       </td>
-      <td className={cn('px-2.5 py-1 text-right text-[13px] font-extrabold text-black dark:text-slate-100', b)}>
-        <span className="ml-1.5 text-black dark:text-slate-400">↳</span>
-        <span>{spec.description}</span>
+      {/* الإجمالي */}
+      <td
+        dir="ltr"
+        className={cn(numCls, 'font-extrabold text-slate-950 dark:text-white')}
+      >
+        {spec.lineTotalText ?? ''}
       </td>
-      <td className={cn(muted, b)}>{spec.statusText}</td>
-      <td dir="ltr" className={cn(numCls, spec.debitText !== '—' ? 'text-left text-rose-900 dark:text-rose-300' : dashCls, b)}>
-        {spec.debitText}
-      </td>
-      <td dir="ltr" className={cn(numCls, spec.creditText !== '—' ? 'text-left text-emerald-900 dark:text-emerald-300' : dashCls, b)}>
-        {spec.creditText}
-      </td>
-      <td className={cn('whitespace-nowrap px-2.5 py-1 font-mono text-xs', dashCls, b)}>—</td>
-      <td className={cn('no-print py-1', b)} />
+      {/* الإجراءات */}
+      <td className={cn('no-print', pad, b)} />
     </tr>
   );
 };
@@ -253,29 +358,27 @@ interface StatementExcelSubRowsProps {
   isLoading: boolean;
   tone: SemanticTone;
   gridBorder: string;
+  density?: ExcelDensityStyles | undefined;
 }
 
 export const StatementExcelSubRows: React.FC<StatementExcelSubRowsProps> = ({
   row,
-  parentIdx,
   details,
   isLoading,
-  tone,
   gridBorder,
+  density,
 }) => {
   const specs = buildSubRowSpecs(row, details, isLoading);
   if (specs.length === 0) return null;
-  const toneCls = getToneClasses(tone);
 
   return (
     <>
-      {specs.map((spec, subIdx) => (
+      {specs.map(spec => (
         <ExcelGridSubRow
           key={spec.key}
           spec={spec}
-          rowLabel={`${String(parentIdx + 1)}.${String(subIdx + 1)}`}
-          toneCls={toneCls}
           gridBorder={gridBorder}
+          density={density}
         />
       ))}
     </>
@@ -337,7 +440,7 @@ export const StatementStandardSubRows: React.FC<StatementStandardSubRowsProps> =
   isLoading,
   tone,
 }) => {
-  const specs = buildSubRowSpecs(row, details, isLoading);
+  const specs = buildSubRowSpecs(row, details, isLoading).filter(s => s.isSummaryBar !== true);
   if (specs.length === 0) return null;
   const { rowBg } = getToneClasses(tone);
 

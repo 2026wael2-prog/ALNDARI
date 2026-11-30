@@ -1,24 +1,25 @@
 import React from 'react';
 import {
-  AlertCircle,
-  CheckCircle2,
   CheckSquare,
   ChevronDown,
   ChevronLeft,
-  Clock,
   Edit,
+  Eye,
   Palette,
   Printer,
   Square,
 } from 'lucide-react';
 import type { StatementMovement, StatementTransactionDetails } from '../../../service';
 import type { PartyType } from '../../../types';
-import { cn, formatCurrency } from '@/core/utils';
+import { cn } from '@/core/utils';
 import { EntityInfoDot } from '../../../../entity-inspector';
 import { StatementExcelSubRows } from './StatementExcelSubRows';
 import {
   COLOR_MAP,
+  buildDocumentHeaderTitle,
   classifyStatementMovement,
+  formatClassicBalance,
+  formatStatementNumber,
   getStatementRowSemanticTone,
   type ExcelDensityStyles,
 } from './statementExcelHelpers';
@@ -28,6 +29,7 @@ interface StatementExcelRowProps {
   idx: number;
   partyName: string;
   partyType?: PartyType;
+  showCurrencyBadge?: boolean;
   density: ExcelDensityStyles;
   gridBorder: string;
   isSelected: boolean;
@@ -60,6 +62,7 @@ export const StatementExcelRow: React.FC<StatementExcelRowProps> = ({
   idx,
   partyName: _partyName,
   partyType = 'customer',
+  showCurrencyBadge = false,
   density,
   gridBorder,
   isSelected,
@@ -83,84 +86,73 @@ export const StatementExcelRow: React.FC<StatementExcelRowProps> = ({
   const semanticTone = getStatementRowSemanticTone(row, partyType);
   const currency = (row.currency || 'SAR').toUpperCase();
   const bal = Number(row.balance) || 0;
-  const { refType, isInv, isEditableSalesInvoice, isBond, isPartialStatus } =
-    classifyStatementMovement(row);
+  const { refType, isInv, isEditableSalesInvoice, isBond } = classifyStatementMovement(row);
 
-  const semanticRowBg =
+  // Classic ERP clean transaction header band with subtle semantic accent border
+  const defaultHeaderBg =
     semanticTone === 'emerald'
-      ? 'bg-emerald-100/80 border-r-4 border-r-emerald-600 dark:bg-emerald-950/40 dark:border-r-emerald-500'
-      : 'bg-rose-100/80 border-r-4 border-r-rose-600 dark:bg-rose-950/40 dark:border-r-rose-500';
+      ? 'bg-slate-100/90 border-r-[3px] border-r-emerald-600 dark:bg-slate-800/80 dark:border-r-emerald-500'
+      : 'bg-stone-100/90 border-r-[3px] border-r-rose-500 dark:bg-slate-800/90 dark:border-r-rose-500';
 
   const rowBg = colorStyle
     ? cn(colorStyle.bg, colorStyle.border)
     : isSelected
-      ? 'bg-blue-50/90 border-r-4 border-r-blue-600 dark:bg-blue-950/35'
-      : semanticRowBg;
+      ? 'bg-blue-50/90 border-r-[3px] border-r-blue-600 dark:bg-blue-950/35'
+      : defaultHeaderBg;
 
   const cellRing = (colIdx: number) =>
     activeCellCol === colIdx
-      ? 'ring-2 ring-inset ring-emerald-600 bg-emerald-50/55 dark:bg-emerald-950/30'
+      ? 'ring-2 ring-inset ring-blue-600 bg-blue-50/50 dark:bg-blue-950/30'
       : '';
 
   const cellPad = density.cellPad;
+  const docTitle = buildDocumentHeaderTitle(row);
+
+  const handleOpenDocument = (e: React.MouseEvent): void => {
+    e.stopPropagation();
+    if (!row.reference_id) return;
+    if (isInv) onOpenInvoiceModal(row.reference_id);
+    else onOpenBondModal(row.reference_id, row);
+  };
 
   return (
     <>
       <tr
         className={cn(
-          'transition-colors hover:bg-emerald-50/50 dark:hover:bg-slate-800/75',
+          'transition-colors hover:bg-amber-50/60 dark:hover:bg-slate-700/70',
           rowBg
         )}
       >
-        {/* Checkbox */}
+        {/* Col 0: Selection Checkbox */}
         <td
-          className={cn('no-print text-center align-middle', cellPad, gridBorder)}
-          onClick={e => e.stopPropagation()}
+          className={cn('no-print w-9 text-center align-middle', cellPad, gridBorder)}
+          onClick={e => {
+            e.stopPropagation();
+          }}
         >
           <button
             type="button"
-            onClick={e => onToggleSelection(row.id, e)}
-            className="inline-flex items-center justify-center text-slate-400 hover:text-emerald-700"
+            onClick={e => {
+              onToggleSelection(row.id, e);
+            }}
+            className="inline-flex items-center justify-center text-slate-400 hover:text-blue-700 dark:hover:text-blue-400"
+            title="تحديد الحركة"
           >
             {isSelected ? (
-              <CheckSquare size={16} className="text-emerald-600" />
+              <CheckSquare size={15} className="text-blue-600 dark:text-blue-400" />
             ) : (
-              <Square size={16} />
+              <Square size={15} />
             )}
           </button>
         </td>
 
-        {/* Row Number */}
+        {/* Col A (0): التاريخ */}
         <td
+          onClick={() => {
+            onSelectCell(0);
+          }}
           className={cn(
-            'select-none text-center align-middle font-mono text-xs font-black text-black dark:text-white',
-            semanticTone === 'emerald'
-              ? 'bg-emerald-100/80 dark:bg-emerald-950/50'
-              : 'bg-rose-100/80 dark:bg-rose-950/50',
-            cellPad,
-            gridBorder
-          )}
-        >
-          <div className="flex items-center justify-center gap-1">
-            <span
-              className={cn(
-                'h-2.5 w-2.5 rounded-full',
-                colorStyle
-                  ? colorStyle.badge
-                  : semanticTone === 'emerald'
-                    ? 'bg-emerald-600'
-                    : 'bg-rose-600'
-              )}
-            />
-            <span>{idx + 1}</span>
-          </div>
-        </td>
-
-        {/* Col A: Date */}
-        <td
-          onClick={() => onSelectCell(0)}
-          className={cn(
-            'cursor-cell whitespace-nowrap text-center align-middle font-mono font-bold text-black dark:text-white',
+            'cursor-cell whitespace-nowrap text-center align-middle font-mono font-extrabold text-slate-900 dark:text-slate-100',
             density.monoText,
             cellPad,
             gridBorder,
@@ -171,47 +163,127 @@ export const StatementExcelRow: React.FC<StatementExcelRowProps> = ({
           {row.date ? row.date.replace(/-/g, '/') : '—'}
         </td>
 
-        {/* Col B: Ref + Expand */}
+        {/* Col B (1): مدين */}
         <td
-          onClick={() => onSelectCell(1)}
+          onClick={() => {
+            onSelectCell(1);
+          }}
           className={cn(
-            'cursor-cell whitespace-nowrap text-center align-middle',
+            'cursor-cell whitespace-nowrap text-left align-middle font-mono font-black tabular-nums',
+            row.debit > 0
+              ? 'text-rose-700 dark:text-rose-300'
+              : 'text-center text-slate-300 dark:text-slate-600',
+            density.monoText,
             cellPad,
             gridBorder,
             cellRing(1)
           )}
+          dir="ltr"
         >
-          <div className="inline-flex items-center justify-center gap-1.5">
+          {row.debit > 0 ? formatStatementNumber(row.debit) : ''}
+        </td>
+
+        {/* Col C (2): دائن */}
+        <td
+          onClick={() => {
+            onSelectCell(2);
+          }}
+          className={cn(
+            'cursor-cell whitespace-nowrap text-left align-middle font-mono font-black tabular-nums',
+            row.credit > 0
+              ? 'text-emerald-800 dark:text-emerald-300'
+              : 'text-center text-slate-300 dark:text-slate-600',
+            density.monoText,
+            cellPad,
+            gridBorder,
+            cellRing(2)
+          )}
+          dir="ltr"
+        >
+          {row.credit > 0 ? formatStatementNumber(row.credit) : ''}
+        </td>
+
+        {/* Col D (3): الرصيد */}
+        <td
+          onClick={() => {
+            onSelectCell(3);
+          }}
+          className={cn(
+            'cursor-cell whitespace-nowrap text-left align-middle font-mono font-black tabular-nums',
+            bal < 0
+              ? 'text-emerald-900 dark:text-emerald-300'
+              : bal > 0
+                ? 'text-slate-950 dark:text-white'
+                : 'text-slate-500 dark:text-slate-400',
+            density.monoText,
+            cellPad,
+            gridBorder,
+            cellRing(3)
+          )}
+          dir="ltr"
+        >
+          {formatClassicBalance(bal)}
+        </td>
+
+        {/* Col E (4): البيان (Document Header Title) */}
+        <td
+          onClick={() => {
+            onSelectCell(4);
+          }}
+          className={cn('cursor-cell text-right align-middle', cellPad, gridBorder, cellRing(4))}
+        >
+          <div className="flex items-center gap-1.5">
             {row.reference_id && (
               <button
                 type="button"
-                onClick={e => onToggleExpand(row.id, e)}
-                className="rounded p-0.5 text-slate-500 hover:bg-slate-200 hover:text-emerald-700 dark:hover:bg-slate-700"
-                title="توسيع تفاصيل البنود داخل الجدول"
+                onClick={e => {
+                  onToggleExpand(row.id, e);
+                }}
+                className="shrink-0 rounded p-0.5 text-slate-500 hover:bg-slate-200/80 hover:text-slate-900 dark:hover:bg-slate-700 dark:hover:text-white"
+                title={isExpanded ? 'إخفاء الأصناف والتفاصيل' : 'إظهار الأصناف والتفاصيل'}
               >
-                {isExpanded ? (
-                  <ChevronDown size={15} className="text-emerald-600" />
-                ) : (
-                  <ChevronLeft size={15} />
-                )}
+                {isExpanded ? <ChevronDown size={14} /> : <ChevronLeft size={14} />}
               </button>
             )}
-            <button
-              type="button"
-              onClick={e => {
-                e.stopPropagation();
-                if (!row.reference_id) return;
-                if (isInv) onOpenInvoiceModal(row.reference_id);
-                else onOpenBondModal(row.reference_id, row);
-              }}
-              className={cn(
-                'font-mono font-bold text-blue-700 hover:underline dark:text-blue-400',
-                density.monoText
-              )}
-              title="فتح المستند الأصلي"
-            >
-              {row.ref || '—'}
-            </button>
+
+            {row.reference_id ? (
+              <button
+                type="button"
+                onClick={handleOpenDocument}
+                className={cn(
+                  'text-right font-extrabold text-slate-950 hover:text-blue-700 hover:underline dark:text-white dark:hover:text-blue-300',
+                  density.tableText,
+                  colorStyle?.text
+                )}
+                title="فتح ومعاينة المستند الأصلي"
+              >
+                {docTitle}
+              </button>
+            ) : (
+              <span
+                className={cn(
+                  'font-extrabold text-slate-950 dark:text-white',
+                  density.tableText,
+                  colorStyle?.text
+                )}
+              >
+                {docTitle}
+              </span>
+            )}
+
+            {showCurrencyBadge && (
+              <span
+                className={cn(
+                  'shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-black',
+                  currency === 'YER'
+                    ? 'bg-amber-200/80 text-amber-950 dark:bg-amber-900/50 dark:text-amber-200'
+                    : 'bg-slate-200/90 text-slate-800 dark:bg-slate-700 dark:text-slate-200'
+                )}
+              >
+                {currency}
+              </span>
+            )}
+
             {row.reference_id && (isInv || isBond) && (
               <EntityInfoDot
                 type={isInv ? 'invoice' : 'bond'}
@@ -224,191 +296,90 @@ export const StatementExcelRow: React.FC<StatementExcelRowProps> = ({
           </div>
         </td>
 
-        {/* Col C: Operation Type */}
+        {/* Col F (5): بيان الحركة */}
         <td
-          onClick={() => onSelectCell(2)}
+          onClick={() => {
+            onSelectCell(5);
+          }}
           className={cn(
-            'cursor-cell whitespace-nowrap text-center align-middle',
-            cellPad,
-            gridBorder,
-            cellRing(2)
-          )}
-        >
-          <span
-            className={cn(
-              'inline-flex items-center rounded-md border px-2 py-0.5 font-black',
-              density.badgeText,
-              semanticTone === 'emerald'
-                ? 'border-emerald-400 bg-emerald-100 text-emerald-950 dark:border-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-200'
-                : 'border-rose-400 bg-rose-100 text-rose-950 dark:border-rose-700 dark:bg-rose-900/50 dark:text-rose-200'
-            )}
-          >
-            {row.operation_type || row.type || 'قيد محاسبي'}
-          </span>
-        </td>
-
-        {/* Col D: Currency */}
-        <td
-          onClick={() => onSelectCell(3)}
-          className={cn(
-            'cursor-cell whitespace-nowrap text-center align-middle',
-            cellPad,
-            gridBorder,
-            cellRing(3)
-          )}
-        >
-          <span
-            className={cn(
-              'inline-block rounded-md px-2 py-0.5 font-mono font-black',
-              density.badgeText,
-              currency === 'YER'
-                ? 'bg-amber-100 text-amber-900 dark:bg-amber-900/45 dark:text-amber-200'
-                : 'bg-emerald-100 text-emerald-900 dark:bg-emerald-900/45 dark:text-emerald-200'
-            )}
-          >
-            {currency}
-          </span>
-        </td>
-
-        {/* Col E: Description */}
-        <td
-          onClick={() => onSelectCell(4)}
-          className={cn('cursor-cell text-right align-middle', cellPad, gridBorder, cellRing(4))}
-        >
-          <div className="flex flex-col gap-0.5">
-            <span
-              className={cn(
-                'font-semibold leading-relaxed text-slate-900 dark:text-slate-100',
-                density.tableText,
-                colorStyle?.text
-              )}
-              title={row.desc}
-            >
-              {row.desc || '—'}
-            </span>
-            {row.items_count !== undefined && row.items_count > 0 && (
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                {row.items_count} أصناف
-                {isPartialStatus && row.remaining_amount && row.remaining_amount > 0
-                  ? ` • المتبقي: ${formatCurrency(row.remaining_amount, currency)}`
-                  : ''}
-              </span>
-            )}
-          </div>
-        </td>
-
-        {/* Col F: Payment Status */}
-        <td
-          onClick={() => onSelectCell(5)}
-          className={cn(
-            'cursor-cell whitespace-nowrap text-center align-middle',
+            'cursor-cell max-w-[180px] truncate text-right align-middle font-bold text-slate-700 dark:text-slate-300',
+            density.badgeText,
             cellPad,
             gridBorder,
             cellRing(5)
           )}
+          title={row.desc || undefined}
         >
-          {row.payment_status === 'paid' ? (
-            <span
-              className={cn(
-                'inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-100 px-2.5 py-0.5 font-bold text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200',
-                density.badgeText
-              )}
-            >
-              <CheckCircle2 size={12} />
-              خالص
-            </span>
-          ) : isPartialStatus ? (
-            <span
-              className={cn(
-                'inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 font-bold text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200',
-                density.badgeText
-              )}
-            >
-              <Clock size={12} />
-              جزئي
-            </span>
-          ) : row.payment_status === 'unpaid' ? (
-            <span
-              className={cn(
-                'inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-100 px-2.5 py-0.5 font-bold text-rose-900 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-200',
-                density.badgeText
-              )}
-            >
-              <AlertCircle size={12} />
-              غير مسدد
-            </span>
-          ) : (
-            <span
-              className={cn(
-                'inline-flex items-center rounded-full bg-slate-200/80 px-2.5 py-0.5 font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300',
-                density.badgeText
-              )}
-            >
-              مرحل
-            </span>
-          )}
+          {row.desc && row.desc !== docTitle ? row.desc : ''}
         </td>
 
-        {/* Col G: Debit */}
+        {/* Col G (6): الكمية (blank on header row; populated on item sub-rows) */}
         <td
-          onClick={() => onSelectCell(6)}
-          className={cn(
-            'cursor-cell whitespace-nowrap bg-rose-50/55 text-left align-middle font-mono font-black tabular-nums dark:bg-rose-950/20',
-            row.debit > 0
-              ? 'text-rose-800 dark:text-rose-300'
-              : 'text-center text-slate-400 dark:text-slate-600',
-            density.monoText,
-            cellPad,
-            gridBorder,
-            cellRing(6)
-          )}
-          dir="ltr"
-        >
-          {row.debit > 0 ? formatCurrency(row.debit, currency) : '—'}
-        </td>
+          onClick={() => {
+            onSelectCell(6);
+          }}
+          className={cn('cursor-cell text-center align-middle', cellPad, gridBorder, cellRing(6))}
+        />
 
-        {/* Col H: Credit */}
+        {/* Col H (7): سعر الإفرادي (blank on header row; populated on item sub-rows) */}
         <td
-          onClick={() => onSelectCell(7)}
-          className={cn(
-            'cursor-cell whitespace-nowrap bg-emerald-50/55 text-left align-middle font-mono font-black tabular-nums dark:bg-emerald-950/20',
-            row.credit > 0
-              ? 'text-emerald-800 dark:text-emerald-300'
-              : 'text-center text-slate-400 dark:text-slate-600',
-            density.monoText,
-            cellPad,
-            gridBorder,
-            cellRing(7)
-          )}
-          dir="ltr"
-        >
-          {row.credit > 0 ? formatCurrency(row.credit, currency) : '—'}
-        </td>
+          onClick={() => {
+            onSelectCell(7);
+          }}
+          className={cn('cursor-cell text-center align-middle', cellPad, gridBorder, cellRing(7))}
+        />
 
-        {/* Col I: Running Balance */}
+        {/* Col I (8): الإجمالي (blank on header row; populated on item sub-rows) */}
         <td
-          onClick={() => onSelectCell(8)}
-          className={cn(
-            'cursor-cell whitespace-nowrap bg-slate-100/75 text-left align-middle font-mono font-black tabular-nums dark:bg-slate-900/65',
-            bal >= 0
-              ? 'text-emerald-800 dark:text-emerald-300'
-              : 'text-rose-800 dark:text-rose-300',
-            density.monoText,
-            cellPad,
-            gridBorder,
-            cellRing(8)
-          )}
-          dir="ltr"
-        >
-          {formatCurrency(bal, currency)}
-        </td>
+          onClick={() => {
+            onSelectCell(8);
+          }}
+          className={cn('cursor-cell text-center align-middle', cellPad, gridBorder, cellRing(8))}
+        />
 
-        {/* Col J: Actions */}
+        {/* Col J (9): الإجراءات */}
         <td
           className={cn('no-print whitespace-nowrap text-center align-middle', cellPad, gridBorder)}
-          onClick={e => e.stopPropagation()}
+          onClick={e => {
+            e.stopPropagation();
+          }}
         >
-          <div className="flex items-center justify-center gap-1">
+          <div className="flex items-center justify-center gap-0.5">
+            {row.reference_id && (
+              <button
+                type="button"
+                onClick={handleOpenDocument}
+                title="معاينة المستند"
+                className="rounded-md p-1 text-blue-700 transition-colors hover:bg-blue-100 dark:text-blue-400 dark:hover:bg-blue-950/50"
+              >
+                <Eye size={14} />
+              </button>
+            )}
+
+            {isEditableSalesInvoice && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (row.reference_id) onEditInvoice(row.reference_id);
+                }}
+                title="تعديل الفاتورة أو تحويل عملتها"
+                className="rounded-md p-1 text-amber-700 transition-colors hover:bg-amber-100 dark:text-amber-400 dark:hover:bg-amber-950/50"
+              >
+                <Edit size={14} />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                onPrintSingleTransaction(row);
+              }}
+              title="طباعة المعاملة"
+              className="rounded-md p-1 text-slate-700 transition-colors hover:bg-slate-200/80 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              <Printer size={14} />
+            </button>
+
             <div className="relative">
               <button
                 type="button"
@@ -418,7 +389,7 @@ export const StatementExcelRow: React.FC<StatementExcelRowProps> = ({
                 }}
                 title={colorKey ? 'تعديل أو مسح اللون' : 'تلوين الصف'}
                 className={cn(
-                  'rounded-md p-1.5 transition-colors',
+                  'rounded-md p-1 transition-colors',
                   colorKey === 'emerald'
                     ? 'bg-emerald-100 text-emerald-700'
                     : colorKey === 'rose'
@@ -427,22 +398,26 @@ export const StatementExcelRow: React.FC<StatementExcelRowProps> = ({
                         ? 'bg-amber-100 text-amber-700'
                         : colorKey === 'blue'
                           ? 'bg-blue-100 text-blue-700'
-                          : 'text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 dark:hover:bg-slate-800'
+                          : 'text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 dark:hover:bg-slate-700'
                 )}
               >
-                <Palette size={15} />
+                <Palette size={14} />
               </button>
 
               {isColorPickerOpen && (
                 <div
                   className="absolute bottom-full left-0 z-50 mb-1 flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 p-1.5 shadow-2xl"
-                  onClick={e => e.stopPropagation()}
+                  onClick={e => {
+                    e.stopPropagation();
+                  }}
                 >
                   {COLOR_OPTIONS.map(opt => (
                     <button
                       key={opt.key}
                       type="button"
-                      onClick={() => onApplyColor(row, opt.key)}
+                      onClick={() => {
+                        onApplyColor(row, opt.key);
+                      }}
                       className={cn(
                         'h-4 w-4 rounded-full border border-white/40 hover:scale-125',
                         opt.className
@@ -453,7 +428,9 @@ export const StatementExcelRow: React.FC<StatementExcelRowProps> = ({
                   {colorKey && (
                     <button
                       type="button"
-                      onClick={() => onApplyColor(row, null)}
+                      onClick={() => {
+                        onApplyColor(row, null);
+                      }}
                       className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-rose-300 hover:bg-rose-900/60"
                     >
                       مسح
@@ -462,26 +439,6 @@ export const StatementExcelRow: React.FC<StatementExcelRowProps> = ({
                 </div>
               )}
             </div>
-
-            {isEditableSalesInvoice && (
-              <button
-                type="button"
-                onClick={() => onEditInvoice(row.reference_id!)}
-                title="تعديل الفاتورة أو تحويل عملتها (ريال يمني ↔ سعودي)"
-                className="rounded-md p-1.5 text-amber-700 hover:bg-amber-100/80 hover:text-amber-800 dark:text-amber-400 dark:hover:bg-amber-950/40"
-              >
-                <Edit size={15} />
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => onPrintSingleTransaction(row)}
-              title="طباعة هذه المعاملة بمفردها"
-              className="rounded-md p-1.5 text-black hover:bg-emerald-100/80 hover:text-emerald-800 dark:text-slate-200 dark:hover:bg-emerald-950/40"
-            >
-              <Printer size={15} />
-            </button>
           </div>
         </td>
       </tr>
@@ -494,6 +451,7 @@ export const StatementExcelRow: React.FC<StatementExcelRowProps> = ({
           isLoading={isBatchDetailsLoading}
           tone={semanticTone}
           gridBorder={gridBorder}
+          density={density}
         />
       )}
     </>

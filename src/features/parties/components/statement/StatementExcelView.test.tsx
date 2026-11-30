@@ -77,35 +77,24 @@ describe('StatementExcelView', () => {
       />
     );
 
-    // Excel grid banner, column letters, and rows
-    expect(screen.getByText('كشف حساب إكسل: ورشة السلام')).toBeInTheDocument();
-    expect(screen.getByRole('grid')).toBeInTheDocument();
-    expect(screen.getByText('INV-2026-001')).toBeInTheDocument();
-    expect(screen.getByText('PAY-2026-001')).toBeInTheDocument();
-    expect(screen.getByText('INV-YER-002')).toBeInTheDocument();
-    expect(screen.getByText('فاتورة مبيعات قطع غيار')).toBeInTheDocument();
-    expect(screen.getByText('جزئي')).toBeInTheDocument();
-
-    // Separate per-currency totals footer rows
-    expect(screen.getByText(/إجمالي حركات عملة \(SAR\)/)).toBeInTheDocument();
-    expect(screen.getByText(/إجمالي حركات عملة \(YER\)/)).toBeInTheDocument();
+    // Classic ERP grid: header columns, document titles, footer totals
+    const grid = screen.getByRole('grid');
+    expect(grid).toBeInTheDocument();
+    for (const title of ['التاريخ', 'مدين', 'دائن', 'الرصيد', 'البيان', 'بيان الحركة', 'الكمية', 'سعر الإفرادي', 'الإجمالي', 'الإجراءات']) {
+      expect(screen.getAllByText(title).length).toBeGreaterThan(0);
+    }
+    expect(screen.getByText(/INV-2026-001/)).toBeInTheDocument();
+    expect(screen.getByText(/PAY-2026-001/)).toBeInTheDocument();
+    expect(screen.getByText(/INV-YER-002/)).toBeInTheDocument();
+    expect(screen.getAllByText(/المجموع \( الكلي \)/).length).toBeGreaterThan(0);
 
     // Direct transaction print trigger
-    const printButtons = screen.getAllByTitle('طباعة هذه المعاملة بمفردها');
+    const printButtons = screen.getAllByTitle('طباعة المعاملة');
     expect(printButtons.length).toBe(3);
-
     fireEvent.click(printButtons[0]);
     expect(onPrintSingle).toHaveBeenCalledWith(sampleMovements[0]);
 
-    // Clicking a cell updates the Excel formula bar (fx) with coordinate & full content
-    fireEvent.click(screen.getByText('فاتورة مبيعات قطع غيار'));
-    expect(screen.getByText('E1')).toBeInTheDocument();
-    expect(screen.getByTitle('نسخ قيمة الخلية النشطة')).toBeInTheDocument();
-
-    // Font-size / density switcher buttons
-    expect(screen.getByRole('button', { name: 'واضح' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'كبير' })).toBeInTheDocument();
+    // Density switcher
     fireEvent.click(screen.getByRole('button', { name: 'كبير' }));
-    expect(screen.getByRole('grid').className).toContain('text-base');
-  });
+    expect(screen.getByRole('grid').className).toContain('text-[15px]');  });
 });

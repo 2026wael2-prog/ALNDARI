@@ -255,7 +255,14 @@ const StatementView: React.FC<StatementViewProps> = ({
                         rowColors={rowColors}
                         activeColorPickerRowId={activeColorPickerRowId}
                         partyName={selectedParty?.name || ''}
+                        partyPhone={selectedParty?.phone ?? undefined}
+                        partyCode={
+                          selectedParty?.id ? selectedParty.id.slice(0, 8).toUpperCase() : undefined
+                        }
                         partyType={effectivePartyType}
+                        startDate={startDate}
+                        endDate={endDate}
+                        selectedCurrency={selectedCurrency}
                         isAllSelected={isAllSelected}
                         isNewestFirst
                         isFullscreen={isFullscreen}

@@ -9,11 +9,8 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
  * against `messaging_config` with `telegram_enabled = true`.
  */
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-telegram-bot-api-secret-token',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+// Server-to-server webhook (Telegram calls it): no wildcard CORS for browsers.
+const corsHeaders: Record<string, string> = {};
 
 async function replyTelegram(botToken: string, chatId: string, text: string) {
   await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {

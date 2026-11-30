@@ -2809,3 +2809,42 @@ html:not(.dark) :is(table, .excel-cell-content, .printable-invoice-container, [d
   color: #000000;
   font-weight: 700;
 }
+
+/* ==========================================================================
+   Mobile usability fixes (phone audit, 2026-12-01)
+   - bigger touch areas without changing layout
+   - readable minimum text size
+   - chat launcher no longer sits on top of bottom-corner actions
+   ========================================================================== */
+@media (max-width: 767px) {
+  /* Header + bottom controls: expand the hit area to ~44px via a pseudo-element
+     so the visual size and the layout stay exactly as they are. */
+  [data-main-header='true'] button,
+  [data-main-header='true'] [role='button'] {
+    position: relative;
+  }
+  [data-main-header='true'] button::after,
+  [data-main-header='true'] [role='button']::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+
+  /* Smallest text classes are raised to 11px on phones. */
+  .text-\[9px\],
+  .text-\[10px\] {
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  /* Chat launcher: smaller, translucent, and lifted above the bottom action bars
+     (invoice save button, pagination, page-size selector). */
+  [data-floating-chat-launcher='true'] {
+    bottom: calc(7.25rem + env(safe-area-inset-bottom)) !important;
+    opacity: 0.88;
+  }
+  [data-floating-chat-launcher='true'] button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

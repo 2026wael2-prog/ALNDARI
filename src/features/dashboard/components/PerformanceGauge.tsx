@@ -15,6 +15,11 @@ interface PerformanceGaugeProps {
    */
   formatValue?: (value: number) => string;
   className?: string;
+  /** القيمة اليومية الحالية للهدف (0 = غير محدد) */
+  dailyTarget?: number;
+  /** false عندما لا ينطبق هدف يومي على الفترة (مثل كل الفترات) */
+  supported?: boolean;
+  onSetDailyTarget?: (v: number) => void;
 }
 
 const PerformanceGauge: React.FC<PerformanceGaugeProps> = ({
@@ -23,7 +28,12 @@ const PerformanceGauge: React.FC<PerformanceGaugeProps> = ({
   title = 'أداء المبيعات',
   formatValue,
   className,
+  dailyTarget = 0,
+  supported = true,
+  onSetDailyTarget,
 }) => {
+  const [editing, setEditing] = React.useState(false);
+  const [draft, setDraft] = React.useState('');
   const { theme } = useThemeStore();
   const isDark = theme === 'dark';
   const { containerRef, isMounted } = useContainerReady();
@@ -61,18 +71,59 @@ const PerformanceGauge: React.FC<PerformanceGaugeProps> = ({
 
   const status = getStatus();
 
-  // If no data, show empty state
-  if (value === 0 && target === 0) {
+  const editor = editing ? (
+    <form
+      className="mt-2 flex items-center gap-2"
+      onSubmit={e => {
+        e.preventDefault();
+        onSetDailyTarget?.(Number(draft.replace(/[^0-9.]/g, '')));
+        setEditing(false);
+      }}
+    >
+      <input
+        autoFocus
+        inputMode="numeric"
+        value={draft}
+        onChange={e => setDraft(e.target.value)}
+        placeholder="الهدف اليومي"
+        className="h-9 w-32 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-hover)] px-2 text-center text-sm text-[var(--app-text)]"
+      />
+      <button type="submit" className="h-9 rounded-lg bg-[var(--accent)] px-3 text-xs font-bold text-white">
+        حفظ
+      </button>
+      <button type="button" onClick={() => setEditing(false)} className="h-9 px-2 text-xs text-[var(--app-text-secondary)]">
+        إلغاء
+      </button>
+    </form>
+  ) : null;
+
+  if (!supported || target <= 0) {
     return (
       <div
         className={cn(
-          'bg-[var(--app-surface)]/80 flex h-40 items-center justify-center rounded-xl border border-[var(--app-border)] p-3 backdrop-blur-xl md:h-64 md:rounded-2xl md:p-5',
+          'flex min-h-40 items-center justify-center rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)]/80 p-3 backdrop-blur-xl md:min-h-64 md:rounded-2xl md:p-5',
           className
         )}
       >
         <div className="text-center">
           <Target size={24} className="mx-auto mb-1.5 text-[var(--app-text-secondary)] md:h-8 md:w-8 md:mb-2" />
-          <p className="text-xs font-bold text-[var(--app-text-secondary)] md:text-sm">لا توجد بيانات</p>
+          <p className="text-xs font-bold text-[var(--app-text)] md:text-sm">{title}</p>
+          <p className="mt-1 text-[11px] text-[var(--app-text-secondary)]">
+            {supported ? 'لم يتم تحديد هدف مبيعات بعد' : 'الهدف اليومي لا ينطبق على هذه الفترة'}
+          </p>
+          {supported && onSetDailyTarget && !editing && (
+            <button
+              type="button"
+              onClick={() => {
+                setDraft('');
+                setEditing(true);
+              }}
+              className="mt-2 h-9 rounded-lg bg-[var(--accent)] px-4 text-xs font-bold text-white"
+            >
+              تحديد الهدف اليومي
+            </button>
+          )}
+          {editor}
         </div>
       </div>
     );
@@ -166,6 +217,19 @@ const PerformanceGauge: React.FC<PerformanceGaugeProps> = ({
         <p className="mt-1 text-center text-[10px] font-medium text-[var(--app-text-secondary)]">
           {value >= target ? 'تم تحقيق الهدف بنجاح' : `متبقي ${displayRemaining} للوصول للهدف`}
         </p>
+        {onSetDailyTarget && !editing && (
+          <button
+            type="button"
+            onClick={() => {
+              setDraft(String(dailyTarget || ''));
+              setEditing(true);
+            }}
+            className="mx-auto mt-1 block h-9 px-3 text-[11px] font-bold text-[var(--accent)]"
+          >
+            تعديل الهدف اليومي
+          </button>
+        )}
+        <div className="flex justify-center">{editor}</div>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useState } from 'react';
 import ContentContainer from '../../ui/layout/ContentContainer';
 import { useDashboardMetrics } from './hooks/useDashboardMetrics';
+import { useSalesTarget } from './hooks/useSalesTarget';
 import { useTranslation } from '../../lib/hooks/useTranslation';
 import { useAuthStore } from '../auth/store';
 import type { DashboardPeriod } from './types';
@@ -104,10 +105,10 @@ const DashboardPage: React.FC = () => {
     revenueExpensesData,
     growthRate,
     salesValue,
-    salesTarget,
     recentActivities,
     periodLabel,
   } = useDashboardMetrics(period);
+  const { dailyTarget, periodTarget, supported, setDailyTarget } = useSalesTarget(period);
 
   if (isLoading) return <DashboardLoading />;
   if (isError) return <DashboardError refetch={refetch} isFetching={isFetching} />;
@@ -269,7 +270,10 @@ const DashboardPage: React.FC = () => {
               <div className="flex min-h-[200px] flex-col md:col-span-1 md:min-h-[320px] xl:col-span-3 [&>*]:h-full">
                 <PerformanceGauge
                   value={salesValue}
-                  target={salesTarget}
+                  target={periodTarget}
+                  dailyTarget={dailyTarget}
+                  supported={supported}
+                  onSetDailyTarget={setDailyTarget}
                   title={
                     period === 'today'
                       ? 'هدف المبيعات اليومي'

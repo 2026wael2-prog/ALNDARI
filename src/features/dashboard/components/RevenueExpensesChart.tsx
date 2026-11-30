@@ -1,6 +1,8 @@
 import React from 'react';
 import {
-  BarChart,
+  ComposedChart,
+  Line,
+  Legend,
   Bar,
   XAxis,
   YAxis,
@@ -166,6 +168,11 @@ const RevenueExpensesChart: React.FC<RevenueExpensesChartProps> = ({ data, class
   const isDark = theme === 'dark';
   const { containerRef, isMounted } = useContainerReady();
 
+  const chartData = React.useMemo(
+    () => (data || []).map(d => ({ ...d, net: d.revenue - d.expenses })),
+    [data]
+  );
+
   const metrics = React.useMemo(() => {
     const totalRevenue = data.reduce((sum, d) => sum + d.revenue, 0);
     const totalExpenses = data.reduce((sum, d) => sum + d.expenses, 0);
@@ -211,7 +218,7 @@ const RevenueExpensesChart: React.FC<RevenueExpensesChartProps> = ({ data, class
             minHeight={180}
             debounce={100}
           >
-            <BarChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+            <ComposedChart data={chartData} margin={{ top: 4, right: 10, left: -20, bottom: 0 }}>
               <defs>
                 <linearGradient id="barRevenue" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#10b981" stopOpacity={1} />
@@ -234,6 +241,8 @@ const RevenueExpensesChart: React.FC<RevenueExpensesChartProps> = ({ data, class
                 axisLine={false}
                 tickLine={false}
                 dy={10}
+                interval="preserveStartEnd"
+                minTickGap={14}
               />
               <YAxis
                 tick={{ fill: isDark ? '#94a3b8' : '#64748b', fontSize: 10, fontWeight: 'bold' }}
@@ -245,6 +254,12 @@ const RevenueExpensesChart: React.FC<RevenueExpensesChartProps> = ({ data, class
               <Tooltip
                 content={<ChartTooltip />}
                 cursor={{ fill: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)' }}
+              />
+              <Legend
+                height={22}
+                iconType="circle"
+                iconSize={8}
+                wrapperStyle={{ fontSize: 11, fontWeight: 700 }}
               />
               <ReferenceLine y={0} stroke={isDark ? '#475569' : '#cbd5e1'} strokeDasharray="3 3" />
               <Bar
@@ -263,7 +278,17 @@ const RevenueExpensesChart: React.FC<RevenueExpensesChartProps> = ({ data, class
                 maxBarSize={40}
                 minPointSize={1}
               />
-            </BarChart>
+              <Line
+                type="monotone"
+                dataKey="net"
+                name="الصافي"
+                stroke="#3b82f6"
+                strokeWidth={2}
+                dot={{ r: 2.5, strokeWidth: 0, fill: '#3b82f6' }}
+                activeDot={{ r: 4 }}
+                isAnimationActive={false}
+              />
+            </ComposedChart>
           </ResponsiveContainer>
         )}
       </div>

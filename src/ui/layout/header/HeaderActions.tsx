@@ -134,7 +134,7 @@ const HeaderActions: React.FC = () => {
       {/* Theme Toggle */}
       <button
         onClick={toggleTheme}
-        className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-hover)] text-[var(--app-text-secondary)] transition-all hover:bg-[var(--app-surface)] active:scale-90 md:h-8 md:w-8"
+        className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-hover)] text-[var(--app-text-secondary)] transition-all hover:bg-[var(--app-surface)] active:scale-90 md:h-8 md:w-8"
         title={theme === 'light' ? t('theme_dark') : t('theme_light')}
       >
         {theme === 'light' ? <Moon size={14} /> : <Sun size={14} className="text-yellow-500" />}
@@ -155,7 +155,7 @@ const HeaderActions: React.FC = () => {
       {/* Sound Toggle */}
       <button
         onClick={toggleSound}
-        className="hidden h-7 w-7 items-center justify-center rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-hover)] text-[var(--app-text-secondary)] transition-all hover:bg-[var(--app-surface)] active:scale-90 sm:flex md:h-8 md:w-8"
+        className="hidden h-9 w-9 items-center justify-center rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-hover)] text-[var(--app-text-secondary)] transition-all hover:bg-[var(--app-surface)] active:scale-90 sm:flex md:h-8 md:w-8"
         title={
           isSoundEnabled ? t('sound_disable') || 'تعطيل الصوت' : t('sound_enable') || 'تفعيل الصوت'
         }
@@ -175,7 +175,7 @@ const HeaderActions: React.FC = () => {
           onClick={() => {
             setIsSyncModalOpen(true);
           }}
-          className="relative flex h-7 w-7 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-600 transition-all hover:bg-amber-100 active:scale-95 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-400 dark:hover:bg-amber-900/30 md:h-8 md:w-8"
+          className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-600 transition-all hover:bg-amber-100 active:scale-95 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-400 dark:hover:bg-amber-900/30 md:h-8 md:w-8"
           title={`${pendingCount} عمليات بانتظار المزامنة`}
         >
           <RefreshCw size={14} className={cn(pendingCount > 0 && 'animate-spin-slow')} />
@@ -241,7 +241,7 @@ const HeaderActions: React.FC = () => {
           onClick={() => {
             setIsNotifOpen(!isNotifOpen);
           }}
-          className="relative flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-hover)] text-[var(--app-text-secondary)] transition-all duration-200 hover:bg-[var(--app-surface)] hover:text-[var(--accent)] focus:outline-none active:scale-95 md:h-8 md:w-8"
+          className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-hover)] text-[var(--app-text-secondary)] transition-all duration-200 hover:bg-[var(--app-surface)] hover:text-[var(--accent)] focus:outline-none active:scale-95 md:h-8 md:w-8"
           title={t('notifications')}
           aria-label={`${t('notifications')} ${unreadCount > 0 ? `(${unreadCount} غير مقروء)` : ''}`}
           aria-expanded={isNotifOpen}
@@ -278,7 +278,7 @@ const HeaderActions: React.FC = () => {
           aria-label={t('profile') || 'الملف الشخصي'}
           aria-expanded={isProfileOpen}
         >
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--app-border)] bg-slate-800 text-xs font-bold text-white transition-colors duration-150 hover:bg-slate-900 dark:bg-slate-700 md:h-8 md:w-8">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--app-border)] bg-slate-800 text-xs font-bold text-white transition-colors duration-150 hover:bg-slate-900 dark:bg-slate-700 md:h-8 md:w-8">
             {userInitial}
           </div>
           {/* Connectivity Status Indicator */}

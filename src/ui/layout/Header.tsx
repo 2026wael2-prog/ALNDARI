@@ -62,14 +62,14 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
     <div className="no-print sticky top-0 z-50 flex-shrink-0">
       <header
         data-main-header="true"
-        className="flex h-10 items-center justify-between gap-1.5 border-b border-slate-200/90 bg-[var(--app-surface)] px-2 shadow-xs dark:border-slate-800 md:h-11 md:px-4"
+        className="flex h-12 items-center justify-between gap-1.5 border-b border-slate-200/90 bg-[var(--app-surface)] px-2 shadow-xs dark:border-slate-800 md:h-11 md:px-4"
       >
         {/* Left side: Logo/Title (Mobile) / Page Title (Desktop) */}
         <div className="flex min-w-0 flex-1 items-center gap-1.5 md:flex-none md:gap-3">
           {/* Mobile Menu Button */}
           <button
             onClick={onMenuClick}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[var(--app-text-secondary)] transition-colors hover:bg-[var(--app-surface-hover)] active:scale-95 md:hidden"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--app-text-secondary)] transition-colors hover:bg-[var(--app-surface-hover)] active:scale-95 md:hidden"
             aria-label={t('menu') || 'فتح القائمة'}
           >
             <Menu size={18} />

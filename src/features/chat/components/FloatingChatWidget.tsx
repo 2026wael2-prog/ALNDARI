@@ -56,7 +56,7 @@ export const FloatingChatWidget: React.FC = () => {
           onClick={() => {
             setFloatingOpen(true);
           }}
-          className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent)] text-white shadow-lg transition-all duration-200 hover:scale-105 hover:shadow-2xl active:scale-95 md:h-12 md:w-12 md:rounded-2xl"
+          className="relative flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--accent)] text-white shadow-lg transition-all duration-200 hover:scale-105 hover:shadow-2xl active:scale-95 md:h-12 md:w-12 md:rounded-2xl"
           title="محادثات الفروع والموظفين"
         >
           <MessageSquare size={18} className="md:h-5 md:w-5" />

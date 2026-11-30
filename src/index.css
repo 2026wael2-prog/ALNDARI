@@ -2848,3 +2848,15 @@ html:not(.dark) :is(table, .excel-cell-content, .printable-invoice-container, [d
     min-height: 44px;
   }
 }
+
+/* Phone audit round 2: labels wrap instead of being cut with "..." */
+@media (max-width: 767px) {
+  .truncate.text-\[10px\],
+  .truncate.whitespace-nowrap.font-bold.text-white\/95 {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.25;
+    word-break: break-word;
+  }
+}

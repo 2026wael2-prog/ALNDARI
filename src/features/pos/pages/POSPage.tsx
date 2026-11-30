@@ -395,7 +395,7 @@ const POSPage: React.FC = () => {
       </div>
 
       {!isDesktop && activeMobileTab === 'products' && items.length > 0 && (
-        <div className="animate-in slide-in-from-bottom-10 pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1">
+        <div className="animate-in slide-in-from-bottom-10 pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(3.6rem_+_env(safe-area-inset-bottom))] pt-1 md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div
             onClick={() => {
               setActiveMobileTab('cart');

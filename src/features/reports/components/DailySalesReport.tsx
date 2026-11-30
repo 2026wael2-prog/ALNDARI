@@ -354,7 +354,7 @@ const DailySalesReport: React.FC = () => {
                 <BarChart data={data?.dailyData || []}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                   <XAxis dataKey="date" tick={{ fontSize: 10 }} tickFormatter={v => v.slice(5)} />
-                  <YAxis tick={{ fontSize: 10 }} tickFormatter={v => `${(v / 1000).toFixed(0)}k`} />
+                  <YAxis tick={{ fontSize: 10 }} tickFormatter={(v: number) => (Math.abs(v) >= 1000 ? `${String(Number((v / 1000).toFixed(1)))}k` : String(v))} />
                   <Tooltip
                     formatter={value => [formatCurrency(Number(value) || 0), 'المبيعات']}
                     labelFormatter={label => `التاريخ: ${label}`}

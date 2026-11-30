@@ -51,12 +51,12 @@ export const FloatingChatWidget: React.FC = () => {
   // If chat is not opened, render floating launcher bubble
   if (!isFloatingOpen) {
     return (
-      <div className="fixed bottom-[calc(4.25rem_+_env(safe-area-inset-bottom))] end-3 z-40 md:bottom-5 md:end-5">
+      <div data-floating-chat-launcher="true" className="fixed bottom-[calc(4.25rem_+_env(safe-area-inset-bottom))] end-3 z-40 md:bottom-5 md:end-5">
         <button
           onClick={() => {
             setFloatingOpen(true);
           }}
-          className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent)] text-white shadow-lg transition-all duration-200 hover:scale-105 hover:shadow-2xl active:scale-95 md:h-12 md:w-12 md:rounded-2xl"
+          className="relative flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--accent)] text-white shadow-lg transition-all duration-200 hover:scale-105 hover:shadow-2xl active:scale-95 md:h-12 md:w-12 md:rounded-2xl"
           title="محادثات الفروع والموظفين"
         >
           <MessageSquare size={18} className="md:h-5 md:w-5" />

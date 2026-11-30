@@ -10,12 +10,9 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 // والرد على العميل آلياً باحترافية عبر WASender أو UltraMsg.
 // ============================================================
 
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
-  'Access-Control-Allow-Headers':
-    'authorization, x-client-info, apikey, content-type, x-application-name, x-webhook-secret',
-};
+// Server-to-server webhook: no browser should call it, so no wildcard CORS.
+// (No Access-Control-Allow-Origin header = browsers refuse cross-origin calls.)
+const cors: Record<string, string> = {};
 
 function timingSafeEqualStr(a: string, b: string): boolean {
   const enc = new TextEncoder();
@@ -318,7 +315,12 @@ Deno.serve(async (req: Request) => {
   const authHeader = req.headers.get('authorization');
   const bearerToken = authHeader?.replace(/^Bearer\s+/i, '').trim() ?? '';
   const headerSecret = req.headers.get('x-webhook-secret')?.trim() ?? '';
-  const querySecret = new URL(req.url).searchParams.get('secret')?.trim() ?? '';
+  // The secret in the URL query string leaks into logs and proxies. It stays
+  // accepted by default so existing provider setups keep working; set
+  // WHATSAPP_ALLOW_QUERY_SECRET=false once the provider sends the
+  // x-webhook-secret header instead.
+  const allowQuerySecret = Deno.env.get('WHATSAPP_ALLOW_QUERY_SECRET') !== 'false';
+  const querySecret = allowQuerySecret ? (new URL(req.url).searchParams.get('secret')?.trim() ?? '') : '';
   const providedSecret = headerSecret || bearerToken || querySecret;
   if (!providedSecret || !timingSafeEqualStr(providedSecret, expectedSecret)) {
     return json({ error: 'Unauthorized' }, 401);

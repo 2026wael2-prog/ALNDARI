@@ -365,6 +365,10 @@ export const ALNADARY_PRINT_CSS = `
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
+  .alnadary-stamp-inline {
+    width: 34mm;
+    transform: rotate(-5deg);
+  }
   .alnadary-footer {
     break-inside: avoid;
     page-break-inside: avoid;

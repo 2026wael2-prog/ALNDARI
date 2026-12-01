@@ -15,6 +15,8 @@ export interface AlNadaryPrintShellProps extends AlNadaryPrintHeaderProps {
   signatures?: readonly [string, string, string];
   /** إخفاء التذييل بالكامل (مثل وضع عرض الترويسة فقط على الشاشة) */
   hideFooter?: boolean;
+  /** المستند يرسم الختم بنفسه (مثل الفاتورة: بجوار الباركود) */
+  inlineStamp?: boolean;
   className?: string;
 }
 
@@ -34,6 +36,7 @@ export const AlNadaryPrintShell: React.FC<AlNadaryPrintShellProps> = ({
   terms,
   signatures,
   hideFooter = false,
+  inlineStamp = false,
   className = '',
   ...headerProps
 }) => {
@@ -61,7 +64,7 @@ export const AlNadaryPrintShell: React.FC<AlNadaryPrintShellProps> = ({
       <style>{`${ALNADARY_PRINT_CSS}\n${dynamicPageCss}`}</style>
       <AlNadaryPrintHeader {...headerProps} hideLetterhead={headerProps.hideLetterhead ?? hideLetterhead} />
       <main>{children}</main>
-      {showStamp && (
+      {showStamp && !inlineStamp && (
         <div className="alnadary-stamp-row">
           <img className="alnadary-stamp" src={PRINT_STAMP_SRC} alt="ختم النظاري" />
         </div>

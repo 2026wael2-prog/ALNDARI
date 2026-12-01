@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
+import { PrintStampToggle } from '@/ui/print/PrintStampToggle';
 import { useReactToPrint } from 'react-to-print';
-import { usePrintWithStamp } from '@/ui/print/usePrintWithStamp';
 import { Save, Printer, AlertTriangle } from 'lucide-react';
 import { usePurchaseStore } from '../store';
 import { useCreatePurchase } from '../hooks';
@@ -57,11 +57,10 @@ const CreatePurchaseModal: React.FC<Props> = ({ onSuccess }) => {
   const [showConfirmModal, setShowConfirmModal] = useState(false);
 
   const printRef = useRef<HTMLDivElement>(null);
-  const rawPrint = useReactToPrint({
+  const handlePrint = useReactToPrint({
     contentRef: printRef,
     documentTitle: 'مسودة_فاتورة_مشتريات',
   });
-  const handlePrint = usePrintWithStamp(rawPrint);
 
   useEffect(() => {
     initializeItems(6);
@@ -306,7 +305,8 @@ const CreatePurchaseModal: React.FC<Props> = ({ onSuccess }) => {
           <PurchaseInvoicePrintTemplate invoice={draftPrintInvoice} />
         </div>
       </div>
-      <div className="flex flex-wrap justify-end gap-1.5 sm:gap-2 print:hidden">
+      <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 print:hidden">
+        <PrintStampToggle />
         <Button
           onClick={() => {
             handlePrint();

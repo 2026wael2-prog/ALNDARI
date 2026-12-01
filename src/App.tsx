@@ -1,5 +1,4 @@
 import React, { Suspense, lazy } from 'react';
-import { PrintStampPromptHost } from '@/ui/print/PrintStampPromptHost';
 import { HashRouter } from 'react-router-dom';
 import { AppRoutes } from './app/routes';
 import FeedbackToast from './ui/base/FeedbackToast';
@@ -77,7 +76,6 @@ const App: React.FC = () => {
           <CommandPalette />
         </Suspense>
         <FeedbackToast />
-        <PrintStampPromptHost />
         <OutcomeFxHost />
       </HashRouter>
     </ErrorBoundary>

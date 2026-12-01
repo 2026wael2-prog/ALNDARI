@@ -1,4 +1,5 @@
 /* eslint-disable max-lines-per-function, complexity, @typescript-eslint/strict-boolean-expressions, @typescript-eslint/no-unnecessary-condition */
+import { PrintStampToggle } from '@/ui/print/PrintStampToggle';
 import React, { useRef, useState, useEffect } from 'react';
 import {
   Printer,
@@ -18,7 +19,6 @@ import type { InvoiceDetailItem } from '../../api';
 import { useCompany } from '@/features/settings/hooks';
 import PrintableInvoice from '../PrintableInvoice';
 import { useReactToPrint } from 'react-to-print';
-import { usePrintWithStamp } from '@/ui/print/usePrintWithStamp';
 import { useSalesStore, type SalesCartItem } from '../../store';
 import { useFeedbackStore } from '@/features/feedback/store';
 import { formatCurrency, getDisplayItemName } from '@/core/utils';
@@ -63,11 +63,10 @@ export const PreviousInvoiceView: React.FC<PreviousInvoiceViewProps> = ({
   }, [invoiceId, onEditingChange]);
 
   const printRef = useRef<HTMLDivElement>(null);
-  const rawPrint = useReactToPrint({
+  const handlePrint = useReactToPrint({
     contentRef: printRef,
     documentTitle: `فاتورة_${invoice?.invoice_number ?? 'معاينة'}`,
   });
-  const handlePrint = usePrintWithStamp(rawPrint);
 
   const handleCopyItemsToCart = (): void => {
     if (!invoice || !invoice.invoice_items || invoice.invoice_items.length === 0) {
@@ -240,6 +239,8 @@ export const PreviousInvoiceView: React.FC<PreviousInvoiceViewProps> = ({
             <Copy size={14} />
             <span>نسخ إلى فاتورة جديدة</span>
           </button>
+
+          <PrintStampToggle />
 
           <button
             type="button"

@@ -1,4 +1,5 @@
 import React from 'react';
+import { PrintStampToggle } from '@/ui/print/PrintStampToggle';
 import { RotateCcw, Printer, Download, Share2 } from 'lucide-react';
 
 interface InvoiceActionToolbarProps {
@@ -54,6 +55,7 @@ const ExportButtonsGroup: React.FC<ExportButtonsProps> = ({
 
   return (
     <>
+      <PrintStampToggle />
       <PrintButton disabled={isLoading || !invoiceExists} onPrint={onPrint} />
 
       <button

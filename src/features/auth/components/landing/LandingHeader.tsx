@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Car, Sun, Moon, Menu, X } from 'lucide-react';
+import { Sun, Moon, Menu, X } from 'lucide-react';
 import { useThemeStore } from '../../../../lib/themeStore';
 
 interface LandingHeaderProps {
@@ -42,9 +42,7 @@ const LandingHeader: React.FC<LandingHeaderProps> = ({
           style={{ borderColor: 'var(--app-border)' }}
         >
           <div className="group flex cursor-pointer items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white sm:h-10 sm:w-10">
-              <Car size={20} />
-            </div>
+            <img src="/icons/spark-mark-96.png" alt="Spark" className="h-9 w-9 rounded-lg sm:h-10 sm:w-10" />
             <div>
               <span
                 className="block text-sm font-black leading-none tracking-tight sm:text-base"

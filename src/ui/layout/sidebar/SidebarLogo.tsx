@@ -1,6 +1,5 @@
 import React from 'react';
 import { useTranslation } from '../../../lib/hooks/useTranslation';
-import { InteractiveCarPartsLogo } from '../../common/InteractiveCarPartsLogo';
 
 interface SidebarLogoProps {
   isCollapsed: boolean;
@@ -16,9 +15,7 @@ const SidebarLogo: React.FC<SidebarLogoProps> = ({ isCollapsed }) => {
       }`}
     >
       <div className="flex items-center gap-3 text-[var(--app-text)] overflow-visible group">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-orange-600 via-orange-500 to-amber-500 flex items-center justify-center text-white shadow-md shadow-orange-500/30 ring-2 ring-orange-400/30 group-hover:scale-105 transition-transform duration-200 shrink-0">
-          <InteractiveCarPartsLogo size={26} />
-        </div>
+        <img src="/icons/spark-mark-96.png" alt="Spark" width={40} height={40} className="w-10 h-10 rounded-xl shadow-md ring-1 ring-white/10 group-hover:scale-105 transition-transform duration-200 shrink-0" />
 
         {!isCollapsed && (
           <div className="flex flex-col text-start whitespace-nowrap">

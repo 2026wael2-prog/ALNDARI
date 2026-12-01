@@ -2,6 +2,7 @@ import React from 'react';
 import Button from '../../../../ui/base/Button';
 import { Save, Printer, FileDown, FileText } from 'lucide-react';
 import type { InvoiceStatus } from '../../types';
+import { PrintStampToggle } from '@/ui/print/PrintStampToggle';
 
 interface Props {
   onSave: (status: InvoiceStatus) => void;
@@ -45,6 +46,8 @@ const InvoiceActions: React.FC<Props> = ({
           عرض سعر
         </Button>
       )}
+
+      <PrintStampToggle />
 
       <Button
         onClick={onPrint}

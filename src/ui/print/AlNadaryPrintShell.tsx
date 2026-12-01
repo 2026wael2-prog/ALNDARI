@@ -2,6 +2,7 @@ import React from 'react';
 import { ALNADARY_PRINT_CSS } from './alNadaryPrintStyles';
 import { AlNadaryPrintHeader, type AlNadaryPrintHeaderProps } from './AlNadaryPrintHeader';
 import { usePrintTemplateStore } from './printTemplateStore';
+import { PRINT_STAMP_SRC, usePrintStampStore } from './printStampStore';
 import { usePrintSettings } from '@/features/settings/settingsStore';
 
 export interface AlNadaryPrintShellProps extends AlNadaryPrintHeaderProps {
@@ -37,6 +38,7 @@ export const AlNadaryPrintShell: React.FC<AlNadaryPrintShellProps> = ({
   ...headerProps
 }) => {
   const tpl = usePrintTemplateStore(s => s.config);
+  const showStamp = usePrintStampStore(s => s.enabled);
   const printSettings = usePrintSettings();
   const resolvedTerms = terms ?? tpl.terms.filter(Boolean);
   const resolvedSignatures = signatures ?? tpl.signatures;
@@ -59,6 +61,11 @@ export const AlNadaryPrintShell: React.FC<AlNadaryPrintShellProps> = ({
       <style>{`${ALNADARY_PRINT_CSS}\n${dynamicPageCss}`}</style>
       <AlNadaryPrintHeader {...headerProps} hideLetterhead={headerProps.hideLetterhead ?? hideLetterhead} />
       <main>{children}</main>
+      {showStamp && (
+        <div className="alnadary-stamp-row">
+          <img className="alnadary-stamp" src={PRINT_STAMP_SRC} alt="ختم النظاري" />
+        </div>
+      )}
       {shouldShowFooter && (shouldShowTerms || shouldShowSignatures) && (
         <footer className="alnadary-footer">
           {shouldShowTerms && (

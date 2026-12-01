@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { cn } from '../../../../core/utils';
 import type { BondVoucherDerived } from './bondVoucherHelpers';
+import { PrintStampToggle } from '@/ui/print/PrintStampToggle';
 
 interface BondVoucherToolbarProps {
   paymentNumber: string;
@@ -77,6 +78,7 @@ export const BondVoucherToolbar: React.FC<BondVoucherToolbarProps> = ({
     </div>
 
     <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+      <PrintStampToggle />
       <button
         type="button"
         onClick={onPrint}

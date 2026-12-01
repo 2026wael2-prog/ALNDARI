@@ -57,6 +57,8 @@ export {
  * الهيدر الموحد الرسمي لشركة النظاري لقطع غيار السيارات.
  * يتكيّف تلقائياً مع اسم الفرع وأرقامه وعنوانه مع الحفاظ التام على نفس القالب والشعار.
  */
+const PRINT_TITLE = 'النظــــاري';
+
 export const AlNadaryPrintHeader: React.FC<AlNadaryPrintHeaderProps> = ({
   documentTitle,
   documentDate,
@@ -84,11 +86,11 @@ export const AlNadaryPrintHeader: React.FC<AlNadaryPrintHeaderProps> = ({
   return (
     <div role="banner" className="alnadary-header-wrapper relative">
       {/* زر تعديل القالب — يظهر على الشاشة فقط ويُخفى تماماً عند الطباعة */}
-      <div className="no-print mb-1.5 flex justify-end md:mb-0">
+      <div className="no-print">
         <button
           type="button"
           onClick={() => setEditorOpen(true)}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white/95 px-2 py-0.5 text-[10px] font-bold text-slate-700 shadow-xs transition-colors hover:bg-slate-100 hover:text-slate-950 md:absolute md:left-0 md:top-0 md:z-10 md:py-1 md:text-[11px]"
+          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white/95 px-2 py-0.5 text-[10px] font-bold text-slate-700 shadow-xs transition-colors hover:bg-slate-100 hover:text-slate-950 absolute left-0 top-0 z-10 py-1 md:text-[11px]"
           title="تعديل وتخصيص الترويسة والقالب"
         >
           <SlidersHorizontal size={11} />
@@ -101,7 +103,7 @@ export const AlNadaryPrintHeader: React.FC<AlNadaryPrintHeaderProps> = ({
         <>
           <div className="alnadary-header-grid">
             <div className="alnadary-header-right">
-              <h1 className="alnadary-company-title">{identity.companyTitle}</h1>
+              <h1 className="alnadary-company-title">{PRINT_TITLE}</h1>
               {identity.branchName && (
                 <div style={{ fontSize: '12px', fontWeight: 900, marginBottom: '3px', color: '#000' }}>
                   {identity.branchName}
@@ -132,6 +134,20 @@ export const AlNadaryPrintHeader: React.FC<AlNadaryPrintHeaderProps> = ({
                   }}
                 />
               )}
+              {!hideLetterhead && (documentNumber || formattedDate) && (
+                <div className="alnadary-header-docmeta">
+                  {documentNumber && (
+                    <div>
+                      <span>{documentNumberLabel} :</span> <span dir="ltr">{documentNumber}</span>
+                    </div>
+                  )}
+                  {formattedDate && (
+                    <div>
+                      <span>التاريخ :</span> <span dir="ltr">{formattedDate}</span>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="alnadary-header-left">
@@ -139,12 +155,6 @@ export const AlNadaryPrintHeader: React.FC<AlNadaryPrintHeaderProps> = ({
                 <div>{identity.address}</div>
                 <div>{identity.phone}</div>
               </div>
-              {formattedDate && (
-                <div className="alnadary-date-row">
-                  <span>التاريخ :</span>
-                  <span dir="ltr">{formattedDate}</span>
-                </div>
-              )}
             </div>
           </div>
 
@@ -179,7 +189,7 @@ export const AlNadaryPrintHeader: React.FC<AlNadaryPrintHeaderProps> = ({
               </span>
             </div>
           )}
-          {documentNumber && (
+          {hideLetterhead && documentNumber && (
             <div className="alnadary-meta-item">
               <span className="alnadary-meta-label">{documentNumberLabel} :</span>
               <span className="alnadary-meta-value" dir="ltr">

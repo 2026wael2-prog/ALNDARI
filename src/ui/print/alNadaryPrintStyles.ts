@@ -8,7 +8,7 @@ export const ALNADARY_PRINT_CSS = `
     width: 100%;
     max-width: none;
     margin: 0;
-    padding: 14px 18px;
+    padding: 0 18px 14px 18px;
     background-color: #ffffff !important;
     color: #000000 !important;
     font-family: 'Cairo', 'Tajawal', 'Segoe UI', Tahoma, Arial, sans-serif !important;
@@ -29,7 +29,7 @@ export const ALNADARY_PRINT_CSS = `
     display: table !important;
     width: 100% !important;
     table-layout: fixed !important;
-    padding: 4px 0 8px 0;
+    padding: 0 0 6px 0;
     box-sizing: border-box;
     border-collapse: collapse;
   }
@@ -37,14 +37,14 @@ export const ALNADARY_PRINT_CSS = `
   .alnadary-header-right {
     display: table-cell !important;
     vertical-align: middle !important;
-    width: 39% !important;
+    width: 37% !important;
     text-align: center;
     padding-inline-end: 6px;
     box-sizing: border-box;
   }
 
   .alnadary-company-title {
-    font-size: 22px;
+    font-size: 40px;
     font-weight: 900;
     color: #000000 !important;
     letter-spacing: normal !important;
@@ -69,7 +69,7 @@ export const ALNADARY_PRINT_CSS = `
   .alnadary-header-center {
     display: table-cell !important;
     vertical-align: middle !important;
-    width: 22% !important;
+    width: 26% !important;
     text-align: center;
     padding: 0 4px;
     box-sizing: border-box;
@@ -87,7 +87,7 @@ export const ALNADARY_PRINT_CSS = `
   .alnadary-header-left {
     display: table-cell !important;
     vertical-align: middle !important;
-    width: 39% !important;
+    width: 37% !important;
     text-align: center;
     padding-inline-start: 6px;
     box-sizing: border-box;
@@ -113,6 +113,14 @@ export const ALNADARY_PRINT_CSS = `
     background-color: #f9fafb !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+
+  .alnadary-header-docmeta {
+    margin-top: 2px;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1.4;
+    white-space: nowrap;
   }
 
   .alnadary-solid-divider {
@@ -416,7 +424,7 @@ export const ALNADARY_PRINT_CSS = `
   /* ── تكيّف معاينة الطباعة على شاشات الهواتف فقط (لا يؤثر إطلاقاً على الطباعة الفعلية A4 ولا على تصدير PDF) ── */
   @media screen and (max-width: 767px) {
     .alnadary-print-sheet {
-      padding: 8px 10px;
+      padding: 0 10px 8px 10px;
       line-height: 1.35;
       overflow-x: hidden;
     }
@@ -611,7 +619,7 @@ export const ALNADARY_PRINT_CSS = `
 
     /* الحفاظ على مقاسات A4 الأصلية 100% داخل حاوية تصدير PDF المخفية حتى عند التصدير من الهاتف */
     .pdf-capture-host .alnadary-print-sheet {
-      padding: 14px 18px;
+      padding: 0 18px 14px 18px;
       line-height: 1.45;
       overflow-x: visible;
     }
@@ -620,13 +628,13 @@ export const ALNADARY_PRINT_CSS = `
     }
     .pdf-capture-host .alnadary-header-right,
     .pdf-capture-host .alnadary-header-left {
-      width: 39% !important;
+      width: 37% !important;
     }
     .pdf-capture-host .alnadary-header-center {
-      width: 22% !important;
+      width: 26% !important;
     }
     .pdf-capture-host .alnadary-company-title {
-      font-size: 22px;
+      font-size: 40px;
     }
     .pdf-capture-host .alnadary-tagline,
     .pdf-capture-host .alnadary-address-block,

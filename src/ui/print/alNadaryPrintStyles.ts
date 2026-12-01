@@ -4,6 +4,14 @@
  * ترويسات رمادية خفيفة، وتكرار الترويسة في الصفحات المتعددة.
  */
 export const ALNADARY_PRINT_CSS = `
+  @font-face {
+    font-family: 'AlNadaryTitle';
+    src: url('/fonts/Lalezar-title.woff') format('woff');
+    font-weight: 400;
+    font-style: normal;
+    font-display: block;
+  }
+
   .alnadary-print-sheet {
     width: 100%;
     max-width: none;
@@ -44,8 +52,10 @@ export const ALNADARY_PRINT_CSS = `
   }
 
   .alnadary-company-title {
-    font-size: 40px;
-    font-weight: 900;
+    font-family: 'AlNadaryTitle', 'Lalezar', 'Cairo', 'Tajawal', sans-serif !important;
+    font-synthesis: none;
+    font-size: 48px;
+    font-weight: 400;
     color: #000000 !important;
     letter-spacing: normal !important;
     line-height: 1.25;
@@ -634,7 +644,7 @@ export const ALNADARY_PRINT_CSS = `
       width: 26% !important;
     }
     .pdf-capture-host .alnadary-company-title {
-      font-size: 40px;
+      font-size: 48px;
     }
     .pdf-capture-host .alnadary-tagline,
     .pdf-capture-host .alnadary-address-block,

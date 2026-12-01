@@ -1,23 +1,42 @@
 .ofx { position: fixed; inset: 0; z-index: 99999; pointer-events: none; display: flex; align-items: center; justify-content: center; animation: ofx-in .25s ease-out both; overflow: hidden; }
 .ofx--out { animation: ofx-out .4s ease-in forwards; }
-.ofx--sad { background: radial-gradient(circle at 50% 45%, rgba(30,41,59,.55), rgba(15,23,42,.35) 60%, transparent 80%); }
-.ofx--success { background: radial-gradient(circle at 50% 45%, rgba(16,185,129,.18), transparent 65%); }
-.ofx__card { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 22px 34px; border-radius: 24px; background: rgba(255,255,255,.96); box-shadow: 0 20px 60px rgba(0,0,0,.28); animation: ofx-pop .55s cubic-bezier(.2,1.4,.4,1) both; }
-.ofx--sad .ofx__card { background: rgba(226,232,240,.96); animation: ofx-sink .7s ease-out both; }
-.ofx__label { font-weight: 900; font-size: 18px; color: #065f46; }
-.ofx--sad .ofx__label { color: #475569; }
-.ofx__svg { width: 96px; height: 96px; }
-.ofx__ring { stroke-dasharray: 190; stroke-dashoffset: 190; animation: ofx-draw .6s .1s ease-out forwards; }
-.ofx__tick { stroke-dasharray: 60; stroke-dashoffset: 60; animation: ofx-draw .4s .55s ease-out forwards; }
-.ofx__tear { animation: ofx-tear 1.3s .4s ease-in infinite; opacity: 0; }
-.ofx__brow { transform-origin: center; animation: ofx-droop .8s .1s ease-out both; }
-.ofx__piece { position: absolute; top: 38%; left: 50%; width: 9px; height: 14px; border-radius: 2px; opacity: 0; animation: ofx-confetti 1.7s cubic-bezier(.2,.8,.3,1) forwards; animation-delay: var(--d); background: var(--c); }
+.ofx--sad { background: radial-gradient(circle at 50% 45%, rgba(127,29,29,.45), rgba(15,23,42,.45) 60%, rgba(15,23,42,.25) 85%); }
+.ofx--sad::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 120px 20px rgba(220,38,38,.55); animation: ofx-alert 0.9s ease-in-out infinite; }
+.ofx--success { background: radial-gradient(circle at 50% 45%, rgba(16,185,129,.25), rgba(245,179,1,.08) 50%, transparent 70%); }
+.ofx__rays { position: absolute; left: 50%; top: 45%; width: 520px; height: 520px; margin: -260px 0 0 -260px; border-radius: 50%; opacity: .5;
+  background: repeating-conic-gradient(from 0deg, rgba(245,179,1,.35) 0 8deg, transparent 8deg 24deg); -webkit-mask: radial-gradient(circle, #000 0 20%, transparent 68%); mask: radial-gradient(circle, #000 0 20%, transparent 68%); animation: ofx-spin 4s linear infinite; }
+.ofx__card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 38px 20px; border-radius: 26px; background: rgba(255,255,255,.97); box-shadow: 0 20px 60px rgba(0,0,0,.3); animation: ofx-bounce .8s cubic-bezier(.2,1.5,.4,1) both; }
+.ofx--success .ofx__card { border: 3px solid #34d399; }
+.ofx--sad .ofx__card { background: rgba(254,242,242,.97); border: 3px solid #ef4444; animation: ofx-sink .5s ease-out both, ofx-shake .5s .5s ease-in-out 2; }
+.ofx__label { font-weight: 900; font-size: 20px; color: #047857; animation: ofx-pulse 1s .6s ease-in-out infinite; }
+.ofx--sad .ofx__label { color: #991b1b; animation: none; }
+.ofx__sub { font-weight: 700; font-size: 13px; color: #64748b; }
+.ofx--sad .ofx__sub { color: #b91c1c; }
+.ofx__svg { width: 110px; height: 110px; overflow: visible; }
+.ofx__face { transform-origin: 50% 50%; animation: ofx-hop .7s .3s ease-in-out 3; }
+.ofx__eye { transform-origin: center; transform-box: fill-box; animation: ofx-blink 1.2s .8s ease-in-out infinite; }
+.ofx__smile { stroke-dasharray: 40; stroke-dashoffset: 40; animation: ofx-draw .4s .25s ease-out forwards; }
+.ofx__star { transform-box: fill-box; transform-origin: center; animation: ofx-twinkle 0.9s ease-in-out infinite; animation-delay: var(--d); }
+.ofx__tear { animation: ofx-tear 1.2s .3s ease-in infinite; opacity: 0; }
+.ofx__warn { position: absolute; width: 38px; height: 38px; animation: ofx-warn .7s ease-in-out infinite alternate; }
+.ofx__warn--l { left: -22px; top: -20px; }
+.ofx__warn--r { right: -22px; top: -20px; animation-delay: .25s; }
+.ofx__rain { position: absolute; top: -40px; width: 2px; height: 26px; border-radius: 2px; background: linear-gradient(transparent, rgba(148,163,184,.8)); animation: ofx-rain 1s linear infinite; animation-delay: var(--d); left: var(--l); }
+.ofx__piece { position: absolute; width: 9px; height: 14px; border-radius: 2px; opacity: 0; animation: ofx-confetti 2s cubic-bezier(.15,.75,.35,1) forwards; animation-delay: var(--d); background: var(--c); left: var(--sx); top: 100%; }
 @keyframes ofx-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ofx-out { to { opacity: 0; } }
-@keyframes ofx-pop { 0% { transform: scale(.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-@keyframes ofx-sink { 0% { transform: translateY(-24px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+@keyframes ofx-bounce { 0% { transform: scale(.3) translateY(60px); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes ofx-sink { 0% { transform: translateY(-40px) scale(.9); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes ofx-shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes ofx-alert { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
+@keyframes ofx-spin { to { transform: rotate(360deg); } }
+@keyframes ofx-pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+@keyframes ofx-hop { 0%,100% { transform: translateY(0) rotate(0); } 40% { transform: translateY(-14px) rotate(-6deg); } 70% { transform: translateY(-4px) rotate(5deg); } }
+@keyframes ofx-blink { 0%,40%,100% { transform: scaleY(1); } 48% { transform: scaleY(.1); } }
 @keyframes ofx-draw { to { stroke-dashoffset: 0; } }
-@keyframes ofx-tear { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(26px); } }
-@keyframes ofx-droop { from { transform: translateY(-5px) rotate(0); } to { transform: translateY(0) rotate(0); } }
+@keyframes ofx-twinkle { 0%,100% { transform: scale(.4) rotate(0); opacity: .3; } 50% { transform: scale(1.2) rotate(30deg); opacity: 1; } }
+@keyframes ofx-tear { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(28px); } }
+@keyframes ofx-warn { from { transform: scale(.9) rotate(-8deg); } to { transform: scale(1.18) rotate(8deg); } }
+@keyframes ofx-rain { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(110vh); opacity: 0; } }
 @keyframes ofx-confetti { 0% { opacity: 1; transform: translate(0,0) rotate(0); } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)); } }
-@media (prefers-reduced-motion: reduce) { .ofx__piece { display: none; } .ofx__ring, .ofx__tick { animation: none; stroke-dashoffset: 0; } .ofx__tear { animation: none; opacity: 0; } .ofx__card { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ofx__piece, .ofx__rain, .ofx__rays { display: none; } .ofx *, .ofx::after { animation: none !important; } .ofx__smile { stroke-dashoffset: 0; } }

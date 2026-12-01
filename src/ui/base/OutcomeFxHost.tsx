@@ -5,15 +5,16 @@ import { OUTCOME_FX_EVENT, type OutcomeFxDetail } from './outcomeFx';
 
 const COLORS = ['#F5B301', '#22D3EE', '#10B981', '#6366F1', '#F43F5E', '#FFFFFF'];
 
-const PIECES = Array.from({ length: 36 }, (_, i) => {
-  const a = (-160 + (i / 35) * 140) * (Math.PI / 180);
-  const dist = 160 + ((i * 53) % 190);
+const PIECES = Array.from({ length: 64 }, (_, i) => {
+  const left = i % 2 === 0;
+  const spread = ((i * 37) % 100) / 100;
   return {
     c: COLORS[i % COLORS.length],
-    x: Math.cos(a) * dist,
-    y: Math.sin(a) * dist * 0.6 + 260 + ((i * 29) % 120),
-    r: ((i * 97) % 720) - 360,
-    d: (i % 9) * 0.04,
+    sx: left ? '4%' : '96%',
+    x: (left ? 1 : -1) * (120 + spread * 520),
+    y: -(280 + ((i * 53) % 360)),
+    r: ((i * 97) % 900) - 450,
+    d: (i % 16) * 0.035,
   };
 });
 
@@ -26,6 +27,7 @@ const Confetti: React.FC = () => (
         style={
           {
             '--c': p.c,
+            '--sx': p.sx,
             '--x': `${String(p.x)}px`,
             '--y': `${String(p.y)}px`,
             '--r': `${String(p.r)}deg`,
@@ -37,17 +39,42 @@ const Confetti: React.FC = () => (
   </>
 );
 
+const STAR = 'M0-9l2.6 6.2 6.4.6-4.9 4.2 1.5 6.3L0 4.4l-5.6 3.4 1.5-6.3-4.9-4.2 6.4-.6z';
+const STARS = [
+  { x: 8, y: 14, d: '0s' },
+  { x: 102, y: 20, d: '.2s' },
+  { x: 14, y: 92, d: '.4s' },
+  { x: 100, y: 88, d: '.1s' },
+];
+
 const HappyIcon: React.FC = () => (
-  <svg className="ofx__svg" viewBox="0 0 80 80" fill="none" aria-hidden="true">
-    <circle className="ofx__ring" cx="40" cy="40" r="30" stroke="#10B981" strokeWidth="6" strokeLinecap="round" />
-    <path className="ofx__tick" d="M27 41l9 9 18-20" stroke="#10B981" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+  <svg className="ofx__svg" viewBox="0 0 110 110" fill="none" aria-hidden="true">
+    {STARS.map(st => (
+      <path key={st.d} className="ofx__star" d={STAR} fill="#F5B301" transform={`translate(${String(st.x)} ${String(st.y)})`} style={{ '--d': st.d } as React.CSSProperties} />
+    ))}
+    <g className="ofx__face">
+      <circle cx="55" cy="55" r="36" fill="#FBBF24" stroke="#F59E0B" strokeWidth="4" />
+      <ellipse className="ofx__eye" cx="43" cy="48" rx="4.5" ry="6" fill="#78350F" />
+      <ellipse className="ofx__eye" cx="67" cy="48" rx="4.5" ry="6" fill="#78350F" />
+      <circle cx="35" cy="62" r="5" fill="#FB7185" opacity=".55" />
+      <circle cx="75" cy="62" r="5" fill="#FB7185" opacity=".55" />
+      <path className="ofx__smile" d="M38 63c8 14 26 14 34 0" stroke="#78350F" strokeWidth="5" strokeLinecap="round" />
+    </g>
+  </svg>
+);
+
+const WarnTriangle: React.FC<{ side: 'l' | 'r' }> = ({ side }) => (
+  <svg className={`ofx__warn ofx__warn--${side}`} viewBox="0 0 40 40" aria-hidden="true">
+    <path d="M20 3L38 35H2z" fill="#F59E0B" stroke="#B45309" strokeWidth="2.5" strokeLinejoin="round" />
+    <path d="M20 14v11" stroke="#7C2D12" strokeWidth="4" strokeLinecap="round" />
+    <circle cx="20" cy="30" r="2.4" fill="#7C2D12" />
   </svg>
 );
 
 const SadIcon: React.FC = () => (
   <svg className="ofx__svg" viewBox="0 0 80 80" fill="none" aria-hidden="true">
     <circle cx="40" cy="40" r="30" fill="#CBD5E1" stroke="#64748B" strokeWidth="4" />
-    <g className="ofx__brow" stroke="#475569" strokeWidth="4" strokeLinecap="round">
+    <g stroke="#475569" strokeWidth="4" strokeLinecap="round">
       <path d="M25 29l10 3" />
       <path d="M55 29l-10 3" />
     </g>
@@ -56,6 +83,16 @@ const SadIcon: React.FC = () => (
     <path d="M30 56c6-6 14-6 20 0" stroke="#475569" strokeWidth="4" strokeLinecap="round" />
     <path className="ofx__tear" d="M52 43c-3 5-3 8 0 8s3-3 0-8z" fill="#38BDF8" />
   </svg>
+);
+
+const RAIN = Array.from({ length: 14 }, (_, i) => ({ l: `${String(4 + i * 7)}%`, d: `${String((i % 5) * 0.2)}s` }));
+
+const Rain: React.FC = () => (
+  <>
+    {RAIN.map(r => (
+      <span key={r.l} className="ofx__rain" style={{ '--l': r.l, '--d': r.d } as React.CSSProperties} />
+    ))}
+  </>
 );
 
 /** Mounted once at the app root. Listens for playOutcomeFx() and shows a short overlay. */
@@ -72,7 +109,7 @@ const OutcomeFxHost: React.FC = () => {
       });
       setLeaving(false);
       setFx({ ...detail, id: Date.now() });
-      const life = detail.kind === 'success' ? 2000 : 2200;
+      const life = detail.kind === 'success' ? 2600 : 2600;
       timers.current = [
         window.setTimeout(() => {
           setLeaving(true);
@@ -91,10 +128,18 @@ const OutcomeFxHost: React.FC = () => {
   if (!fx) return null;
   return (
     <div key={fx.id} className={`ofx ofx--${fx.kind} ${leaving ? 'ofx--out' : ''}`} role="status" aria-live="polite">
-      {fx.kind === 'success' && <Confetti />}
+      {fx.kind === 'success' ? <Confetti /> : <Rain />}
+      {fx.kind === 'success' && <div className="ofx__rays" />}
       <div className="ofx__card">
+        {fx.kind === 'sad' && (
+          <>
+            <WarnTriangle side="l" />
+            <WarnTriangle side="r" />
+          </>
+        )}
         {fx.kind === 'success' ? <HappyIcon /> : <SadIcon />}
         <span className="ofx__label">{fx.label}</span>
+        {fx.sub !== undefined && <span className="ofx__sub">{fx.sub}</span>}
       </div>
     </div>
   );

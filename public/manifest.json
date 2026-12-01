@@ -6,8 +6,8 @@
   "lang": "ar",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#1e40af",
+  "background_color": "#0A1740",
+  "theme_color": "#0A1740",
   "orientation": "any",
   "icons": [
     {
@@ -63,12 +63,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    },
-    {
-      "src": "icons/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
     }
   ]
 }

@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '../../core/utils';
 import { Minimize2 } from 'lucide-react';
+import { registerFullscreen } from './fullscreenState';
 
 interface FullscreenContainerProps {
   children: React.ReactNode;
@@ -20,6 +21,7 @@ const FullscreenContainer: React.FC<FullscreenContainerProps> = ({
 }) => {
   useEffect(() => {
     if (!isMaximized) return;
+    const release = registerFullscreen();
 
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && onToggleMaximize) {
@@ -33,6 +35,7 @@ const FullscreenContainer: React.FC<FullscreenContainerProps> = ({
     return () => {
       window.removeEventListener('keydown', handleEsc);
       document.body.style.overflow = '';
+      release();
     };
   }, [isMaximized, onToggleMaximize]);
 
@@ -42,7 +45,7 @@ const FullscreenContainer: React.FC<FullscreenContainerProps> = ({
 
   return createPortal(
     <div className={cn(
-      "fixed inset-0 z-[9999] bg-[var(--app-bg)] flex flex-col animate-in fade-in zoom-in-95 duration-500",
+      "fixed inset-0 z-[9000] bg-[var(--app-bg)] flex flex-col animate-in fade-in zoom-in-95 duration-500",
       className
     )}>
       {/* Floating Controls */}

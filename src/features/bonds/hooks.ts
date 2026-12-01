@@ -1,4 +1,5 @@
 import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { playBondFx } from '@/ui/base/outcomeFx';
 import { bondsService } from './service';
 import { useAuthStore } from '../auth/store';
 import { useFeedbackStore } from '../feedback/store';
@@ -91,6 +92,7 @@ export const useBondMutation = () => {
       const typeName =
         variables.type === 'receipt' ? 'قبض' : variables.type === 'transfer' ? 'تحويل' : 'صرف';
       showToast(`تم إصدار سند ال${typeName} وترحيله آلياً`, 'success');
+      playBondFx(variables.type);
     },
     onError: (error: unknown, variables) => {
       const isOffline =

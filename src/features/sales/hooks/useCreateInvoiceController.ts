@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { playInvoiceFx } from '@/ui/base/outcomeFx';
 import { useQueryClient } from '@tanstack/react-query';
 import { useReactToPrint } from 'react-to-print';
 import { useSalesStore } from '../store';
@@ -437,6 +438,7 @@ export const useCreateInvoiceController = (onSuccess: () => void) => {
       {
         onSuccess: savedRes => {
           setShowConfirmModal(false);
+          playInvoiceFx(statusToSave, invoiceType);
           if (savedRes?.invoice_number) {
             setLastSavedInvoiceNumber(savedRes.invoice_number);
           }

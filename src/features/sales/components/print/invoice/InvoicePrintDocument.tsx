@@ -3,6 +3,7 @@ import type { CompanyHeaderData, HeaderLayoutMode } from '../PrintDocumentHeader
 import type { InvoiceCompanyHeader } from './companyHeader';
 import type { InvoicePrintView } from './invoicePrintModel';
 import { AlNadaryPrintShell } from '@/ui/print/AlNadaryPrintShell';
+import { PRINT_STAMP_SRC, usePrintStampStore } from '@/ui/print/printStampStore';
 import { ZatcaInvoiceQRCode } from '../ZatcaInvoiceQRCode';
 
 interface InvoicePrintDocumentProps {
@@ -30,6 +31,7 @@ const InvoicePrintDocument = ({
   accentColor,
   showQrCode,
 }: InvoicePrintDocumentProps): ReactElement => {
+  const showStamp = usePrintStampStore(s => s.enabled);
   const customerDisplay = view.partyPhone
     ? `${view.partyName}   ${view.partyPhone}`
     : view.partyName;
@@ -39,6 +41,7 @@ const InvoicePrintDocument = ({
 
   return (
     <AlNadaryPrintShell
+      inlineStamp
       documentTitle={docTitle}
       documentDate={view.documentMeta.documentDate}
       documentNumber={view.documentMeta.documentNumber}
@@ -106,7 +109,7 @@ const InvoicePrintDocument = ({
       <div
         className="alnadary-totals-section"
         style={
-          showQrCode
+          showQrCode || showStamp
             ? { display: 'grid', gridTemplateColumns: '1fr auto', gap: '12px', alignItems: 'start' }
             : undefined
         }
@@ -164,6 +167,15 @@ const InvoicePrintDocument = ({
           )}
         </div>
 
+        {(showQrCode || showStamp) && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {showStamp && (
+              <img
+                className="alnadary-stamp alnadary-stamp-inline"
+                src={PRINT_STAMP_SRC}
+                alt="ختم النظاري"
+              />
+            )}
         {showQrCode && (
           <div
             style={{
@@ -183,6 +195,8 @@ const InvoicePrintDocument = ({
               vatAmount={view.totals.tax}
               size={84}
             />
+          </div>
+        )}
           </div>
         )}
       </div>

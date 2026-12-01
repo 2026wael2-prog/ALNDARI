@@ -44,8 +44,10 @@ export const CreditDebtWarning: React.FC<Props> = ({
     [data, invoiceCurrency, exchangeRate, exchangeOperator]
   );
 
-  const hasDebt = resolved?.status === 'debt';
-  const amount = resolved ? formatCurrency(resolved.primaryAmount, resolved.primaryCurrency) : '';
+  // Any currency with a positive balance means the customer owes us (not only the invoice currency).
+  const debts = (resolved?.normalizedBalances ?? []).filter(b => b.balance > 0.005);
+  const hasDebt = debts.length > 0;
+  const amount = debts.map(b => formatCurrency(b.balance, b.currency_code)).join(' + ');
 
   useEffect(() => {
     if (!hasDebt || warnedFor.current === customer.id) return;

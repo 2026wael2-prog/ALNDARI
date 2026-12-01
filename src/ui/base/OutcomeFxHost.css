@@ -1,0 +1,23 @@
+.ofx { position: fixed; inset: 0; z-index: 99999; pointer-events: none; display: flex; align-items: center; justify-content: center; animation: ofx-in .25s ease-out both; overflow: hidden; }
+.ofx--out { animation: ofx-out .4s ease-in forwards; }
+.ofx--sad { background: radial-gradient(circle at 50% 45%, rgba(30,41,59,.55), rgba(15,23,42,.35) 60%, transparent 80%); }
+.ofx--success { background: radial-gradient(circle at 50% 45%, rgba(16,185,129,.18), transparent 65%); }
+.ofx__card { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 22px 34px; border-radius: 24px; background: rgba(255,255,255,.96); box-shadow: 0 20px 60px rgba(0,0,0,.28); animation: ofx-pop .55s cubic-bezier(.2,1.4,.4,1) both; }
+.ofx--sad .ofx__card { background: rgba(226,232,240,.96); animation: ofx-sink .7s ease-out both; }
+.ofx__label { font-weight: 900; font-size: 18px; color: #065f46; }
+.ofx--sad .ofx__label { color: #475569; }
+.ofx__svg { width: 96px; height: 96px; }
+.ofx__ring { stroke-dasharray: 190; stroke-dashoffset: 190; animation: ofx-draw .6s .1s ease-out forwards; }
+.ofx__tick { stroke-dasharray: 60; stroke-dashoffset: 60; animation: ofx-draw .4s .55s ease-out forwards; }
+.ofx__tear { animation: ofx-tear 1.3s .4s ease-in infinite; opacity: 0; }
+.ofx__brow { transform-origin: center; animation: ofx-droop .8s .1s ease-out both; }
+.ofx__piece { position: absolute; top: 38%; left: 50%; width: 9px; height: 14px; border-radius: 2px; opacity: 0; animation: ofx-confetti 1.7s cubic-bezier(.2,.8,.3,1) forwards; animation-delay: var(--d); background: var(--c); }
+@keyframes ofx-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ofx-out { to { opacity: 0; } }
+@keyframes ofx-pop { 0% { transform: scale(.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes ofx-sink { 0% { transform: translateY(-24px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+@keyframes ofx-draw { to { stroke-dashoffset: 0; } }
+@keyframes ofx-tear { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(26px); } }
+@keyframes ofx-droop { from { transform: translateY(-5px) rotate(0); } to { transform: translateY(0) rotate(0); } }
+@keyframes ofx-confetti { 0% { opacity: 1; transform: translate(0,0) rotate(0); } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)); } }
+@media (prefers-reduced-motion: reduce) { .ofx__piece { display: none; } .ofx__ring, .ofx__tick { animation: none; stroke-dashoffset: 0; } .ofx__tear { animation: none; opacity: 0; } .ofx__card { animation: none; } }

@@ -2,6 +2,7 @@ import React, { Suspense, lazy } from 'react';
 import { HashRouter } from 'react-router-dom';
 import { AppRoutes } from './app/routes';
 import FeedbackToast from './ui/base/FeedbackToast';
+import OutcomeFxHost from './ui/base/OutcomeFxHost';
 import { ErrorBoundary } from './core/components/ErrorBoundary';
 import { useSystemInitialization } from './core/hooks/useSystemInitialization';
 
@@ -75,6 +76,7 @@ const App: React.FC = () => {
           <CommandPalette />
         </Suspense>
         <FeedbackToast />
+        <OutcomeFxHost />
       </HashRouter>
     </ErrorBoundary>
   );

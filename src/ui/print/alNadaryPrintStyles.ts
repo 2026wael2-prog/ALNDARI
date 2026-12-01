@@ -349,6 +349,22 @@ export const ALNADARY_PRINT_CSS = `
   }
 
   /* ── 5. تذييل الشروط والتوقيعات ── */
+  .alnadary-stamp-row {
+    display: flex;
+    justify-content: flex-start;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    margin-top: 10px;
+  }
+  .alnadary-stamp {
+    width: 38mm;
+    height: auto;
+    opacity: 0.92;
+    mix-blend-mode: multiply;
+    transform: rotate(-6deg);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
   .alnadary-footer {
     break-inside: avoid;
     page-break-inside: avoid;

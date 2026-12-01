@@ -1,6 +1,7 @@
 import React from 'react';
 import { Download, FileSpreadsheet, RotateCcw, Loader2, Share2, X, Printer, Edit } from 'lucide-react';
 import type { InvoiceWithDetails } from '../../api';
+import { PrintStampToggle } from '@/ui/print/PrintStampToggle';
 
 interface InvoiceActionButtonsProps {
   invoice: InvoiceWithDetails | null | undefined;
@@ -34,6 +35,7 @@ const ExportGroup: React.FC<ExportGroupProps> = ({
   isExporting,
 }) => (
   <div className="flex flex-1 flex-wrap items-center gap-1 sm:gap-1.5">
+    <PrintStampToggle />
     <button
       type="button"
       onClick={onPrint}

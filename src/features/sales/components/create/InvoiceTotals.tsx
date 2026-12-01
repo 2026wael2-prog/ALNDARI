@@ -4,6 +4,7 @@ import { useDiscountStore } from '../../../settings/taxDiscountStore';
 import { formatCurrency, cn, toBaseCurrency } from '../../../../core/utils';
 import { Wallet, HandCoins, AlertTriangle, ArrowRightLeft } from 'lucide-react';
 import { CustomerCreditAlertCard } from './CustomerCreditAlertCard';
+import { CreditDebtWarning } from './CreditDebtWarning';
 import { InvoiceProfitMarginCard } from './InvoiceProfitMarginCard';
 import { CalculatorInput } from '@/ui/common/CalculatorInput';
 
@@ -178,6 +179,14 @@ const InvoiceTotals: React.FC<InvoiceTotalsProps> = ({ notes, onNotesChange }) =
         <div className="flex-1 flex flex-col justify-between p-2.5 sm:p-4 space-y-2.5">
           <NotesSection notes={notes} onNotesChange={onNotesChange} />
 
+          {invoiceType === 'credit' && selectedCustomer?.id && (
+            <CreditDebtWarning
+              customer={selectedCustomer}
+              invoiceCurrency={currency}
+              exchangeRate={exchangeRate}
+              exchangeOperator={exchangeOperator}
+            />
+          )}
           {/* 1. تنبيه رصيد وسجل العميل السابق وآخر دفعة سددها */}
           {selectedCustomer?.id && (
             <CustomerCreditAlertCard

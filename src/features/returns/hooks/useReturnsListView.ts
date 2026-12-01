@@ -3,6 +3,7 @@ import { exportReturnsToExcel } from '../../../core/utils/returnsExcelExporter';
 import { normalizeSearch } from '../../../core/utils';
 import { formatLocalDate } from '../../../core/utils/dateUtils';
 
+import { DEFAULT_COMPANY_NAME_EN } from '@/core/branding';
 export type SortField = 'issue_date' | 'total_amount' | 'party_name' | 'invoice_number';
 export type SortDirection = 'asc' | 'desc';
 export interface ReturnsListRow {
@@ -238,7 +239,7 @@ export const useReturnsListView = (
   const handleExportExcel = async (): Promise<void> => {
     if (processedReturns.length === 0) return;
     await exportReturnsToExcel({
-      companyName: 'Al-Jaafari',
+      companyName: DEFAULT_COMPANY_NAME_EN,
       returns: processedReturns.map(row => toExportRow(row, type)),
       summary: {
         totalReturns: totalAmount,

@@ -11,6 +11,7 @@ import {
   type ReturnReportRow,
 } from './returnsNormalizers';
 
+import { DEFAULT_COMPANY_NAME_EN } from '@/core/branding';
 export {
   normalizeSalesReturn,
   normalizePurchaseReturn,
@@ -303,7 +304,7 @@ export const useReturnsReport = () => {
           : [...filteredSalesReturns, ...filteredPurchaseReturns];
 
     const excelData = {
-      companyName: 'Al-Jaafari Smart',
+      companyName: DEFAULT_COMPANY_NAME_EN,
       returns: returns.map(mapReturnRowToExcelItem),
       summary: {
         totalReturns: stats.totalAmount,

@@ -13,6 +13,7 @@ import type {
 import type { StatementMovement } from '../../parties/service';
 import type { FollowUpDashboardRow } from '../types';
 
+import { DEFAULT_COMPANY_NAME_AR } from '@/core/branding';
 /** أعمدة ترويسة اختيارية غير موجودة في النوع المولَّد لجدول `companies`. */
 export interface CompanyDocExtras {
   commercial_reg?: string | undefined;
@@ -29,7 +30,7 @@ export interface CompanyHeaderSource extends CompanyDocExtras {
 }
 
 /** الاسم الاحتياطي حين لا تحمل الشركة اسماً عربياً. */
-const FALLBACK_COMPANY_NAME = 'منظومة الجعفري المحاسبية';
+const FALLBACK_COMPANY_NAME = DEFAULT_COMPANY_NAME_AR;
 
 /** نص آمن: null/undefined/'' → البديل المطلوب (بلا انهيار على الحقول الغائبة). */
 const orFallback = (value: string | null | undefined, fallback: string): string =>

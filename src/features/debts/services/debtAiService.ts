@@ -3,6 +3,7 @@ import { logger } from '../../../core/utils/logger';
 import { formatLocalDate } from '../../../core/utils/dateUtils';
 import type { FollowUpDashboardRow } from '../types';
 
+import { DEFAULT_COMPANY_NAME_AR } from '@/core/branding';
 export interface WhatsAppCurrencySummary {
   currency: string;
   totalDebit: number;
@@ -136,7 +137,7 @@ export const debtAiService = {
 قم بصياغة رسالة واتساب احترافية ومؤثرة لتذكير العميل بسداد مديونيته:
 
 بيانات العميل والمديونية:
-- اسم المنشأة: ${companyName || 'منظومة الجعفري'}
+- اسم المنشأة: ${companyName || DEFAULT_COMPANY_NAME_AR}
 - اسم العميل: ${row.party_name}
 - إجمالي الرصيد المستحق: ${row.outstanding_balance} ${row.currency_code}
 - المبلغ المتأخر: ${row.overdue_amount} ${row.currency_code}
@@ -195,7 +196,7 @@ ${toneInstructions[tone]}
 
 بيانات العميل:
 - اسم العميل: ${row.party_name}
-- المنشأة: ${companyName || 'منظومة الجعفري'}
+- المنشأة: ${companyName || DEFAULT_COMPANY_NAME_AR}
 - التصنيف: ${row.category}
 - الرصيد القائم: ${row.outstanding_balance} ${row.currency_code}
 - المبلغ المتأخر: ${row.overdue_amount} ${row.currency_code}
@@ -295,7 +296,7 @@ ${toneInstructions[tone]}
 
     parts.push(`🧾 *كشف حساب مالي تفصيلي*`);
     parts.push(`━━━━━━━━━━━━━━━━━━━━━━━━━━`);
-    parts.push(`🏢 *المنشأة:* ${companyName || 'منظومة الجعفري'}`);
+    parts.push(`🏢 *المنشأة:* ${companyName || DEFAULT_COMPANY_NAME_AR}`);
     parts.push(`👤 *الجهة / العميل:* ${partyName}`);
     parts.push(`📅 *الفترة:* ${dateRangeText || `حتى تاريخ ${todayDate}`}`);
     parts.push(`━━━━━━━━━━━━━━━━━━━━━━━━━━`);

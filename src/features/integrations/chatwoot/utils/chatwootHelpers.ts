@@ -2,6 +2,7 @@ import type { ChatwootPartySummary } from '../api/chatwootWidgetApi';
 import { formatLocalDate } from '@/core/utils/dateUtils';
 import { formatCurrency } from '@/core/utils';
 
+import { DEFAULT_COMPANY_NAME_AR } from '@/core/branding';
 export interface RecentPartyItem {
   id: string;
   name: string;
@@ -93,7 +94,7 @@ export const buildCustomerSummaryText = (summaryData: ChatwootPartySummary): str
       : 'لا توجد مديونية مسجلة';
 
   return `أهلاً بك أخي ${summaryData.party.name}،
-رصيد حسابك الحالي لدى مؤسسة الجعفري لقطع الغيار حتى تاريخ اليوم (${formatLocalDate()}):
+رصيد حسابك الحالي لدى ${DEFAULT_COMPANY_NAME_AR} حتى تاريخ اليوم (${formatLocalDate()}):
 💰 ${balanceLines}
 
 شاكرين تعاونكم الدائم معنا 🌹`;

@@ -69,7 +69,7 @@ function attr(value: unknown): string {
 // NOTE: Phase-one template. Full ZATCA production compliance additionally needs
 // the onboarding CSR / compliance certificate + EInvoice signing — see docs.
 function generateUBLXML(invoice: any, company: any, party: any): string {
-    const supplierName = company?.name_ar || company?.name_en || 'Al-Zahra Auto Parts';
+    const supplierName = company?.name_ar || company?.name_en || 'Al-Nadary Auto Parts';
     const supplierVat = company?.tax_number || '';
     const buyerName = party?.name || '';
     const buyerVat = party?.tax_number || '';
@@ -219,7 +219,7 @@ serve(async (req) => {
             }, 503, headers);
         }
 
-        const sellerName = (company?.name_ar || company?.name_en || 'Al-Zahra Auto Parts')
+        const sellerName = (company?.name_ar || company?.name_en || 'Al-Nadary Auto Parts')
             // ZATCA TLV tag lengths are a single byte → cap to 255 bytes
             // when UTF-8 encoded. Truncate by character count to be safe
             // (a code point > U+FFFF would otherwise split mid-pair).

@@ -14,6 +14,7 @@ import {
   type StatementExportOptions,
 } from './statementExcelTheme';
 
+import { DEFAULT_COMPANY_NAME_AR } from '@/core/branding';
 /**
  * Builds a single, professionally styled statement sheet for a specific currency.
  */
@@ -34,7 +35,7 @@ export const buildCurrencyStatementSheet = async (
       ? `الفترة من: ${options.dateFrom} إلى: ${options.dateTo}`
       : `حتى تاريخ: ${todayFormatted}`;
 
-  rows.push([company.name_ar || 'منظومة الجعفري المحاسبية']);
+  rows.push([company.name_ar || DEFAULT_COMPANY_NAME_AR]);
   rows.push([`كشف حساب مالي تفصيلي - ${theme.labelAr} | STATEMENT OF ACCOUNT`]);
   rows.push([buildCompanyInfoLine(company)]);
   rows.push([]);

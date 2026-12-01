@@ -2,7 +2,7 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 // ============================================================
-// debt-reminder-dispatch - Al-Zahra Smart ERP (S3)
+// debt-reminder-dispatch - Al-Jaafari Smart ERP (S3)
 // ============================================================
 // Drains public.debt_reminder_queue and sends through the channel each row asks
 // for: WhatsApp (Meta Cloud API or CallMeBot) or SMS (generic HTTP gateway).

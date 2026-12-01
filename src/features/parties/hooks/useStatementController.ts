@@ -17,6 +17,7 @@ import { classifyStatementMovement } from '../components/statement/excel/stateme
 import type { StatementBulkInvoiceModalMode } from '../components/statement/StatementBulkInvoiceModal';
 import { formatLocalDate } from '../../../core/utils/dateUtils';
 
+import { DEFAULT_COMPANY_NAME_AR, DEFAULT_COMPANY_NAME_EN } from '@/core/branding';
 export type StatementPartyScope = 'all' | 'customer' | 'supplier';
 
 export type StatementSettlementFilter =
@@ -462,8 +463,8 @@ export const useStatementController = ({
   const company = useMemo(
     () => ({
       nameAr:
-        invoiceSettings?.company_name_ar || settingsCompany?.name_ar || 'منظومة الجعفري المحاسبية',
-      nameEn: invoiceSettings?.company_name_en || settingsCompany?.name_en || 'Al-Jaafari ERP',
+        invoiceSettings?.company_name_ar || settingsCompany?.name_ar || DEFAULT_COMPANY_NAME_AR,
+      nameEn: invoiceSettings?.company_name_en || settingsCompany?.name_en || DEFAULT_COMPANY_NAME_EN,
       address: invoiceSettings?.company_address || settingsCompany?.address || '',
       phone: invoiceSettings?.company_phone || settingsCompany?.phone || '',
       taxNumber: settingsCompany?.tax_number || '---',

@@ -3,7 +3,7 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
 
 // ============================================================
-// debt-push-dispatch — Al-Zahra Smart ERP
+// debt-push-dispatch — Al-Jaafari Smart ERP
 // ============================================================
 // يرسل تنبيهات Web Push لاشتراكات المتصفح المسجّلة في push_subscriptions،
 // فيصل التنبيه والتطبيق مغلق. يعتمد على VAPID + Service Worker (public/sw.js).

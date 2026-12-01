@@ -1,5 +1,5 @@
 /* ============================================================================
- * Al-Zahra Smart ERP — Service Worker (Web Push فقط)
+ * Al-Jaafari Smart ERP — Service Worker (Web Push فقط)
  * ============================================================================
  * هذا العامل لا يعترض أي طلب شبكة (لا fetch handler) — غايته الوحيدة استقبال
  * دفعات Web Push من Edge Function `debt-push-dispatch` وإظهارها كنظام تنبيه

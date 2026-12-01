@@ -2,7 +2,7 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 // ============================================================
-// whatsapp-inbound-webhook — Al-Zahra Smart ERP
+// whatsapp-inbound-webhook — Al-Jaafari Smart ERP
 // ============================================================
 // يستقبل رسائل الواتساب الواردة من WASender أو UltraMsg أو أي بوابة Webhook لحظياً.
 // يقوم بالتعرف على العميل، وتحليل رسالته بالذكاء الاصطناعي،
@@ -304,7 +304,7 @@ Deno.serve(async (req: Request) => {
 
   // دعم فحص الـ Webhook بواسطة GET
   if (req.method === 'GET') {
-    return json({ status: 'active', service: 'Al-Zahra WhatsApp Inbound Webhook (WASender & UltraMsg)' });
+    return json({ status: 'active', service: 'Al-Jaafari WhatsApp Inbound Webhook (WASender & UltraMsg)' });
   }
 
   // التحقق الإلزامي من سر Webhook لمنع الوصول غير المصرح به

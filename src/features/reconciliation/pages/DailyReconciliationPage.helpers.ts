@@ -16,6 +16,7 @@ import {
 } from '../services/reconciliationService';
 import type { CommitDailyReconciliationDTO, DailyDrawerSummary } from '../types';
 
+import { DEFAULT_COMPANY_NAME_AR } from '@/core/branding';
 export type CountMode = 'denominations' | 'quick';
 
 export interface ReconciliationFormValues {
@@ -88,7 +89,7 @@ export const numberOr = (value: number | null | undefined, fallback: number): nu
 
 /** اسم المنشأة المعروض، مع الاسم الافتراضي نفسه المستخدم سابقاً عند الفراغ. */
 export const resolveShopName = (companyName: string | null | undefined): string =>
-  isNonEmptyString(companyName) ? companyName : 'مؤسسة الجعفري';
+  isNonEmptyString(companyName) ? companyName : DEFAULT_COMPANY_NAME_AR;
 
 export const buildZeroCashConfirmMessage = (currency: string): string =>
   `الكاش الفعلي المدخل هو ${formatCurrency(0, currency)}، هل أنت متأكد من المتابعة؟`;

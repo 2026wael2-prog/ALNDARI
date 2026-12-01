@@ -52,7 +52,7 @@ export const AlNadaryPrintShell: React.FC<AlNadaryPrintShellProps> = ({
 
   const pageSize = printSettings.paper_size || 'A4';
   const orientation = printSettings.orientation === 'landscape' ? 'landscape' : 'portrait';
-  const marginTop = clampMm(printSettings.margin_top, 8);
+  const marginTop = Math.min(clampMm(printSettings.margin_top, 3), 3);
   const marginRight = clampMm(printSettings.margin_right, 10);
   const marginBottom = clampMm(printSettings.margin_bottom, 8);
   const marginLeft = clampMm(printSettings.margin_left, 10);

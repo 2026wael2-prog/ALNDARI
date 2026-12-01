@@ -246,7 +246,7 @@ export const StatementImageTab: React.FC<StatementImageTabProps> = ({
             </div>
           )}
           <div className="mt-2 text-center text-[10px] text-slate-400">
-            تم استخراج هذا الكشف آلياً من منظومة الجعفري لإدارة المبيعات والمحاسبة.
+            تم استخراج هذا الكشف آلياً من منظومة سبارك لإدارة المبيعات والمحاسبة.
           </div>
         </div>
       </div>

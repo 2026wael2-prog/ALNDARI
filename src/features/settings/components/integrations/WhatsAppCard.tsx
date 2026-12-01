@@ -131,7 +131,7 @@ const useWhatsAppCardHandlers = (
       const res = await messagingApi.sendNotification(
         companyId,
         'test_connection',
-        'اختبار اتصال Al-Jaafari Smart ERP مع WhatsApp ناجح! 🚀'
+        'اختبار اتصال Spark مع WhatsApp ناجح! 🚀'
       );
       showToast(
         res.success

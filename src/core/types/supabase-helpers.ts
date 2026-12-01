@@ -1,7 +1,7 @@
 // ============================================
 // Supabase Type Helpers
 // helpers لاستخراج الأنواع من Database Types
-// Al-Jaafari Smart ERP
+// Spark
 // ============================================
 
 import type { Database } from '../database.types';

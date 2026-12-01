@@ -1,6 +1,6 @@
 /**
  * Purchases Types - Barrel Export
- * Al-Jaafari Smart ERP
+ * Spark
  */
 
 export * from './domain';

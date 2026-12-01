@@ -1,5 +1,5 @@
 /* ============================================================================
- * Al-Jaafari Smart ERP — Service Worker (Web Push فقط)
+ * Spark — Service Worker (Web Push فقط)
  * ============================================================================
  * هذا العامل لا يعترض أي طلب شبكة (لا fetch handler) — غايته الوحيدة استقبال
  * دفعات Web Push من Edge Function `debt-push-dispatch` وإظهارها كنظام تنبيه
@@ -30,7 +30,7 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('push', event => {
   let payload = {
-    title: 'الجعفري ERP — تحصيل الديون',
+    title: 'سبارك ERP — تحصيل الديون',
     body: 'لديك مديونية تحتاج إجراءً اليوم.',
     link: '/debts',
     tag: 'alzhra-debt-push',

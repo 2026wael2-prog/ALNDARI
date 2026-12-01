@@ -1,6 +1,6 @@
 // ============================================
 // Error Boundary - حدود الأخطاء المخصصة
-// Al-Jaafari Smart ERP
+// Spark
 // ============================================
 
 import { Component, type ReactNode } from 'react';

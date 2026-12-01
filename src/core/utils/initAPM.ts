@@ -1,5 +1,5 @@
 /**
- * APM Initialization — Al-Jaafari Smart ERP
+ * APM Initialization — Spark
  * ==========================================
  * Plugs the logger into an APM backend at app startup.
  *

@@ -35,7 +35,7 @@ const TelegramCard: React.FC<Props> = ({ config, onUpdate }) => {
       const res = await messagingApi.sendNotification(
         companyId,
         'test_connection',
-        'اختبار اتصال Al-Jaafari Smart ERP مع Telegram ناجح! 🚀'
+        'اختبار اتصال Spark مع Telegram ناجح! 🚀'
       );
 
       if (res.success) {

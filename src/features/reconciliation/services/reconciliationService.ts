@@ -498,7 +498,7 @@ export const reconciliationService = {
       `🔒 *المتبقي بالدرج لبكرة (فكة):* ${floatRetained.toFixed(2)} ${sym}`,
       `💼 *الصافي المسلم للمالك:* ${cashToOwner.toFixed(2)} ${sym}`,
       `━━━━━━━━━━━━━━━━━━━━`,
-      `تم الإقفال بنجاح عبر نظام الجعفري Smart ERP`,
+      `تم الإقفال بنجاح عبر نظام سبارك`,
     ]
       .filter(Boolean)
       .join('\n');

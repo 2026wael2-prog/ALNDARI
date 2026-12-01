@@ -1,5 +1,5 @@
 /**
- * محرك معالجة الأخطاء الذكي لنظام الجعفري
+ * محرك معالجة الأخطاء الذكي لنظام سبارك
  */
 export interface AppError extends Error {
   code: string;

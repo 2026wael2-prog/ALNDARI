@@ -81,6 +81,9 @@ export const AlNadaryPrintHeader: React.FC<AlNadaryPrintHeaderProps> = ({
   });
   const shouldShowLogo = identity.showLogo && printSettings.print_logo !== false;
 
+  const rawBranch = (identity.branchName ?? '').trim();
+  const branchLabel = rawBranch ? (rawBranch.startsWith('فرع') ? rawBranch : `فرع ${rawBranch}`) : '';
+
   const formattedDate = documentDate ? documentDate.replace(/-/g, '/') : '';
 
   return (
@@ -104,11 +107,6 @@ export const AlNadaryPrintHeader: React.FC<AlNadaryPrintHeaderProps> = ({
           <div className="alnadary-header-grid">
             <div className="alnadary-header-right">
               <h1 className="alnadary-company-title">{PRINT_TITLE}</h1>
-              {identity.branchName && (
-                <div style={{ fontSize: '12px', fontWeight: 900, marginBottom: '3px', color: '#000' }}>
-                  {identity.branchName}
-                </div>
-              )}
               <p className="alnadary-tagline">
                 {identity.taglineLines.map((line, idx) => (
                   <span key={idx} className="alnadary-tagline-line">
@@ -134,6 +132,16 @@ export const AlNadaryPrintHeader: React.FC<AlNadaryPrintHeaderProps> = ({
                   }}
                 />
               )}
+              {branchLabel && (
+                <div className="alnadary-header-branch">{branchLabel}</div>
+              )}
+            </div>
+
+            <div className="alnadary-header-left">
+              <div className="alnadary-address-block">
+                <div>{identity.address}</div>
+                <div>{identity.phone}</div>
+              </div>
               {!hideLetterhead && (documentNumber || formattedDate) && (
                 <div className="alnadary-header-docmeta">
                   {documentNumber && (
@@ -148,13 +156,6 @@ export const AlNadaryPrintHeader: React.FC<AlNadaryPrintHeaderProps> = ({
                   )}
                 </div>
               )}
-            </div>
-
-            <div className="alnadary-header-left">
-              <div className="alnadary-address-block">
-                <div>{identity.address}</div>
-                <div>{identity.phone}</div>
-              </div>
             </div>
           </div>
 

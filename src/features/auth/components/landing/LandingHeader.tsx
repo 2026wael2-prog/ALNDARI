@@ -1,5 +1,6 @@
 import SparkLogo from '@/ui/common/SparkLogo';
-import React, { useState } from 'react';
+import type React from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sun, Moon, Menu, X } from 'lucide-react';
 import { useThemeStore } from '../../../../lib/themeStore';
@@ -43,7 +44,7 @@ const LandingHeader: React.FC<LandingHeaderProps> = ({
           style={{ borderColor: 'var(--app-border)' }}
         >
           <div className="group flex cursor-pointer items-center gap-3">
-            <SparkLogo size=40 />
+            <SparkLogo size={40} />
             <div>
               <span
                 className="block text-sm font-black leading-none tracking-tight sm:text-base"

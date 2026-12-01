@@ -1,5 +1,6 @@
 import SparkLogo from '@/ui/common/SparkLogo';
-import React, { useState } from 'react';
+import type React from 'react';
+import { useState } from 'react';
 import { Globe, Mail, Users, Heart, CheckCircle } from 'lucide-react';
 import { LANDING_CONTACT_EMAIL } from '../../landing/landing.constants';
 
@@ -36,7 +37,7 @@ const LandingFooter: React.FC<LandingFooterProps> = ({
         <div className="mb-8 grid grid-cols-1 gap-6 sm:mb-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
           <div className="lg:col-span-1">
             <div className="mb-4 flex items-center gap-3">
-              <SparkLogo size=36 />
+              <SparkLogo size={36} />
               <div>
                 <span className="block text-base font-black leading-none text-white">
                   نظام سبارك

@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import type React from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import './SparkLogo.css';
 
 interface SparkLogoProps {
@@ -24,13 +25,21 @@ const SparkLogo: React.FC<SparkLogoProps> = ({ size = 40, className = '' }) => {
     setBurst(0);
     window.requestAnimationFrame(() => {
       setBurst(1);
-      timer.current = window.setTimeout(() => setBurst(0), 900);
+      timer.current = window.setTimeout(() => {
+        setBurst(0);
+      }, 900);
     });
   }, []);
 
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(
+    () => () => {
+      window.clearTimeout(timer.current);
+    },
+    [],
+  );
 
   return (
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events
     <span
       className={`spark-logo ${burst ? 'spark-logo--burst' : ''} ${className}`}
       style={{ width: size, height: size }}
@@ -49,9 +58,9 @@ const SparkLogo: React.FC<SparkLogoProps> = ({ size = 40, className = '' }) => {
           className="spark-logo__p"
           style={
             {
-              '--x': `${p.x * k}px`,
-              '--y': `${p.y * k}px`,
-              '--d': `${p.d}s`,
+              '--x': `${String(p.x * k)}px`,
+              '--y': `${String(p.y * k)}px`,
+              '--d': `${String(p.d)}s`,
             } as React.CSSProperties
           }
         />

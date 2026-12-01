@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import SparkLogo from '../../common/SparkLogo';
 import { useTranslation } from '../../../lib/hooks/useTranslation';
 

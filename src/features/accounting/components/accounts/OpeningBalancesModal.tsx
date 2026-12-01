@@ -3,6 +3,7 @@ import { useForm, useFieldArray } from 'react-hook-form';
 import { Scale, Search } from 'lucide-react';
 // Fix: Corrected import path to point to the barrel file.
 import { useAccounts, useJournalMutation } from '../../hooks/index';
+import { useAuthStore } from '../../../auth/store';
 import { formatCurrency } from '../../../../core/utils';
 import { formatLocalDate } from '../../../../core/utils/dateUtils';
 import { SOX_BALANCE_TOLERANCE } from '../../../../core/utils/decimalUtils/constants';
@@ -29,6 +30,8 @@ interface FormData {
 }
 
 const OpeningBalancesModal: React.FC<OpeningBalancesModalProps> = ({ isOpen, onClose }) => {
+  const { user } = useAuthStore();
+  const canManageOpeningBalances = ['owner', 'admin', 'accountant'].includes(user?.role || '');
   const { data: accounts, isLoading } = useAccounts();
   const { createJournal, isCreating } = useJournalMutation();
   const [filter, setFilter] = useState('');
@@ -44,8 +47,10 @@ const OpeningBalancesModal: React.FC<OpeningBalancesModalProps> = ({ isOpen, onC
 
   useEffect(() => {
     if (isOpen && accounts) {
-      // Only show leaf accounts (accounts without children)
-      const leafAccounts = accounts.filter(acc => !accounts.some(a => a.parent_id === acc.id));
+      // Only show postable leaf accounts (accounts without children)
+      const leafAccounts = accounts.filter(
+        acc => acc.allow_posting !== false && !accounts.some(a => a.parent_id === acc.id)
+      );
       replace(
         leafAccounts.map(acc => ({
           account_id: acc.id,
@@ -71,6 +76,7 @@ const OpeningBalancesModal: React.FC<OpeningBalancesModalProps> = ({ isOpen, onC
     totals.debit_amount > 0 && difference > -BALANCE_TOLERANCE && difference < BALANCE_TOLERANCE;
 
   const onSubmit = (data: FormData) => {
+    if (!canManageOpeningBalances) return;
     const filteredLines = data.lines
       .filter(line => Number(line.debit_amount) > 0 || Number(line.credit_amount) > 0)
       .map(line => ({

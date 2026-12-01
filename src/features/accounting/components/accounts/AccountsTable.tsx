@@ -39,6 +39,7 @@ const AccountsTable: React.FC = () => {
   );
 
   const canDeleteAccounts = user?.role === 'owner' || user?.role === 'admin';
+  const canManageAccounts = ['owner', 'admin', 'accountant'].includes(user?.role || '');
   const hasLegacyArchive = useMemo(
     () => (accounts ?? []).some(a => a.code.startsWith('MZ-')),
     [accounts]
@@ -120,28 +121,30 @@ const AccountsTable: React.FC = () => {
           title="لا توجد حسابات مضافة"
           description="لم يتم إعداد شجرة الحسابات بعد. يمكنك البدء بإضافة حسابات يدوياً أو إنشاء الدليل المحاسبي القياسي الموصى به."
           action={
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Button
-                onClick={() => {
-                  seedAccounts();
-                }}
-                disabled={isSeeding}
-                variant="success"
-                isLoading={isSeeding}
-                leftIcon={<ShieldCheck size={16} />}
-              >
-                إنشاء الدليل القياسي
-              </Button>
-              <Button
-                onClick={() => {
-                  setIsModalOpen(true);
-                }}
-                variant="secondary"
-                leftIcon={<Plus size={16} />}
-              >
-                إضافة حساب يدوياً
-              </Button>
-            </div>
+            canManageAccounts ? (
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Button
+                  onClick={() => {
+                    seedAccounts();
+                  }}
+                  disabled={isSeeding}
+                  variant="success"
+                  isLoading={isSeeding}
+                  leftIcon={<ShieldCheck size={16} />}
+                >
+                  إنشاء الدليل القياسي
+                </Button>
+                <Button
+                  onClick={() => {
+                    setIsModalOpen(true);
+                  }}
+                  variant="secondary"
+                  leftIcon={<Plus size={16} />}
+                >
+                  إضافة حساب يدوياً
+                </Button>
+              </div>
+            ) : undefined
           }
         />
         <AddAccountModal

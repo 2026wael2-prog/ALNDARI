@@ -166,7 +166,9 @@ export const AlNadaryPrintHeader: React.FC<AlNadaryPrintHeaderProps> = ({
       <PrintTemplateEditorModal isOpen={editorOpen} onClose={() => setEditorOpen(false)} />
 
       {/* عنوان المستند في المنتصف */}
-      <div className="alnadary-doc-title">{documentTitle}</div>
+      <div className="alnadary-doc-title-wrap">
+        <div className="alnadary-doc-title">{documentTitle}</div>
+      </div>
 
       {/* بيانات العميل / المورد والرقم وطريقة الدفع */}
       <div className="alnadary-meta-grid">

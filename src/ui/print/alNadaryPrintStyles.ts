@@ -37,7 +37,7 @@ export const ALNADARY_PRINT_CSS = `
     display: table !important;
     width: 100% !important;
     table-layout: fixed !important;
-    padding: 0 0 6px 0;
+    padding: 4px 0 8px 0;
     box-sizing: border-box;
     border-collapse: collapse;
   }
@@ -126,50 +126,83 @@ export const ALNADARY_PRINT_CSS = `
   }
 
   .alnadary-header-branch {
-    margin-top: 2px;
-    font-size: 12px;
-    font-weight: 900;
-    color: #000;
-    line-height: 1.3;
+    display: inline-block;
+    margin-top: 4px;
+    padding: 2px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    background-color: #f8fafc !important;
+    font-size: 11px;
+    font-weight: 800;
+    color: #0f172a !important;
+    line-height: 1.35;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .alnadary-header-docmeta {
-    margin-top: 2px;
+    display: inline-block;
+    margin-top: 5px;
+    padding: 4px 10px;
+    border: 1px solid #0f172a;
+    border-radius: 5px;
+    background-color: #f8fafc !important;
     font-size: 11px;
     font-weight: 800;
-    line-height: 1.4;
+    line-height: 1.5;
     white-space: nowrap;
+    text-align: right;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .alnadary-solid-divider {
     border: 0;
-    border-top: 1.4px solid #000000;
-    margin: 2px 0 6px 0;
+    border-top: 2px solid #0f172a;
+    margin: 2px 0 8px 0;
   }
 
   .alnadary-dashed-divider {
     border: 0;
-    border-bottom: 1.6px dashed #000000;
-    margin: 6px 0 10px 0;
+    border-bottom: 1.2px dashed #94a3b8;
+    margin: 7px 0 10px 0;
   }
 
   /* ── 2. شريط عنوان المستند وبيانات الطرف ── */
-  .alnadary-doc-title {
+  .alnadary-doc-title-wrap {
     text-align: center;
-    font-size: 14px;
+    margin: 2px 0 8px 0;
+  }
+
+  .alnadary-doc-title {
+    display: inline-block;
+    text-align: center;
+    padding: 4px 26px;
+    border: 1.5px solid #0f172a;
+    border-radius: 6px;
+    background-color: #f1f5f9 !important;
+    font-size: 14.5px;
     font-weight: 900;
-    color: #000000 !important;
-    margin: 0 0 6px 0;
+    color: #0f172a !important;
+    margin: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .alnadary-meta-grid {
     display: table !important;
     width: 100% !important;
     table-layout: fixed !important;
-    margin: 6px 0 4px 0;
+    margin: 4px 0 4px 0;
+    padding: 7px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background-color: #fafafa !important;
     font-size: 12px;
     box-sizing: border-box;
-    border-collapse: collapse;
+    border-collapse: separate;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .alnadary-meta-col-right,
@@ -178,6 +211,7 @@ export const ALNADARY_PRINT_CSS = `
     width: 58% !important;
     vertical-align: top !important;
     text-align: right;
+    padding-inline-end: 10px;
   }
 
   .alnadary-meta-col-left,
@@ -186,6 +220,8 @@ export const ALNADARY_PRINT_CSS = `
     width: 42% !important;
     vertical-align: top !important;
     text-align: right;
+    padding-inline-start: 10px;
+    border-inline-start: 1px dashed #cbd5e1;
   }
 
   .alnadary-meta-item {

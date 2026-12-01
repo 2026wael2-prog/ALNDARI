@@ -20,6 +20,7 @@ import ProductCategory from './product_form/ProductCategory';
 import ProductFinancials from './product_form/ProductFinancials';
 import ProductStockInfo from './product_form/ProductStockInfo';
 import ProductDetails from './product_form/ProductDetails';
+import './addProductForm.css';
 
 interface Props {
   isOpen: boolean;
@@ -170,7 +171,7 @@ const AddProductModal: React.FC<Props> = ({
       footer={footer}
       {...(zIndex !== undefined && zIndex !== '' ? { zIndex } : {})}
     >
-      <div className="flex flex-col">
+      <div className="np-form flex flex-col">
         <div className="flex flex-row gap-6 border-b bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex w-32 shrink-0 flex-col gap-2">
             <ProductImageUploader setValue={setValue} watch={watch} />

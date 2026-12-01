@@ -1,4 +1,5 @@
 /* eslint-disable */
+import { useIsAnyFullscreen } from '../../ui/base/fullscreenState';
 import React, { Suspense, lazy, useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useProductsPaginated } from './hooks/useProductsPaginated';
@@ -84,6 +85,7 @@ const InventoryPage: React.FC = () => {
 
   const { t } = useTranslation();
   const isDesktop = useBreakpoint('lg');
+  const isAnyFullscreen = useIsAnyFullscreen();
   const breakpoint = useCurrentBreakpoint();
   const isWideDesktop = breakpoint === '3xl' || breakpoint === '4xl' || breakpoint === '5xl';
 
@@ -418,7 +420,7 @@ const InventoryPage: React.FC = () => {
 
         {/* Show modal on mobile/non-wide desktop, or when explicitly maximized */}
         <Suspense fallback={null}>
-          {selectedProduct && !isWideDesktop && (!isDesktop || isDetailsMaximized) && (
+          {selectedProduct && ((!isWideDesktop && (!isDesktop || isDetailsMaximized)) || isAnyFullscreen) && (
             <ProductDetailModal
               product={selectedProduct}
               onClose={() => {

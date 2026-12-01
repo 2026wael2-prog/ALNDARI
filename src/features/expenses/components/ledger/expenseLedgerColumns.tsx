@@ -2,17 +2,20 @@
 import type { Account, LedgerEntry } from '../../../accounting/types';
 import { isDebitNormalAccount } from '../../../accounting/utils/ledgerBalance';
 import { formatCurrency, formatNumberDisplay } from '@/core/utils';
+import { isRentLedgerAccount } from './types';
 
 export function getExpenseLedgerColumns(selectedAccount?: Account | null) {
   const code = selectedAccount?.code || '';
   const name = selectedAccount?.name || '';
+  const accountCurrency = (selectedAccount?.currency_code || 'SAR').toUpperCase();
+  const isForeignAccount = accountCurrency !== 'SAR';
   const isDebitNormal = isDebitNormalAccount(selectedAccount?.type);
   const isEmployeeOrCustody =
     code.startsWith('140') ||
     name.includes('راتب') ||
     name.includes('عهدة') ||
     name.includes('سلفة');
-  const isRentAccount = code.startsWith('240') || name.includes('إيجار') || name.includes('ايجار');
+  const isRentAccount = isRentLedgerAccount(code, name);
   const isCashbox = code.startsWith('101') || code.startsWith('102') || name.includes('صندوق');
 
   const debitTitle = isRentAccount
@@ -56,16 +59,29 @@ export function getExpenseLedgerColumns(selectedAccount?: Account | null) {
     {
       header: 'البيان والتفاصيل',
       accessor: (row: LedgerEntry) => {
+        const isOpeningRow = row.entry_number === 0 && row.description === 'رصيد افتتاحي';
         const isReversal =
           row.reference_type?.includes('void') ||
           row.reference_type?.includes('return') ||
           row.description.includes('عكس');
+        const openingIsCredit = isDebitNormal ? row.balance < 0 : row.balance > 0;
 
         return (
           <div className="flex flex-wrap items-center gap-1.5 py-0.5">
             <span className="text-xs font-bold text-gray-900 dark:text-slate-100">
-              {row.description}
+              {isOpeningRow ? 'رصيد سابق مرحّل' : row.description}
             </span>
+            {isOpeningRow && (
+              <span
+                className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-black ${
+                  openingIsCredit
+                    ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                    : 'border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+                }`}
+              >
+                {openingIsCredit ? 'مستحق له — رصيد سابق' : 'متبقي عليه — رصيد سابق'}
+              </span>
+            )}
             {isReversal && (
               <span className="inline-flex items-center rounded-md border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-black text-amber-800 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
                 قيد عكسي
@@ -115,16 +131,30 @@ export function getExpenseLedgerColumns(selectedAccount?: Account | null) {
         </div>
       ),
       className: 'w-36',
-      footer: (data: LedgerEntry[]) => (
-        <div className="flex flex-col items-start gap-0.5 text-left">
-          <span className="text-[10px] font-bold text-gray-500 dark:text-slate-400">
-            إجمالي عليه (+)
-          </span>
-          <span dir="ltr" className="font-mono text-xs font-black text-rose-700 dark:text-rose-400">
-            {formatCurrency(data.reduce((sum, row) => sum + (row.debit_amount || 0), 0))}
-          </span>
-        </div>
-      ),
+      footer: (data: LedgerEntry[]) => {
+        const sarTotal = data.reduce((sum, row) => sum + (row.debit_amount || 0), 0);
+        const foreignTotal = isForeignAccount
+          ? data.reduce(
+              (sum, row) =>
+                row.debit_amount > 0 &&
+                (row.currency_code || '').toUpperCase() === accountCurrency &&
+                (row.foreign_amount ?? 0) > 0
+                  ? sum + (row.foreign_amount ?? 0)
+                  : sum,
+              0
+            )
+          : 0;
+        return (
+          <div className="flex flex-col items-start gap-0.5 text-left">
+            <span className="text-[10px] font-bold text-gray-500 dark:text-slate-400">
+              إجمالي عليه (+)
+            </span>
+            <span dir="ltr" className="font-mono text-xs font-black text-rose-700 dark:text-rose-400">
+              {foreignTotal > 0 ? formatCurrency(foreignTotal, accountCurrency) : formatCurrency(sarTotal)}
+            </span>
+          </div>
+        );
+      },
     },
     {
       header: creditTitle,
@@ -161,19 +191,33 @@ export function getExpenseLedgerColumns(selectedAccount?: Account | null) {
         </div>
       ),
       className: 'w-36',
-      footer: (data: LedgerEntry[]) => (
-        <div className="flex flex-col items-start gap-0.5 text-left">
-          <span className="text-[10px] font-bold text-gray-500 dark:text-slate-400">
-            إجمالي له (-)
-          </span>
-          <span
-            dir="ltr"
-            className="font-mono text-xs font-black text-emerald-700 dark:text-emerald-400"
-          >
-            {formatCurrency(data.reduce((sum, row) => sum + (row.credit_amount || 0), 0))}
-          </span>
-        </div>
-      ),
+      footer: (data: LedgerEntry[]) => {
+        const sarTotal = data.reduce((sum, row) => sum + (row.credit_amount || 0), 0);
+        const foreignTotal = isForeignAccount
+          ? data.reduce(
+              (sum, row) =>
+                row.credit_amount > 0 &&
+                (row.currency_code || '').toUpperCase() === accountCurrency &&
+                (row.foreign_amount ?? 0) > 0
+                  ? sum + (row.foreign_amount ?? 0)
+                  : sum,
+              0
+            )
+          : 0;
+        return (
+          <div className="flex flex-col items-start gap-0.5 text-left">
+            <span className="text-[10px] font-bold text-gray-500 dark:text-slate-400">
+              إجمالي له (-)
+            </span>
+            <span
+              dir="ltr"
+              className="font-mono text-xs font-black text-emerald-700 dark:text-emerald-400"
+            >
+              {foreignTotal > 0 ? formatCurrency(foreignTotal, accountCurrency) : formatCurrency(sarTotal)}
+            </span>
+          </div>
+        );
+      },
     },
     {
       header: 'الرصيد التراكمي (له / عليه)',
@@ -238,8 +282,15 @@ export function getExpenseLedgerColumns(selectedAccount?: Account | null) {
       footer: (data: LedgerEntry[]) => {
         const lastRow = data.length > 0 ? data[data.length - 1] : null;
         const finalBal = lastRow ? lastRow.balance : 0;
+        const finalForeign = lastRow?.foreign_balance;
+        const useForeign = isForeignAccount && finalForeign !== undefined;
         const isCredit = isDebitNormal ? finalBal < 0 : finalBal > 0;
         const isZero = finalBal > -0.001 && finalBal < 0.001;
+        const displayMag = useForeign
+          ? Math.abs(finalForeign ?? 0)
+          : finalBal < 0
+            ? -finalBal
+            : finalBal;
 
         return (
           <div className="flex flex-col items-start gap-0.5 text-left">
@@ -267,7 +318,7 @@ export function getExpenseLedgerColumns(selectedAccount?: Account | null) {
                       : 'text-rose-700 dark:text-rose-400'
                   }`}
                 >
-                  {formatCurrency(finalBal < 0 ? -finalBal : finalBal)}
+                  {formatCurrency(displayMag, useForeign ? accountCurrency : 'SAR')}
                 </span>
               </div>
             )}

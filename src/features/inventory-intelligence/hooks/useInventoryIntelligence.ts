@@ -71,14 +71,19 @@ export function useIntelligenceConfig() {
   const { user } = useAuthStore();
   const companyId = user?.company_id ?? '';
 
-  return useQuery({
+  const query = useQuery({
     queryKey: ['inventory_intelligence_config', companyId],
     queryFn: () => intelligenceService.getConfig(companyId),
     enabled: Boolean(companyId),
-    initialData: DEFAULT_ENGINE_CONFIG,
+    placeholderData: DEFAULT_ENGINE_CONFIG,
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
+
+  return {
+    ...query,
+    data: query.data ?? DEFAULT_ENGINE_CONFIG,
+  };
 }
 
 export function useRecommendationHistory(enabled = true) {
@@ -142,6 +147,8 @@ export function useIntelligenceMutations() {
     onSuccess: (_, vars) => {
       void queryClient.invalidateQueries({ queryKey: ['inventory_intelligence_history'] });
       void queryClient.invalidateQueries({ queryKey: ['inventory_intelligence'] });
+      void queryClient.invalidateQueries({ queryKey: ['inventory_intelligence_summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['inventory_intelligence_products_page'] });
       const msg =
         vars.status === 'approved'
           ? 'تم اعتماد التوصية وتسجيلها في سجل القرارات'
@@ -166,6 +173,8 @@ export function useIntelligenceMutations() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['inventory_intelligence_config'] });
       void queryClient.invalidateQueries({ queryKey: ['inventory_intelligence'] });
+      void queryClient.invalidateQueries({ queryKey: ['inventory_intelligence_summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['inventory_intelligence_products_page'] });
       showToast('تم حفظ إعدادات المحرك وإعادة احتساب التوقعات', 'success');
     },
     onError: (err: Error) => {

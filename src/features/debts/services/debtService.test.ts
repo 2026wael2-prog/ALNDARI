@@ -80,8 +80,8 @@ describe('debtsService.prepareReminder', () => {
       { companyName: 'الجعفري', signature: 'التحصيل' }
     );
     expect(prepared.message).toContain('250.00');
-    expect(prepared.recipient).toBe('777123456');
-    expect(prepared.whatsappLink).toContain('https://wa.me/777123456?text=');
+    expect(prepared.recipient).toBe('967777123456');
+    expect(prepared.whatsappLink).toContain('https://wa.me/967777123456?text=');
     expect(prepared.phoneMissing).toBe(false);
   });
 

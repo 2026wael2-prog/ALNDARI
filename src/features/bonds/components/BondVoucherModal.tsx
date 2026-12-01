@@ -224,6 +224,11 @@ export const BondVoucherModal: React.FC<BondVoucherModalProps> = ({
     return await generatePDFBlob(target);
   };
 
+  const generateBondExcelBlob = async (): Promise<Blob> => {
+    const { generateSingleBondExcelBlob } = await import('../../../core/utils/bondExcelExporter');
+    return await generateSingleBondExcelBlob(company, bond);
+  };
+
   const waHeader = headerConfig?.whatsapp
     ? buildWhatsappHeader(headerConfig.whatsapp, {
         name: headerConfig.details.companyNameOverride || company.name_ar,
@@ -371,13 +376,17 @@ export const BondVoucherModal: React.FC<BondVoucherModalProps> = ({
           setIsWhatsAppModalOpen(false);
         }}
         title={`${meta.voucherTitle} #${bond.payment_number}`}
+        partyName={bond.party_name || undefined}
         defaultPhone={resolvedPartyPhone}
         textMessage={bondWhatsAppText}
         pdfFileName={`${meta.voucherTitle.replace(/\s+/g, '_')}_${bond.payment_number}`}
         pdfCaption={`مرفق ${meta.voucherTitle} رقم ${bond.payment_number} بصيغة PDF`}
+        excelFileName={`${meta.voucherTitle.replace(/\s+/g, '_')}_${bond.payment_number}.xlsx`}
+        excelCaption={`مرفق ${meta.voucherTitle} رقم ${bond.payment_number} بصيغة Excel`}
         pdfReadyTrigger={isBalanceReady}
         referenceId={bond.id}
         onGeneratePdfBlob={generateBondPdfBlob}
+        onGenerateExcelBlob={generateBondExcelBlob}
       />
     </>
   );

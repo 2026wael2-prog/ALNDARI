@@ -54,7 +54,11 @@ export const partiesService = {
 
   getTransactionDetails: fetchStatementTransactionDetails,
 
-  getCategoriesWithStats: async (companyId: string, type: PartyType): Promise<PartyCategory[]> => {
+  getCategoriesWithStats: async (
+    companyId: string,
+    type: PartyType,
+    branchId?: string | null
+  ): Promise<PartyCategory[]> => {
     const { data: categories, error: catError } = await supabase
       .from('party_categories')
       .select('*')
@@ -64,7 +68,7 @@ export const partiesService = {
 
     if (catError) throw catError;
 
-    const { data: parties } = await partiesApi.getParties(companyId, type);
+    const { data: parties } = await partiesApi.getParties(companyId, type, branchId);
     const partyList = Array.isArray(parties) ? parties : [];
 
     return (Array.isArray(categories) ? categories : []).map((cat: Record<string, unknown>) => {
@@ -93,15 +97,19 @@ export const partiesService = {
     id?: string,
     branchId?: string | null
   ) => {
-    const sanitizedData = await validateAndSanitizePartyData(companyId, data, id);
+    const effectiveBranchId = data.branch_id ?? branchId ?? null;
+    const sanitizedData = await validateAndSanitizePartyData(
+      companyId,
+      data,
+      id,
+      effectiveBranchId
+    );
 
     try {
       if (id) {
         const { error } = await partiesApi.updateParty(id, sanitizedData);
         if (error) throw parseError(error);
       } else {
-        const effectiveBranchId =
-          branchId ?? (data as { branch_id?: string | null }).branch_id ?? null;
         const { error } = await partiesApi.createParty(sanitizedData, companyId, effectiveBranchId);
         if (error) throw parseError(error);
       }
@@ -153,8 +161,13 @@ export const partiesService = {
     return true;
   },
 
-  search: async (companyId: string, type: PartyType, query: string) => {
-    const { data, error } = await partiesApi.search(companyId, type, query);
+  search: async (
+    companyId: string,
+    type: PartyType,
+    query: string,
+    branchId?: string | null
+  ) => {
+    const { data, error } = await partiesApi.search(companyId, type, query, branchId);
     if (error) throw parseError(error);
     return (data || []) as unknown as Party[];
   },
@@ -169,12 +182,47 @@ export const partiesService = {
     return data;
   },
 
-  getOrCreateGeneralParty: async (companyId: string, type: PartyType): Promise<Party> => {
+  getOrCreateGeneralParty: async (
+    companyId: string,
+    type: PartyType,
+    branchId?: string | null
+  ): Promise<Party> => {
     const name = type === 'customer' ? 'الزبون العام' : 'المورد العام';
+
+    if (type === 'customer' && branchId) {
+      const { data: branchExact, error: branchErr } = await supabase
+        .from('parties')
+        .select('*')
+        .eq('company_id', companyId)
+        .eq('type', 'customer')
+        .eq('branch_id', branchId)
+        .eq('name', name)
+        .is('deleted_at', null)
+        .limit(1);
+      if (branchErr) throw parseError(branchErr);
+      if (branchExact && branchExact.length > 0) {
+        return branchExact[0] as unknown as Party;
+      }
+
+      const { data: created, error: createError } = await partiesApi.createParty(
+        {
+          name,
+          type: 'customer',
+          status: 'active',
+          branch_id: branchId,
+        },
+        companyId,
+        branchId
+      );
+      if (createError) throw parseError(createError);
+      return created as unknown as Party;
+    }
+
     const { data: searchResults, error: searchError } = await partiesApi.search(
       companyId,
       type,
-      name
+      name,
+      branchId
     );
     if (searchError) throw parseError(searchError);
 
@@ -186,8 +234,10 @@ export const partiesService = {
         name,
         type: type === 'all' ? 'customer' : type,
         status: 'active',
+        ...(branchId ? { branch_id: branchId } : {}),
       },
-      companyId
+      companyId,
+      branchId
     );
 
     if (createError) throw parseError(createError);

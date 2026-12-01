@@ -11,6 +11,7 @@ import { partyCache } from './lib/party-cache';
 import { filterPartiesSmart } from '../../core/utils/partySearch';
 import { invalidateByPreset } from '../../lib/invalidation';
 import { useBranchFilter } from '../branches/hooks/useBranchFilter';
+import { useCustomerBranchScope } from '../branches/hooks/useCustomerBranchScope';
 
 export const useCustomers = (searchTerm = '', options?: { allBranches?: boolean }) =>
   useParties('customer', searchTerm, options);
@@ -25,7 +26,13 @@ export const useParties = (
   const { user } = useAuthStore();
   const companyId = user?.company_id;
   const { branchId: activeBranchId } = useBranchFilter();
-  const branchId = options?.allBranches ? null : activeBranchId;
+  const { branchId: customerBranchId } = useCustomerBranchScope();
+  const branchId =
+    type === 'customer' || type === 'all'
+      ? customerBranchId
+      : options?.allBranches
+        ? null
+        : (activeBranchId ?? customerBranchId);
 
   const query = useQuery({
     queryKey: ['parties', companyId, type, branchId],
@@ -76,11 +83,14 @@ export const useParties = (
 
 export const useCategories = (type: PartyType) => {
   const { user } = useAuthStore();
+  const { branchId: activeBranchId } = useBranchFilter();
+  const { branchId: customerBranchId } = useCustomerBranchScope();
+  const scopedBranchId = type === 'customer' ? customerBranchId : activeBranchId;
   return useQuery({
-    queryKey: ['party_categories', user?.company_id, type],
+    queryKey: ['party_categories', user?.company_id, type, scopedBranchId],
     queryFn: () =>
       user?.company_id
-        ? partiesService.getCategoriesWithStats(user.company_id, type)
+        ? partiesService.getCategoriesWithStats(user.company_id, type, scopedBranchId)
         : Promise.resolve([]),
     enabled: !!user?.company_id,
     select: data => (Array.isArray(data) ? data : []),
@@ -95,19 +105,21 @@ export const useStatement = (
   const { user } = useAuthStore();
   const companyId = user?.company_id;
   const { branchId } = useBranchFilter();
+  const { branchId: customerBranchId } = useCustomerBranchScope();
+  const scopedBranchId = type === 'customer' ? customerBranchId : (branchId ?? customerBranchId);
   return useQuery({
     queryKey: [
       'party_statement_v4',
       partyId,
       companyId,
-      branchId,
+      scopedBranchId,
       options?.startDate,
       options?.endDate,
       options?.currencyCode,
     ],
     queryFn: () =>
       partyId && companyId
-        ? partiesService.getStatement(partyId, type, { ...options, branchId }, companyId)
+        ? partiesService.getStatement(partyId, type, { ...options, branchId: scopedBranchId }, companyId)
         : Promise.resolve([]),
     enabled: !!partyId && !!companyId,
   });
@@ -118,11 +130,13 @@ export const usePartyMutations = (type: PartyType) => {
   const { user } = useAuthStore();
   const { showToast } = useFeedbackStore();
   const { branchId } = useBranchFilter();
+  const { branchId: customerBranchId } = useCustomerBranchScope();
+  const scopedBranchId = type === 'customer' ? customerBranchId : branchId;
 
   const saveParty = useMutation({
     mutationFn: async ({ data, id }: { data: PartyFormData; id?: string }) => {
       if (!user?.company_id) throw new Error('Authentication required');
-      return partiesService.saveParty(user.company_id, data, id, branchId);
+      return partiesService.saveParty(user.company_id, data, id, scopedBranchId);
     },
     onSuccess: () => {
       // Read the *current* user instead of the render-closure value: if the user
@@ -146,7 +160,9 @@ export const usePartyMutations = (type: PartyType) => {
           variables: {
             ...variables.data,
             branch_id:
-              (variables.data as { branch_id?: string | null })?.branch_id || branchId || null,
+              (variables.data as { branch_id?: string | null })?.branch_id ||
+              scopedBranchId ||
+              null,
             id: variables.id,
             company_id: currentUser?.company_id,
             type,
@@ -245,11 +261,14 @@ export const useCategoryMutations = (type: PartyType) => {
 
 export const usePartySearch = (type: PartyType, query: string) => {
   const { user } = useAuthStore();
+  const { branchId: activeBranchId } = useBranchFilter();
+  const { branchId: customerBranchId } = useCustomerBranchScope();
+  const scopedBranchId = type === 'customer' || type === 'all' ? customerBranchId : activeBranchId;
   return useQuery({
-    queryKey: ['party_search', type, query, user?.company_id],
+    queryKey: ['party_search', type, query, user?.company_id, scopedBranchId],
     queryFn: () =>
       user?.company_id && query.length > 1
-        ? partiesService.search(user.company_id, type, query)
+        ? partiesService.search(user.company_id, type, query, scopedBranchId)
         : Promise.resolve([]),
     enabled: !!user?.company_id && query.length > 1,
   });

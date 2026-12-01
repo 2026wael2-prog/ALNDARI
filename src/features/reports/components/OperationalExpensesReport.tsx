@@ -74,18 +74,21 @@ const useOperationalExpenses = (days = 1) => {
           total: Number(row.net_expense || 0),
           count: Number(row.line_count || 0),
         }))
-        .filter(a => a.total > 0)
+        .filter(a => Math.abs(a.total) > 0.001)
         .sort((a, b) => b.total - a.total);
 
       const totalExpenses = expensesByAccount.reduce((s, a) => s + a.total, 0);
       const transactionCount = expensesByAccount.reduce((s, a) => s + a.count, 0);
 
-      // Pie chart data
-      const chartData = expensesByAccount.slice(0, 8).map((a, i) => ({
-        name: a.name,
-        value: a.total,
-        fill: COLORS[i % COLORS.length] || '#ef4444',
-      }));
+      // Pie chart data (only positive expense slices)
+      const chartData = expensesByAccount
+        .filter(a => a.total > 0)
+        .slice(0, 8)
+        .map((a, i) => ({
+          name: a.name,
+          value: a.total,
+          fill: COLORS[i % COLORS.length] || '#ef4444',
+        }));
 
       // If there are more than 8, group the rest as "أخرى"
       if (expensesByAccount.length > 8) {

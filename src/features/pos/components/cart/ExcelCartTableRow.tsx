@@ -1,7 +1,7 @@
 import React from 'react';
 import { Trash2, AlertTriangle } from 'lucide-react';
 import { cn, formatCurrency } from '../../../../core/utils';
-import type { SalesCartItem } from '../../../sales/store';
+import { useSalesStore, type SalesCartItem } from '../../../sales/store';
 import { PriceCellInput } from './PriceCellInput';
 import { QuantityCell } from './QuantityCell';
 
@@ -209,27 +209,30 @@ const CartTotalCell: React.FC<{
   isActive: boolean;
   activeCellRef: React.RefObject<HTMLTableCellElement | null>;
   onClick: () => void;
-}> = ({ total, isActive, activeCellRef, onClick }) => (
-  <td
-    ref={isActive ? activeCellRef : undefined}
-    onClick={onClick}
-    className={cn(
-      'relative cursor-pointer border-b border-l border-slate-200 px-1 py-0.5 text-left align-middle dark:border-slate-700/80',
-      isActive &&
-        'z-10 bg-blue-50/50 ring-2 ring-inset ring-blue-600 dark:bg-blue-900/20 dark:ring-blue-500'
-    )}
-  >
-    <span
-      dir="ltr"
-      className="block truncate font-mono text-[10px] font-black text-slate-900 dark:text-slate-100"
+}> = ({ total, isActive, activeCellRef, onClick }) => {
+  const currency = useSalesStore(s => s.currency);
+  return (
+    <td
+      ref={isActive ? activeCellRef : undefined}
+      onClick={onClick}
+      className={cn(
+        'relative cursor-pointer border-b border-l border-slate-200 px-1 py-0.5 text-left align-middle dark:border-slate-700/80',
+        isActive &&
+          'z-10 bg-blue-50/50 ring-2 ring-inset ring-blue-600 dark:bg-blue-900/20 dark:ring-blue-500'
+      )}
     >
-      {formatCurrency(total)}
-    </span>
-    {isActive && (
-      <span className="rounded-xs pointer-events-none absolute -bottom-1 -left-1 z-20 h-2 w-2 bg-blue-600 dark:bg-blue-500" />
-    )}
-  </td>
-);
+      <span
+        dir="ltr"
+        className="block truncate font-mono text-[10px] font-black text-slate-900 dark:text-slate-100"
+      >
+        {formatCurrency(total, currency)}
+      </span>
+      {isActive && (
+        <span className="rounded-xs pointer-events-none absolute -bottom-1 -left-1 z-20 h-2 w-2 bg-blue-600 dark:bg-blue-500" />
+      )}
+    </td>
+  );
+};
 
 const CartActionCell: React.FC<{
   productId: string;

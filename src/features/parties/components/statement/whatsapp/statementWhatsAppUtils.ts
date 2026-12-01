@@ -1,4 +1,5 @@
 import { formatLocalDate } from '../../../../../core/utils/dateUtils';
+import { resolveWhatsAppPhone } from '../../../../../core/utils/whatsapp';
 import type { CompanyInfo } from '../../../utils/statementExcelExporter';
 import type { StatementMovement } from '../../../service';
 
@@ -43,13 +44,7 @@ export const summarizeByCurrency = (
   return Array.from(summaries.values());
 };
 
-export const formatToPhone = (rawPhone: string): string => {
-  const digits = rawPhone.replace(/[^\d]/g, '');
-  if (digits.startsWith('00')) return digits.slice(2);
-  if (digits.startsWith('0')) return `967${digits.slice(1)}`;
-  if (digits.length === 9) return `967${digits}`;
-  return digits;
-};
+export const formatToPhone = (rawPhone: string): string => resolveWhatsAppPhone(rawPhone);
 
 export const hasTextValue = (val: string | null | undefined): val is string =>
   val !== null && val !== undefined && val.length > 0;

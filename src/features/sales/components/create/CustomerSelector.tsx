@@ -102,7 +102,7 @@ const CustomerSelector: React.FC<Props> = ({ compact = false, onAddNewCustomer }
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
-  const { data: allParties, isLoading } = useParties('all', query, { allBranches: true });
+  const { data: allParties, isLoading } = useParties('all', query);
 
   const partyTypeMap = useMemo(() => {
     const m = new Map<string, string>();

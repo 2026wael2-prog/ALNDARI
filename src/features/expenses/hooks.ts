@@ -136,7 +136,10 @@ export const useExpenseActions = () => {
   });
 
   const remove = useMutation({
-    mutationFn: (id: string) => expensesService.deleteExpense(id),
+    mutationFn: async (id: string) => {
+      await assertPermission('expenses:delete', 'حذف / إلغاء مصروف');
+      return expensesService.deleteExpense(id);
+    },
     onSuccess: () => {
       invalidateByPreset(queryClient, 'expense');
       showToast('تم إلغاء المصروف وإنشاء القيد العكسي بنجاح', 'success');

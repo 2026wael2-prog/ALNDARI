@@ -11,7 +11,7 @@ import { ExpenseLedgerPrintHeader } from './ledger/ExpenseLedgerPrintHeader';
 import { ExpenseLedgerSummaryCards } from './ledger/ExpenseLedgerSummaryCards';
 import { ExpenseLedgerToolbar } from './ledger/ExpenseLedgerToolbar';
 import { getExpenseLedgerColumns } from './ledger/expenseLedgerColumns';
-import type { AccountFilterType, LedgerMetrics } from './ledger/types';
+import { isRentLedgerAccount, type AccountFilterType, type LedgerMetrics } from './ledger/types';
 import type { DatePreset } from '@/core/types/invoiceSearch';
 import { getDateRangeForPreset } from '@/core/utils/dateUtils';
 
@@ -108,16 +108,7 @@ export const ExpenseLedgerView: React.FC<Props> = ({ initialAccountId, onBackToL
       );
     }
     if (accountFilterType === 'rent') {
-      return accounts.filter(
-        a =>
-          a.code.startsWith('240') ||
-          a.code === 'MZ-121556' ||
-          a.code === 'MZ-1211209' ||
-          a.name.includes('إيجار') ||
-          a.name.includes('ايجار') ||
-          a.name.includes('أجار') ||
-          a.name.includes('اجار')
-      );
+      return accounts.filter(a => isRentLedgerAccount(a.code, a.name));
     }
     if (accountFilterType === 'cash') {
       return accounts.filter(
@@ -129,8 +120,33 @@ export const ExpenseLedgerView: React.FC<Props> = ({ initialAccountId, onBackToL
 
   // Opening & Closing calculations
   const ledgerMetrics: LedgerMetrics = useMemo(() => {
+    const accountCurrency = (selectedAccount?.currency_code || 'SAR').toUpperCase();
+    const isForeignAccount = accountCurrency !== 'SAR';
     const totalDebit = ledger.reduce((sum, r) => sum + (r.debit_amount || 0), 0);
     const totalCredit = ledger.reduce((sum, r) => sum + (r.credit_amount || 0), 0);
+    const totalDebitForeign = isForeignAccount
+      ? ledger.reduce(
+          (sum, r) =>
+            r.debit_amount > 0 &&
+            (r.currency_code || '').toUpperCase() === accountCurrency &&
+            (r.foreign_amount ?? 0) > 0
+              ? sum + (r.foreign_amount ?? 0)
+              : sum,
+          0
+        )
+      : undefined;
+    const totalCreditForeign = isForeignAccount
+      ? ledger.reduce(
+          (sum, r) =>
+            r.credit_amount > 0 &&
+            (r.currency_code || '').toUpperCase() === accountCurrency &&
+            (r.foreign_amount ?? 0) > 0
+              ? sum + (r.foreign_amount ?? 0)
+              : sum,
+          0
+        )
+      : undefined;
+    const openingRow = ledger.find(r => r.entry_number === 0 && r.description === 'رصيد افتتاحي');
     const lastRow = ledger.length > 0 ? ledger[ledger.length - 1] : null;
     const closingBalance = lastRow ? lastRow.balance : 0;
     const closingForeignBalance = lastRow ? lastRow.foreign_balance : undefined;
@@ -140,26 +156,61 @@ export const ExpenseLedgerView: React.FC<Props> = ({ initialAccountId, onBackToL
       totalCredit,
       closingBalance,
       closingForeignBalance,
+      totalDebitForeign,
+      totalCreditForeign,
+      openingBalance: openingRow ? openingRow.balance : undefined,
+      openingForeignBalance: openingRow ? openingRow.foreign_balance : undefined,
       count: ledger.length,
     };
-  }, [ledger]);
+  }, [ledger, selectedAccount?.currency_code]);
 
   const handleExport = () => {
     if (!selectedAccount || ledger.length === 0) return;
-    const headers = [
-      'التاريخ',
-      'رقم القيد',
-      'البيان والتفاصيل',
-      'الطرف',
-      'عليه (صرف +)',
-      'له (سداد -)',
-      'الرصيد التراكمي (له / عليه)',
-    ];
+    const accountCurrency = (selectedAccount.currency_code || 'SAR').toUpperCase();
+    const isForeignAccount = accountCurrency !== 'SAR';
+    const headers = isForeignAccount
+      ? [
+          'التاريخ',
+          'رقم القيد',
+          'البيان والتفاصيل',
+          'الطرف',
+          `عليه (${accountCurrency})`,
+          `له (${accountCurrency})`,
+          `الرصيد التراكمي (${accountCurrency})`,
+          'المعادل بالريال السعودي (SAR)',
+        ]
+      : [
+          'التاريخ',
+          'رقم القيد',
+          'البيان والتفاصيل',
+          'الطرف',
+          'عليه (صرف +)',
+          'له (سداد -)',
+          'الرصيد التراكمي (له / عليه)',
+        ];
     const isDebitNormal = isDebitNormalAccount(selectedAccount.type);
     const rows = ledger.map(r => {
       const isCredit = isDebitNormal ? r.balance < 0 : r.balance > 0;
       const isZero = r.balance > -0.001 && r.balance < 0.001;
       const statusText = isZero ? 'متزن' : isCredit ? 'له' : 'عليه';
+      if (isForeignAccount) {
+        const matchesForeign = (r.currency_code || '').toUpperCase() === accountCurrency && (r.foreign_amount ?? 0) > 0;
+        const debitVal = r.debit_amount > 0 ? (matchesForeign ? (r.foreign_amount ?? 0) : r.debit_amount) : 0;
+        const creditVal = r.credit_amount > 0 ? (matchesForeign ? (r.foreign_amount ?? 0) : r.credit_amount) : 0;
+        const foreignBal = r.foreign_balance ?? 0;
+        const absForeignBal = foreignBal < 0 ? -foreignBal : foreignBal;
+        const absSarBal = r.balance < 0 ? -r.balance : r.balance;
+        return [
+          r.date,
+          r.entry_number > 0 ? `#${r.entry_number}` : '-',
+          r.entry_number === 0 && r.description === 'رصيد افتتاحي' ? 'رصيد سابق مرحّل' : r.description,
+          r.party_name || '-',
+          debitVal,
+          creditVal,
+          `${statusText}: ${absForeignBal} ${accountCurrency}`,
+          `${statusText}: ${absSarBal} SAR`,
+        ];
+      }
       return [
         r.date,
         r.entry_number > 0 ? `#${r.entry_number}` : '-',

@@ -12,12 +12,19 @@ export interface SuspendedOrder {
   id: string;
   items: SalesCartItem[];
   customer: SuspendedCustomer | null;
+  currency?: string;
+  exchangeRate?: number;
   time: string;
 }
 
 export interface POSState {
   suspendedOrders: SuspendedOrder[];
-  suspendCurrentOrder: (items: SalesCartItem[], customer: SuspendedCustomer | null) => void;
+  suspendCurrentOrder: (
+    items: SalesCartItem[],
+    customer: SuspendedCustomer | null,
+    currency?: string,
+    exchangeRate?: number
+  ) => void;
   resumeOrder: (id: string) => SuspendedOrder | undefined;
   removeSuspended: (id: string) => void;
 }
@@ -27,11 +34,13 @@ export const usePOSStore = create<POSState>()(
     (set, get) => ({
       suspendedOrders: [],
 
-      suspendCurrentOrder: (items, customer) => {
-        const newOrder = {
+      suspendCurrentOrder: (items, customer, currency, exchangeRate) => {
+        const newOrder: SuspendedOrder = {
           id: `SUS-${Date.now()}`,
           items,
           customer,
+          ...(currency !== undefined ? { currency } : {}),
+          ...(exchangeRate !== undefined ? { exchangeRate } : {}),
           time: new Date().toLocaleTimeString('ar-SA-u-nu-latn'),
         };
         set({ suspendedOrders: [...get().suspendedOrders, newOrder] });

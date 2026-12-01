@@ -10,7 +10,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useAuthStore } from '../../auth/store';
 import { debtsService } from '../services/debtService';
 import { debtApi, debtMessageApi, EMPTY_CHANNEL_CONFIG } from '../api/debtApi';
-import { useBranchFilter } from '../../branches/hooks/useBranchFilter';
+import { useCustomerBranchScope } from '../../branches/hooks/useCustomerBranchScope';
 import type {
   DebtAnalytics,
   DebtFollowupConfig,
@@ -94,7 +94,7 @@ const useDebtQuery = <T>({
 };
 
 export const useDebtDashboard = (): UseQueryResult<FollowUpDashboardRow[]> => {
-  const { branchId } = useBranchFilter();
+  const { branchId } = useCustomerBranchScope();
   return useDebtQuery<FollowUpDashboardRow[]>({
     scope: 'dashboard',
     extra: [branchId],
@@ -105,7 +105,7 @@ export const useDebtDashboard = (): UseQueryResult<FollowUpDashboardRow[]> => {
 };
 
 export const useDebtAnalytics = (): UseQueryResult<DebtAnalytics | null> => {
-  const { branchId } = useBranchFilter();
+  const { branchId } = useCustomerBranchScope();
   return useDebtQuery<DebtAnalytics | null>({
     scope: 'analytics',
     extra: [branchId],
@@ -116,7 +116,7 @@ export const useDebtAnalytics = (): UseQueryResult<DebtAnalytics | null> => {
 };
 
 export const useDebtTodayTasks = (): UseQueryResult<TodayTask[]> => {
-  const { branchId } = useBranchFilter();
+  const { branchId } = useCustomerBranchScope();
   return useDebtQuery<TodayTask[]>({
     scope: 'today_tasks',
     extra: [branchId],
@@ -131,7 +131,7 @@ export const useDebtTodayTasks = (): UseQueryResult<TodayTask[]> => {
  * log_collection_activity لم تكن أي شاشة تعرضه، فتضيع مواعيد المتابعة.
  */
 export const useDebtFollowupActions = (): UseQueryResult<DebtFollowupAction[]> => {
-  const { branchId } = useBranchFilter();
+  const { branchId } = useCustomerBranchScope();
   return useDebtQuery<DebtFollowupAction[]>({
     scope: 'followup_actions',
     extra: [branchId],
@@ -155,7 +155,7 @@ export interface DebtTaskQueueFilters {
 export const useDebtTaskQueue = (
   filters: DebtTaskQueueFilters = {}
 ): UseQueryResult<DebtTaskQueueRow[]> => {
-  const { branchId } = useBranchFilter();
+  const { branchId } = useCustomerBranchScope();
   const windowDays = filters.windowDays ?? 7;
   const limit = filters.limit ?? 200;
   const collectorId = filters.collectorId ?? null;
@@ -181,7 +181,7 @@ export const useDebtPriorityQueue = (
   bucket: DebtQueueBucket = 'all',
   limit = 50
 ): UseQueryResult<DebtPriorityQueueRow[]> => {
-  const { branchId } = useBranchFilter();
+  const { branchId } = useCustomerBranchScope();
   return useDebtQuery<DebtPriorityQueueRow[]>({
     scope: 'priority_queue',
     extra: [branchId, bucket, limit],
@@ -214,7 +214,7 @@ export const useDebtCollectors = (): UseQueryResult<DebtCollector[]> =>
 export const useDebtCollectorAssignments = (): UseQueryResult<
   Record<string, { collectorId: string; collectorName: string }>
 > => {
-  const { branchId } = useBranchFilter();
+  const { branchId } = useCustomerBranchScope();
   return useDebtQuery<Record<string, { collectorId: string; collectorName: string }>>({
     scope: 'collector_assignments',
     extra: [branchId],
@@ -228,7 +228,7 @@ export const useDebtPromises = (filters?: {
   partyId?: string;
   status?: string;
 }): UseQueryResult<PaymentPromiseWithParty[]> => {
-  const { branchId } = useBranchFilter();
+  const { branchId } = useCustomerBranchScope();
   return useDebtQuery<PaymentPromiseWithParty[]>({
     scope: 'promises',
     extra: [branchId, filters?.partyId ?? '', filters?.status ?? ''],
@@ -247,7 +247,7 @@ export const useDebtTemplates = (activeOnly = true): UseQueryResult<DebtMessageT
   });
 
 export const useDebtMessageLog = (status?: string): UseQueryResult<DebtMessageLogWithParty[]> => {
-  const { branchId } = useBranchFilter();
+  const { branchId } = useCustomerBranchScope();
   return useDebtQuery<DebtMessageLogWithParty[]>({
     scope: 'message_log',
     extra: [branchId, status ?? ''],
@@ -261,7 +261,7 @@ export const useDebtMessageLog = (status?: string): UseQueryResult<DebtMessageLo
  * بحد 200 صفاً في قائمة الصادر ولا بفلتر الحالة المعروض.
  */
 export const useDebtFailedMessagesCount = (): UseQueryResult<number> => {
-  const { branchId } = useBranchFilter();
+  const { branchId } = useCustomerBranchScope();
   return useDebtQuery<number>({
     scope: 'message_log_failed_count',
     extra: [branchId],
@@ -293,7 +293,7 @@ export const useDebtFollowupConfig = (): UseQueryResult<DebtFollowupConfig | nul
   });
 
 export const useDebtOpeningBalances = (partyId?: string): UseQueryResult<PartyOpeningBalance[]> => {
-  const { branchId } = useBranchFilter();
+  const { branchId } = useCustomerBranchScope();
   return useDebtQuery<PartyOpeningBalance[]>({
     scope: 'opening_balances',
     extra: [branchId, partyId ?? ''],

@@ -1,5 +1,5 @@
 /* eslint-disable max-lines-per-function, max-params, @typescript-eslint/explicit-function-return-type */
-import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import type { BondFormData, BondType } from '../types';
 import { useAccounts, usePaymentAccounts } from '../../accounting/hooks/index';
@@ -69,7 +69,7 @@ export function useBondForm(
   const [partyQuery, setPartyQuery] = useState('');
   const [showPartyDropdown, setShowPartyDropdown] = useState(false);
 
-  const { data: allParties } = useParties('all', partyQuery, { allBranches: true });
+  const { data: allParties } = useParties('all', partyQuery);
   const parties = useMemo(() => allParties || [], [allParties]);
 
   const idempotencyKeyRef = React.useRef(createIdempotencyKey('bond'));
@@ -126,13 +126,16 @@ export function useBondForm(
     preserveNextRateRef,
   });
 
+  const allAccountsRef = useRef(allAccounts);
+  allAccountsRef.current = allAccounts;
+
   useEffect(() => {
     if (!isOpen) return;
     idempotencyKeyRef.current = createIdempotencyKey('bond');
     preserveNextRateRef.current = false;
     resetInvoiceLink();
     const targetAccount = defaultAccountId
-      ? allAccounts?.find(a => a.id === defaultAccountId)
+      ? allAccountsRef.current?.find(a => a.id === defaultAccountId)
       : undefined;
     reset({
       type,
@@ -146,7 +149,7 @@ export function useBondForm(
     setPartyQuery('');
     setShowPartyDropdown(false);
     numericInputs.resetNumericInputs();
-  }, [isOpen, type, reset, defaultAccountId, allAccounts, numericInputs.resetNumericInputs, resetInvoiceLink]);
+  }, [isOpen, type, reset, defaultAccountId, numericInputs.resetNumericInputs, resetInvoiceLink]);
 
   useEffect(() => {
     if (!isOpen || !prefill) return;

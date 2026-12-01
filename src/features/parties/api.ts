@@ -47,12 +47,15 @@ const toCleanStr = (val: unknown): string | null => {
   return trimmed.length > 0 ? trimmed : null;
 };
 
+let partyCurrenciesBranchRpcUnavailable = false;
+
 /**
  * واجهة التفاعل مع جدول العملاء والموردين
  * تتبع هيكلية قاعدة البيانات v2.0
  */
 async function fetchPartyCurrencies(
-  companyId: string
+  companyId: string,
+  branchId?: string | null
 ): Promise<Map<string, Array<{ currency: string; balance: number; transaction_count?: number }>>> {
   // Single-call JSONB RPC bypasses PostgREST's 1,000-row cap (1 round-trip instead of 4 sequential scans).
   let rows: Array<Record<string, unknown>> | null = null;
@@ -60,20 +63,39 @@ async function fetchPartyCurrencies(
     fn: string,
     args: Record<string, unknown>
   ) => PromiseLike<{ data: unknown; error: PostgrestError | null }>;
-  const { data: jsonData, error: jsonError } = await (
-    supabase.rpc as unknown as JsonRpcFn
-  )('get_party_currencies_by_company_json', { p_company_id: companyId });
 
-  if (!jsonError && Array.isArray(jsonData)) {
-    rows = jsonData as Array<Record<string, unknown>>;
-  } else {
-    const { data } = await fetchAllRpcPages(
-      supabase,
-      'get_party_currencies_by_company',
-      { p_company_id: companyId },
-      ['party_id', 'currency_code']
-    );
-    rows = data;
+  if (!partyCurrenciesBranchRpcUnavailable) {
+    const { data: branchData, error: branchError } = await (
+      supabase.rpc as unknown as JsonRpcFn
+    )('get_party_currencies_by_branch_json', {
+      p_company_id: companyId,
+      p_branch_id: branchId ?? null,
+    });
+    if (!branchError && Array.isArray(branchData)) {
+      rows = branchData as Array<Record<string, unknown>>;
+    } else if (branchError?.code === 'PGRST202' || branchError?.code === '42883') {
+      partyCurrenciesBranchRpcUnavailable = true;
+    } else if (branchError && branchId) {
+      throw branchError;
+    }
+  }
+
+  if (rows === null) {
+    const { data: jsonData, error: jsonError } = await (
+      supabase.rpc as unknown as JsonRpcFn
+    )('get_party_currencies_by_company_json', { p_company_id: companyId });
+
+    if (!jsonError && Array.isArray(jsonData)) {
+      rows = jsonData as Array<Record<string, unknown>>;
+    } else {
+      const { data } = await fetchAllRpcPages(
+        supabase,
+        'get_party_currencies_by_company',
+        { p_company_id: companyId },
+        ['party_id', 'currency_code']
+      );
+      rows = data;
+    }
   }
 
   type CurrencyRow = {
@@ -111,7 +133,8 @@ const PARTIES_PAGE_SIZE = 1000;
 async function fetchAllParties(
   companyId: string,
   typeFilter: string[],
-  branchId?: string | null
+  branchId?: string | null,
+  requestedType: PartyType = 'customer'
 ): Promise<{ data: Array<Record<string, unknown>>; error: PostgrestError | null }> {
   const buildPageQuery = (from: number, includeCount = false) => {
     let query = supabase
@@ -128,9 +151,21 @@ async function fetchAllParties(
       .range(from, from + PARTIES_PAGE_SIZE - 1);
 
     if (branchId) {
-      // شمول أطراف الفرع النشط + الأطراف غير المخصصة لفرع (branch_id IS NULL)
-      // حتى لا يختفي أي عميل أُنشئ بدون فرع من قوائم البحث والكشوفات والمبيعات.
-      query = query.or(`branch_id.eq.${branchId},branch_id.is.null`);
+      if (requestedType === 'customer') {
+        // عزل تام لعملاء كل فرع: العملاء المربوطون بهذا الفرع فقط + الحسابات المشتركة (both)
+        query = query.or(
+          `and(type.eq.customer,branch_id.eq.${branchId}),and(type.eq.both,or(branch_id.eq.${branchId},branch_id.is.null))`
+        );
+      } else if (requestedType === 'employee') {
+        query = query.eq('branch_id', branchId);
+      } else if (requestedType === 'all') {
+        // عزل العملاء والموظفين بالفرع النشط مع إبقاء الموردين والحسابات المشتركة متاحة
+        query = query.or(
+          `and(type.in.(customer,employee),branch_id.eq.${branchId}),type.eq.supplier,and(type.eq.both,or(branch_id.eq.${branchId},branch_id.is.null))`
+        );
+      } else {
+        query = query.or(`branch_id.eq.${branchId},branch_id.is.null`);
+      }
     }
     return query;
   };
@@ -173,6 +208,7 @@ async function fetchAllParties(
   return { data: allRows, error: null };
 }
 
+let partyBalancesBranchRpcUnavailable = false;
 let partyBalancesJsonRpcUnavailable = false;
 
 export const partiesApi = {
@@ -196,11 +232,29 @@ export const partiesApi = {
       error: unknown;
     }> => {
       try {
+        type JsonRpcFn = (
+          fn: string,
+          args: Record<string, unknown>
+        ) => PromiseLike<{ data: unknown; error: PostgrestError | null }>;
+
+        if (!partyBalancesBranchRpcUnavailable) {
+          const { data: branchData, error: branchError } = await (
+            supabase.rpc as unknown as JsonRpcFn
+          )('get_party_balances_by_branch_json', {
+            p_company_id: companyId,
+            p_branch_id: branchId ?? null,
+          });
+          if (!branchError && Array.isArray(branchData)) {
+            return { data: branchData as Array<Record<string, unknown>>, error: null };
+          }
+          if (branchError?.code === 'PGRST202' || branchError?.code === '42883') {
+            partyBalancesBranchRpcUnavailable = true;
+          } else if (branchError && branchId) {
+            return { data: null, error: branchError };
+          }
+        }
+
         if (!partyBalancesJsonRpcUnavailable) {
-          type JsonRpcFn = (
-            fn: string,
-            args: Record<string, unknown>
-          ) => PromiseLike<{ data: unknown; error: PostgrestError | null }>;
           const { data: jsonData, error: jsonError } = await (
             supabase.rpc as unknown as JsonRpcFn
           )('get_party_balances_by_company_json', { p_company_id: companyId });
@@ -228,7 +282,7 @@ export const partiesApi = {
       Map<string, Array<{ currency: string; balance: number; transaction_count?: number }>>
     > => {
       try {
-        return await fetchPartyCurrencies(companyId);
+        return await fetchPartyCurrencies(companyId, branchId);
       } catch {
         return new Map<
           string,
@@ -238,7 +292,7 @@ export const partiesApi = {
     };
 
     const [partiesRes, balancesRes, currencyMap] = await Promise.all([
-      fetchAllParties(companyId, typeFilter, branchId),
+      fetchAllParties(companyId, typeFilter, branchId, type),
       fetchBalances(),
       fetchCurrencies(),
     ]);
@@ -262,7 +316,18 @@ export const partiesApi = {
       });
     }
 
-    const mergedData = partiesData.map(p => {
+    const scopedParties =
+      branchId && (type === 'customer' || type === 'all')
+        ? partiesData.filter(p => {
+            if (p.type === 'both' && !p.branch_id) {
+              const pid = typeof p.id === 'string' ? p.id : '';
+              return (currencyMap.get(pid)?.length ?? 0) > 0;
+            }
+            return true;
+          })
+        : partiesData;
+
+    const mergedData = scopedParties.map(p => {
       const partyId = typeof p.id === 'string' ? p.id : '';
       return {
         ...p,
@@ -276,10 +341,16 @@ export const partiesApi = {
 
   createParty: async (data: PartyFormData, companyId: string, branchId?: string | null) => {
     const extended = data as unknown as Record<string, unknown>;
+    const effectiveBranchId =
+      branchId ?? data.branch_id ?? (extended.branch_id as string | undefined) ?? null;
+
+    if ((data.type || 'customer') === 'customer' && !effectiveBranchId) {
+      throw new Error('يجب تحديد الفرع عند إضافة عميل جديد');
+    }
 
     const insertPayload = mapToInsert<'parties'>({
       company_id: companyId,
-      branch_id: branchId ?? (extended.branch_id as string | undefined) ?? null,
+      branch_id: effectiveBranchId,
       type: data.type,
       name: data.name,
       phone: toCleanStr(data.phone),
@@ -294,6 +365,7 @@ export const partiesApi = {
 
   updateParty: async (id: string, data: PartyFormData) => {
     const extended = data as unknown as Record<string, unknown>;
+    const effectiveBranchId = toCleanStr(data.branch_id ?? extended.branch_id);
 
     const updatePayload = mapToUpdate<'parties'>({
       type: data.type,
@@ -304,6 +376,7 @@ export const partiesApi = {
       address: toCleanStr(extended.address),
       status: toCleanStr(extended.status) ?? 'active',
       category_id: toCleanStr(extended.category_id),
+      ...(effectiveBranchId ? { branch_id: effectiveBranchId } : {}),
     });
     return await supabase.from('parties').update(updatePayload).eq('id', id).select().single();
   },
@@ -342,7 +415,19 @@ export const partiesApi = {
       .is('deleted_at', null);
 
     if (branchId) {
-      req = req.or(`branch_id.eq.${branchId},branch_id.is.null`);
+      if (type === 'customer') {
+        req = req.or(
+          `and(type.eq.customer,branch_id.eq.${branchId}),and(type.eq.both,branch_id.eq.${branchId})`
+        );
+      } else if (type === 'employee') {
+        req = req.eq('branch_id', branchId);
+      } else if (type === 'all') {
+        req = req.or(
+          `and(type.in.(customer,employee),branch_id.eq.${branchId}),type.in.(supplier,both)`
+        );
+      } else {
+        req = req.or(`branch_id.eq.${branchId},branch_id.is.null`);
+      }
     }
 
     return await req

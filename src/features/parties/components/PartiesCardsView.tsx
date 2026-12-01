@@ -203,7 +203,7 @@ export const PartiesCardsView: React.FC<PartiesCardsViewProps> = ({
                   </span>
                   <span
                     className={cn(
-                      'rounded px-1 py-0.2 text-[9px] font-black',
+                      'rounded px-1 py-0.5 text-[10px] font-black',
                       !hasBalance
                         ? 'bg-slate-200/70 text-slate-500 dark:bg-slate-700 dark:text-slate-400'
                         : isDebit

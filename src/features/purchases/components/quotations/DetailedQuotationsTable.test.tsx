@@ -6,15 +6,18 @@ import type { QuotationListRow } from './types';
 
 const makeQuotation = (id: string, numbers: string[]): QuotationListRow => ({
   id,
+  party_id: null,
   quotation_number: `QP-${id}`,
   status: 'draft',
   total_amount: 500,
   currency_code: 'SAR',
+  exchange_rate: 1,
   rfq_group_id: null,
   created_at: '2026-09-28T10:00:00.000Z',
   supplier_name: 'مورد تجريبي',
   items: numbers.map((part, idx) => ({
     id: `${id}-${String(idx)}`,
+    product_id: null,
     description: 'بند',
     quantity: 1,
     unit_price: 100,
@@ -22,6 +25,7 @@ const makeQuotation = (id: string, numbers: string[]): QuotationListRow => ({
     size: null,
     part_number: part,
     sku: null,
+    brand: null,
   })),
   item_count: numbers.length,
 });

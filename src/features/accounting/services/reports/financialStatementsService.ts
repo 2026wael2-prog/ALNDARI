@@ -140,7 +140,7 @@ async function fetchBalanceSheetData(
   let totalAssets = Number(assetRow?.amount) || 0;
   let totalLiabilities = Number(liabilityRow?.amount) || 0;
   const totalRetainedToDate = Number(retainedRow?.amount) || 0;
-  const totalEquity = retainedRow ? equityFromServer : equityFromServer + netIncome;
+  let totalEquity = retainedRow ? equityFromServer : equityFromServer + netIncome;
 
   let assetTBI: TrialBalanceItem[] = [];
   let liabilityTBI: TrialBalanceItem[] = [];
@@ -182,11 +182,13 @@ async function fetchBalanceSheetData(
     if (tbError === null && Array.isArray(tbData)) {
       const detailAssetsSum = assetTBI.reduce((sum, item) => sum + item.net_balance, 0);
       const detailLiabilitiesSum = liabilityTBI.reduce((sum, item) => sum + item.net_balance, 0);
+      const detailEquitySum = equityTBI.reduce((sum, item) => sum + item.net_balance, 0);
       const existingIds = new Set(
         [...assetTBI, ...liabilityTBI, ...equityTBI].map(item => item.account_id)
       );
       let missingAssetTotal = 0;
       let missingLiabilityTotal = 0;
+      let missingEquityTotal = 0;
 
       for (const r of toTrialBalanceRows(tbData)) {
         if (existingIds.has(r.account_id)) continue;
@@ -206,6 +208,7 @@ async function fetchBalanceSheetData(
           const net = r.total_credit - r.total_debit;
           if (Math.abs(net) > 0.001) {
             equityTBI.push({ ...mapRpcRowToTrialBalanceItem(r), net_balance: net });
+            missingEquityTotal += net;
           }
         }
       }
@@ -218,6 +221,9 @@ async function fetchBalanceSheetData(
         Math.abs(detailLiabilitiesSum - totalLiabilities) < 1
       ) {
         totalLiabilities += missingLiabilityTotal;
+      }
+      if (Math.abs(missingEquityTotal) > 0.01 && Math.abs(detailEquitySum - totalEquity) < 1) {
+        totalEquity += missingEquityTotal;
       }
     }
 

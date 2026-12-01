@@ -107,6 +107,7 @@ export const SupplierPicker: React.FC<SupplierPickerProps> = ({
 
 export interface PaymentFieldsProps {
   amount: string;
+  currencyCode?: string;
   method: 'cash' | 'bank';
   date: string;
   onAmountChange: (value: string) => void;
@@ -116,6 +117,7 @@ export interface PaymentFieldsProps {
 
 export const PaymentFields: React.FC<PaymentFieldsProps> = ({
   amount,
+  currencyCode = 'SAR',
   method,
   date,
   onAmountChange,
@@ -135,6 +137,7 @@ export const PaymentFields: React.FC<PaymentFieldsProps> = ({
           id="purchase-payment-amount"
           type="number"
           step="0.01"
+          min="0.01"
           value={amount}
           onChange={event => {
             onAmountChange(event.target.value);
@@ -145,7 +148,7 @@ export const PaymentFields: React.FC<PaymentFieldsProps> = ({
           dir="ltr"
         />
         <div className="absolute right-3.5 top-4 text-[10px] font-bold text-gray-400 dark:text-slate-500">
-          SAR
+          {currencyCode}
         </div>
       </div>
     </div>
@@ -232,7 +235,8 @@ export const TreasuryPicker: React.FC<TreasuryPickerProps> = ({
       >
         {accounts.map(account => (
           <option key={account.id} value={account.id}>
-            {account.name_ar} ({account.currency_code}) · {formatCurrency(account.balance)}
+            {account.name_ar} ({account.currency_code}) ·{' '}
+            {formatCurrency(account.balance, account.currency_code)}
           </option>
         ))}
       </select>

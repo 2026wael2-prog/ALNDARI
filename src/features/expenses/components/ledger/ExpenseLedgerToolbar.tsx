@@ -194,6 +194,9 @@ export const ExpenseLedgerToolbar: React.FC<ExpenseLedgerToolbarProps> = ({
           {selectedAccount && ledgerLength > 0 && (
             <>
               {(() => {
+                const accountCurrency = (selectedAccount.currency_code || 'SAR').toUpperCase();
+                const isForeignAccount =
+                  accountCurrency !== 'SAR' && ledgerMetrics.closingForeignBalance !== undefined;
                 const isDebitNormal = isDebitNormalAccount(selectedAccount.type);
                 const isCredit = isDebitNormal
                   ? ledgerMetrics.closingBalance < 0
@@ -204,11 +207,20 @@ export const ExpenseLedgerToolbar: React.FC<ExpenseLedgerToolbarProps> = ({
                   ledgerMetrics.closingBalance < 0
                     ? -ledgerMetrics.closingBalance
                     : ledgerMetrics.closingBalance;
+                const closingForeignMag = Math.abs(ledgerMetrics.closingForeignBalance ?? 0);
                 const balText = isZero
                   ? 'متزن (خالص)'
                   : isCredit
-                    ? `له: ${formatCurrency(closingMagnitude)}`
-                    : `عليه: ${formatCurrency(closingMagnitude)}`;
+                    ? `له: ${formatCurrency(isForeignAccount ? closingForeignMag : closingMagnitude, isForeignAccount ? accountCurrency : 'SAR')}`
+                    : `عليه: ${formatCurrency(isForeignAccount ? closingForeignMag : closingMagnitude, isForeignAccount ? accountCurrency : 'SAR')}`;
+                const debitStr =
+                  isForeignAccount && (ledgerMetrics.totalDebitForeign ?? 0) > 0
+                    ? formatCurrency(ledgerMetrics.totalDebitForeign ?? 0, accountCurrency)
+                    : formatCurrency(ledgerMetrics.totalDebit);
+                const creditStr =
+                  isForeignAccount && (ledgerMetrics.totalCreditForeign ?? 0) > 0
+                    ? formatCurrency(ledgerMetrics.totalCreditForeign ?? 0, accountCurrency)
+                    : formatCurrency(ledgerMetrics.totalCredit);
 
                 return (
                   <ShareButton
@@ -216,7 +228,7 @@ export const ExpenseLedgerToolbar: React.FC<ExpenseLedgerToolbarProps> = ({
                     showLabel
                     eventType="ledger"
                     title={`كشف حساب ${selectedAccount.name}`}
-                    message={`📒 كشف حساب مالي - ${selectedAccount.name} (${selectedAccount.code})\n━━━━━━━━━━━━━━\n📕 إجمالي ما عليه: ${formatCurrency(ledgerMetrics.totalDebit)}\n📗 إجمالي ما له: ${formatCurrency(ledgerMetrics.totalCredit)}\n💰 صافي الرصيد: ${balText}\n📅 الفترة: من ${dateFrom || 'البداية'} إلى ${dateTo || 'الآن'}`}
+                    message={`📒 كشف حساب مالي - ${selectedAccount.name} (${selectedAccount.code})\n━━━━━━━━━━━━━━\n📕 إجمالي ما عليه: ${debitStr}\n📗 إجمالي ما له: ${creditStr}\n💰 صافي الرصيد: ${balText}\n📅 الفترة: من ${dateFrom || 'البداية'} إلى ${dateTo || 'الآن'}`}
                   />
                 );
               })()}

@@ -9,6 +9,8 @@ import {
   type PaymentAccount,
 } from '../../accounting/hooks/usePaymentAccounts';
 import { formatLocalDate } from '../../../core/utils';
+import { resolveAutoExchangeRate } from '../../../core/utils/currencyUtils';
+import { useCurrencies } from '../../settings/hooks';
 import {
   SupplierPicker,
   PaymentFields,
@@ -35,8 +37,11 @@ const CreatePaymentModal: React.FC<CreatePaymentModalProps> = ({ isOpen, onClose
   // نقداً → الصناديق النشطة، بنكياً → شركات الصرافة المرتبطة بحسابات دفترية
   const { data: cashAccounts } = useCashPaymentAccounts();
   const { data: exchangeAccounts } = useExchangePaymentAccounts();
+  const { currencies, rates } = useCurrencies();
   const treasuryOptions: PaymentAccount[] =
     method === 'bank' ? (exchangeAccounts ?? []) : (cashAccounts ?? []);
+  const selectedAccount = treasuryOptions.find(account => account.id === treasuryAccountId) ?? null;
+  const accountCurrency = (selectedAccount?.currency_code || 'SAR').toUpperCase();
 
   // إبقاء الاختيار صالحاً عند تغيير طريقة الدفع أو تحميل القوائم، مع افتراضي أول حساب
   useEffect(() => {
@@ -53,15 +58,42 @@ const CreatePaymentModal: React.FC<CreatePaymentModalProps> = ({ isOpen, onClose
 
   const handleSubmit = (event: React.SyntheticEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    if (selectedSupplier === null || amount === '' || treasuryAccountId === null) return;
+    const parsedAmount = parseFloat(amount);
+    if (
+      selectedSupplier === null ||
+      !Number.isFinite(parsedAmount) ||
+      parsedAmount <= 0 ||
+      treasuryAccountId === null
+    ) {
+      return;
+    }
+
+    const isForeign = accountCurrency !== 'SAR';
+    const resolvedRate = isForeign
+      ? resolveAutoExchangeRate(
+          accountCurrency,
+          rates.data,
+          currencies.data as Array<{ code: string; exchange_operator?: 'multiply' | 'divide' }>
+        ) || (accountCurrency === 'YER' ? 425 : 1)
+      : 1;
+    const baseAmount =
+      isForeign && resolvedRate > 1
+        ? Number((parsedAmount / resolvedRate).toFixed(4))
+        : isForeign && resolvedRate > 0 && resolvedRate < 1
+          ? Number((parsedAmount * resolvedRate).toFixed(4))
+          : parsedAmount;
+
     createPayment(
       {
         supplierId: selectedSupplier.id,
-        amount: parseFloat(amount),
+        amount: baseAmount,
         date,
         method,
         notes,
         treasuryAccountId,
+        currencyCode: accountCurrency,
+        exchangeRate: isForeign && resolvedRate > 1 ? Number((1 / resolvedRate).toFixed(6)) : resolvedRate,
+        foreignAmount: parsedAmount,
       },
       {
         onSuccess: () => {
@@ -121,6 +153,7 @@ const CreatePaymentModal: React.FC<CreatePaymentModalProps> = ({ isOpen, onClose
           />
           <PaymentFields
             amount={amount}
+            currencyCode={accountCurrency}
             method={method}
             date={date}
             onAmountChange={setAmount}

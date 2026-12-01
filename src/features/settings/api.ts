@@ -223,6 +223,8 @@ export const settingsApi = {
 
     if (targetWh?.branch_id) {
       resetQuery = resetQuery.eq('branch_id', targetWh.branch_id);
+    } else {
+      resetQuery = resetQuery.is('branch_id', null);
     }
 
     const { error: resetError } = await resetQuery;
@@ -276,13 +278,16 @@ export const settingsApi = {
   updateExchangeRate: async (companyId: string, data: ExchangeRateFormData, userId: string) => {
     return await supabase
       .from('exchange_rates')
-      .insert({
-        company_id: companyId,
-        currency_code: data.currency_code,
-        rate_to_base: data.rate_to_base,
-        effective_date: data.effective_date,
-        created_by: userId,
-      })
+      .upsert(
+        {
+          company_id: companyId,
+          currency_code: data.currency_code,
+          rate_to_base: data.rate_to_base,
+          effective_date: data.effective_date,
+          created_by: userId,
+        },
+        { onConflict: 'company_id,currency_code,effective_date' }
+      )
       .select()
       .single();
   },

@@ -48,7 +48,7 @@ export function canCalculatePeriodByAccess(permissions: readonly string[], role:
   return permissions.includes(COMMISSION_PERMISSIONS.calculatePeriod) || (role !== undefined && FRONTEND_MANAGER_ROLES.has(role));
 }
 
-/** Permission required to move a period INTO the given state (RPC contract). */
+/** Permission required to transition a period FROM the given current state (RPC contract). */
 export function transitionPermission(state: CommissionPeriodState): string {
   switch (state) {
     case 'open': return COMMISSION_PERMISSIONS.period.calculating;

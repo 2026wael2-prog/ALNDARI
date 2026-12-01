@@ -8,12 +8,13 @@ import {
   type AgentQueueItem,
 } from '../services/debtAgentService';
 import type { DebtFollowupConfigUpdate } from '../types';
-import { useBranchFilter } from '../../branches/hooks/useBranchFilter';
+import { useCustomerBranchScope } from '../../branches/hooks/useCustomerBranchScope';
+import { assertPermission } from '../../../core/hooks/usePermission';
 
 // eslint-disable-next-line max-lines-per-function, @typescript-eslint/explicit-function-return-type
 export const useDebtAgent = () => {
   const companyId = useAuthStore(s => s.user?.company_id);
-  const { branchId } = useBranchFilter();
+  const { branchId } = useCustomerBranchScope();
   const queryClient = useQueryClient();
   const { showToast } = useFeedbackStore();
 
@@ -41,6 +42,7 @@ export const useDebtAgent = () => {
   const toggleAutonomous = useMutation({
     mutationFn: async (enabled: boolean) => {
       if (companyId === undefined || companyId === '') throw new Error('لا توجد جلسة عمل');
+      await assertPermission('debts:manage', 'تغيير وضع الوكيل الذكي');
       return debtAgentService.toggleAutonomousMode(companyId, enabled);
     },
     onSuccess: data => {
@@ -61,6 +63,7 @@ export const useDebtAgent = () => {
   const updateGovernance = useMutation({
     mutationFn: async (updates: DebtFollowupConfigUpdate) => {
       if (companyId === undefined || companyId === '') throw new Error('لا توجد جلسة عمل');
+      await assertPermission('debts:manage', 'تعديل سياسات الوكيل الذكي');
       return debtAgentService.updateGovernance(companyId, updates);
     },
     onSuccess: () => {
@@ -76,6 +79,7 @@ export const useDebtAgent = () => {
   const drainQueueNow = useMutation({
     mutationFn: async () => {
       if (companyId === undefined || companyId === '') throw new Error('لا توجد جلسة عمل');
+      await assertPermission('debts:manage', 'تشغيل جولة إرسال فورية');
       return debtAgentService.triggerDrainQueueNow(companyId);
     },
     onSuccess: res => {

@@ -16,6 +16,7 @@ export const analyticsApi = {
       `
       )
       .eq('invoices.company_id', companyId)
+      .is('invoices.deleted_at', null)
       .neq('invoices.status', 'void')
       .in('invoices.type', ['sale', 'sale_return', 'return_sale', 'sales_return']);
 
@@ -48,6 +49,7 @@ export const analyticsApi = {
             `
       )
       .eq('product_id', productId)
+      .is('invoices.deleted_at', null)
       .in('invoices.status', ['posted', 'paid', 'confirmed', 'partially_paid']);
 
     if (error) return { data: null, error };
@@ -84,7 +86,8 @@ export const analyticsApi = {
         const mult = invType === 'sale' ? 1 : -1;
         totalQuantitySold += qty * mult;
         totalRevenue += toBase(lineTotal) * mult;
-        totalCogs += toBase(lineCost) * qty * mult;
+        // `invoice_items.cost_price` is already recorded in base currency (SAR)
+        totalCogs += lineCost * qty * mult;
         saleTxCount += 1;
 
         if (invType === 'sale' && row.invoices?.issue_date && (!lastSaleDate || row.invoices.issue_date > lastSaleDate)) {

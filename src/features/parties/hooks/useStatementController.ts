@@ -7,6 +7,7 @@ import type { Bond } from '../../bonds/types';
 import { useCompany } from '../../settings/hooks';
 import { useInvoiceSettings } from '../../settings/settingsStore';
 import { useParties, useStatement } from '../hooks';
+import { useCustomerBranchScope } from '../../branches/hooks/useCustomerBranchScope';
 import type { StatementMovement } from '../service';
 import type { PartyType } from '../types';
 import {
@@ -41,8 +42,12 @@ interface PersistedStatementState {
   endDate: string;
 }
 
-const buildStatementStateKey = (companyId: string, partyType: PartyType) =>
-  `erp_last_statement_state_${companyId}_${partyType}`;
+const buildStatementStateKey = (
+  companyId: string,
+  partyType: PartyType,
+  branchId?: string | null
+) =>
+  `erp_last_statement_state_${companyId}_${partyType}${branchId ? `_${branchId}` : ''}`;
 
 const readPersistedStatementState = (key: string): PersistedStatementState | null => {
   try {
@@ -126,10 +131,15 @@ export const useStatementController = ({
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: settingsCompany } = useCompany();
   const invoiceSettings = useInvoiceSettings();
+  const { branchId: customerBranchId } = useCustomerBranchScope();
 
   const companyId =
     settingsCompany?.id || useAuthStore.getState().user?.company_id || 'default_co';
-  const persistedStateKey = buildStatementStateKey(companyId, partyType);
+  const persistedStateKey = buildStatementStateKey(
+    companyId,
+    partyType,
+    partyType === 'customer' ? customerBranchId : null
+  );
 
   // Restore last opened customer statement from URL params OR localStorage so reload/app update never loses it
   const initialHydrated = useMemo(() => {
@@ -245,7 +255,7 @@ export const useStatementController = ({
   const [isBondModalOpen, setIsBondModalOpen] = useState(false);
 
   const queryPartyType: PartyType = partyType === 'employee' ? 'employee' : partyScope;
-  const { data: rawParties } = useParties(queryPartyType);
+  const { data: rawParties, isLoading: isPartiesLoading } = useParties(queryPartyType);
   const parties = useMemo(() => {
     const list = rawParties || [];
     if (queryPartyType === 'all') {
@@ -253,6 +263,16 @@ export const useStatementController = ({
     }
     return list;
   }, [rawParties, queryPartyType]);
+
+  // عند تبديل الفرع: مسح الطرف المحدد إن لم يعد ينتمي لقائمة الفرع النشط
+  useEffect(() => {
+    if (partyType !== 'customer' || isPartiesLoading || rawParties === undefined) return;
+    if (selectedPartyId && !parties.some(p => p.id === selectedPartyId)) {
+      setSelectedPartyId('');
+      setSelectedRowIds(new Set());
+      setExpandedRowIds(new Set());
+    }
+  }, [partyType, isPartiesLoading, rawParties, parties, selectedPartyId]);
 
   const selectedParty = useMemo(
     () => parties.find(p => p.id === selectedPartyId),

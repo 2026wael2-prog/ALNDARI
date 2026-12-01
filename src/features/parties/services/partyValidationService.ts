@@ -5,7 +5,8 @@ import type { PartyFormData } from '../types';
 export async function validateAndSanitizePartyData(
   companyId: string,
   data: PartyFormData,
-  id?: string
+  id?: string,
+  branchId?: string | null
 ): Promise<PartyFormData> {
   const trimmedName = (data.name || '').trim();
   if (!trimmedName) throw new Error('الاسم مطلوب');
@@ -13,6 +14,7 @@ export async function validateAndSanitizePartyData(
   const trimmedPhone = (data.phone || '').trim();
   const trimmedTaxNumber = (data.tax_number || '').trim();
   const partyType = data.type || 'customer';
+  const targetBranchId = data.branch_id ?? branchId ?? null;
   const typeLabel =
     partyType === 'customer' ? 'العميل' : partyType === 'employee' ? 'الموظف' : 'المورد';
   const relevantTypes = [partyType, 'both'];
@@ -25,6 +27,9 @@ export async function validateAndSanitizePartyData(
     .in('type', relevantTypes)
     .ilike('name', trimmedName)
     .limit(1);
+  if (partyType === 'customer' && targetBranchId) {
+    nameQuery = nameQuery.eq('branch_id', targetBranchId);
+  }
   if (id) nameQuery = nameQuery.neq('id', id);
 
   const { data: duplicateName } = await nameQuery;
@@ -41,6 +46,9 @@ export async function validateAndSanitizePartyData(
       .in('type', relevantTypes)
       .eq('phone', trimmedPhone)
       .limit(1);
+    if (partyType === 'customer' && targetBranchId) {
+      phoneQuery = phoneQuery.eq('branch_id', targetBranchId);
+    }
     if (id) phoneQuery = phoneQuery.neq('id', id);
 
     const { data: duplicatePhone } = await phoneQuery;
@@ -80,6 +88,7 @@ export async function validateAndSanitizePartyData(
   if (data.address?.trim()) sanitizedData.address = data.address.trim();
   if (data.category_id) sanitizedData.category_id = data.category_id;
   if (data.category) sanitizedData.category = data.category;
+  if (targetBranchId) sanitizedData.branch_id = targetBranchId;
 
   return sanitizedData;
 }

@@ -82,10 +82,11 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
   const [customRate, setCustomRate] = useState<number>(
     storeExchangeRate && storeExchangeRate > 1 ? storeExchangeRate : defaultYerRate
   );
+  const wasOpenRef = useRef(false);
 
-  // Reset on open
+  // Reset ONLY on closed -> open transition (prevent wiping user edits on parent re-renders)
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !wasOpenRef.current) {
       setReceived('');
       setPaymentCurrency(currency || 'SAR');
       setMethod(methods[0] ?? 'cash');
@@ -96,6 +97,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
       );
       setTimeout(() => inputRef.current?.focus(), 80);
     }
+    wasOpenRef.current = isOpen;
   }, [isOpen, methods, currency, storeExchangeRate, defaultYerRate]);
 
   // Accounts
@@ -162,8 +164,22 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      if (e.key === 'Enter' && canConfirm && !isProcessing) handleConfirm();
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (e.key === 'Enter' && canConfirm && !isProcessing) {
+        const target = e.target as HTMLElement | null;
+        const tag = target?.tagName;
+        // Allow nested search/price inputs to handle their own Enter without prematurely submitting payment
+        if (
+          target !== inputRef.current &&
+          (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT')
+        ) {
+          return;
+        }
+        handleConfirm();
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => {

@@ -20,8 +20,14 @@ import { StatementTextTab } from './whatsapp/StatementTextTab';
 import { StatementPrintSheet } from './StatementPrintSheet';
 import { PdfCaptureHost } from '@/core/components/PdfCaptureHost';
 import { generatePDFBlob } from '@/core/utils/pdfExporter';
-import { sharePdfViaWhatsApp } from '@/core/utils/shareUtils';
+import {
+  blobToBase64,
+  isMobileShareDevice,
+  normalizeWhatsAppPhone,
+  sharePdfViaWhatsApp,
+} from '@/core/utils/shareUtils';
 import { useFeedbackStore } from '@/features/feedback/store';
+import { messagingApi } from '@/features/notifications/messagingApi';
 
 interface StatementWhatsAppModalProps {
   isOpen: boolean;
@@ -57,6 +63,7 @@ export const StatementWhatsAppModal: React.FC<StatementWhatsAppModalProps> = ({
     isSendingDirect,
     copiedType,
     gridImageRef,
+    whatsappGatewayEnabled,
     sarMovements,
     yerMovements,
     sarSummary,
@@ -85,6 +92,7 @@ export const StatementWhatsAppModal: React.FC<StatementWhatsAppModalProps> = ({
 
   const { showToast } = useFeedbackStore();
   const pdfCaptureRef = useRef<HTMLDivElement>(null);
+  const phoneInputRef = useRef<HTMLInputElement>(null);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
 
   if (!isOpen) return null;
@@ -96,27 +104,57 @@ export const StatementWhatsAppModal: React.FC<StatementWhatsAppModalProps> = ({
   };
 
   const handleSharePdf = async () => {
+    const cleanPhone = normalizeWhatsAppPhone(phone, party.name);
+    if (!isValidPhone || cleanPhone.length < 9) {
+      phoneInputRef.current?.focus();
+      showToast('يرجى إدخال رقم واتساب صالح للعميل أولاً لفتح محادثته مباشرة', 'error');
+      return;
+    }
+
+    const willUseGateway = Boolean(whatsappGatewayEnabled && party.company_id);
     // Open a blank tab synchronously inside the click handler on desktop browsers
     // so popup blockers do not block WhatsApp after async PDF generation.
-    const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.canShare === 'function';
-    const preOpenedWindow = !canNativeShare ? window.open('', '_blank') : null;
+    const preOpenedWindow =
+      !willUseGateway && !isMobileShareDevice() ? window.open('about:blank', '_blank') : null;
 
     setIsExportingPdf(true);
     try {
       await waitForPdfHost();
       if (!pdfCaptureRef.current) throw new Error('Statement PDF element missing');
       const blob = await generatePDFBlob(pdfCaptureRef.current);
+      const pdfFileName = `كشف_حساب_${party.name.replace(/\s+/g, '_')}.pdf`;
+      const captionText = `مرفق كشف حساب: ${party.name} (${dateRangeText}) بصيغة PDF`;
+
+      if (willUseGateway && party.company_id) {
+        const documentBase64 = await blobToBase64(blob);
+        const sendRes = await messagingApi.sendDirectWhatsApp({
+          companyId: party.company_id,
+          toPhone: cleanPhone,
+          message: captionText,
+          eventType: 'share',
+          referenceId: party.id,
+          documentBase64,
+          documentName: pdfFileName,
+          mimeType: 'application/pdf',
+        });
+        if (sendRes.ok) {
+          showToast('تم إرسال كشف الحساب (PDF) مباشرة إلى واتساب العميل بنجاح!', 'success');
+          return;
+        }
+      }
+
       const result = await sharePdfViaWhatsApp({
         blob,
-        fileName: `كشف_حساب_${party.name.replace(/\s+/g, '_')}`,
+        fileName: pdfFileName,
         shareTitle: `كشف حساب ${party.name}`,
-        shareText: `مرفق كشف حساب: ${party.name} (${dateRangeText}) بصيغة PDF`,
-        phone,
+        shareText: captionText,
+        phone: cleanPhone,
+        openWhatsAppOnDesktop: true,
         preOpenedWindow,
       });
       showToast(
         result === 'download_and_wa'
-          ? 'تم تنزيل كشف الحساب بصيغة PDF وفتح واتساب — أرفق الملف في المحادثة'
+          ? 'تم تنزيل كشف الحساب (PDF) وفتح محادثة العميل مباشرة في واتساب — أرفق الملف في المحادثة'
           : 'تم فتح مشاركة ملف الـ PDF بنجاح',
         'success'
       );
@@ -201,6 +239,7 @@ export const StatementWhatsAppModal: React.FC<StatementWhatsAppModalProps> = ({
             </label>
             <div className="relative mt-1">
               <input
+                ref={phoneInputRef}
                 id="statement-whatsapp-phone"
                 type="text"
                 value={phone}

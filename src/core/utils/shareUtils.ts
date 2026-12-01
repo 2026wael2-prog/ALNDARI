@@ -1,41 +1,97 @@
 /**
  * shareUtils.ts
- * Shared utility for native file sharing via navigator.share with fallback
+ * Shared utility for WhatsApp direct file sharing & mobile native share with fallback
  */
+
+import { resolveWhatsAppPhone } from './whatsapp';
+
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+/**
+ * Returns true only on mobile browsers (Android / iOS) where navigator.share({ files })
+ * routes directly to native messaging apps rather than Windows/macOS OS Share Sheets.
+ */
+export const isMobileShareDevice = (): boolean =>
+  typeof navigator !== 'undefined' &&
+  /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+
+/**
+ * Normalizes Yemeni / Saudi / international phone numbers (including Arabic digits)
+ * into clean international digits suitable for https://wa.me/<phone>.
+ */
+export const normalizeWhatsAppPhone = (phone?: string | null, fallbackText?: string | null): string =>
+  resolveWhatsAppPhone(phone, fallbackText);
+
+const buildWaLink = (text: string, phone?: string): string => {
+  const cleanPhone = normalizeWhatsAppPhone(phone);
+  const encoded = encodeURIComponent(text);
+  return cleanPhone.length >= 9
+    ? `https://wa.me/${cleanPhone}?text=${encoded}`
+    : `https://wa.me/?text=${encoded}`;
+};
+
+const navigateToWhatsApp = (waUrl: string, preOpenedWindow?: Window | null): void => {
+  if (preOpenedWindow && !preOpenedWindow.closed) {
+    preOpenedWindow.location.href = waUrl;
+  } else {
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
+  }
+};
+
+const triggerDirectDownload = (blob: Blob, fileName: string): void => {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 4000);
+};
+
+/** Checks whether the current mobile device supports native binary file sharing. */
+export const canNativeShareBinaryFile = (file: File): boolean =>
+  isMobileShareDevice() &&
+  typeof navigator !== 'undefined' &&
+  typeof navigator.canShare === 'function' &&
+  navigator.canShare({ files: [file] });
 
 /**
  * Share an Excel file using navigator.share API (mobile-first).
- * Falls back to direct download + WhatsApp link on unsupported browsers.
- *
- * @param blob - The Excel file Blob
- * @param filename - File name (e.g., "فاتورة_1001.xlsx")
- * @param title - Share title
- * @param text - Share body text
+ * On desktop browsers, downloads the file and opens the customer's direct WhatsApp chat.
  */
 export const shareExcelFile = async (
   blob: Blob,
   filename: string,
   title: string,
-  text: string
+  text: string,
+  phone?: string,
+  preOpenedWindow?: Window | null
 ): Promise<void> => {
-  const file = new File([blob], filename, {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  });
+  const normalizedName = sanitizeExcelFileName(filename);
+  const file = new File([blob], normalizedName, { type: XLSX_MIME });
 
-  if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
-    await navigator.share({ files: [file], title, text });
-  } else {
-    // Fallback: trigger download + open WhatsApp web
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
-
-    const encodedText = encodeURIComponent(text);
-    window.open(`https://wa.me/?text=${encodedText}`, '_blank', 'noopener,noreferrer');
+  if (canNativeShareBinaryFile(file)) {
+    try {
+      await navigator.share({ files: [file], title, text });
+      if (preOpenedWindow && !preOpenedWindow.closed) {
+        preOpenedWindow.close();
+      }
+      return;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        if (preOpenedWindow && !preOpenedWindow.closed) {
+          preOpenedWindow.close();
+        }
+        return;
+      }
+    }
   }
+
+  triggerDirectDownload(blob, normalizedName);
+  navigateToWhatsApp(buildWaLink(text, phone), preOpenedWindow);
 };
 
 export interface ShareSpreadsheetOptions {
@@ -49,19 +105,17 @@ export interface ShareSpreadsheetOptions {
   shareText: string;
   /** WhatsApp prefilled message used in the non-native fallback path. */
   fallbackText: string;
+  /** Optional customer phone number to route directly to their WhatsApp chat. */
+  phone?: string | undefined;
+  /** Optional pre-opened window to avoid popup blockers after async blob generation. */
+  preOpenedWindow?: Window | null | undefined;
   /** Downloads the workbook when the native share sheet is unavailable. */
   onDownloadFallback: () => Promise<void>;
 }
 
-const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-
 /**
- * Shares an Excel workbook via the native share sheet when available;
- * otherwise downloads it and falls back to WhatsApp deep-link sharing.
- *
- * Unlike `shareExcelFile`, the fallback path can reuse the document's real
- * exporter (e.g. `exportInvoiceToExcel`) and carry a dedicated WhatsApp
- * message distinct from the native share sheet text.
+ * Shares an Excel workbook via the native share sheet on mobile when available;
+ * otherwise downloads it and opens the customer's direct WhatsApp chat.
  */
 export const shareSpreadsheet = async ({
   blob,
@@ -69,29 +123,33 @@ export const shareSpreadsheet = async ({
   shareTitle,
   shareText,
   fallbackText,
+  phone,
+  preOpenedWindow,
   onDownloadFallback,
 }: ShareSpreadsheetOptions): Promise<void> => {
-  const file = new File([blob], fileName, { type: XLSX_MIME });
+  const normalizedName = sanitizeExcelFileName(fileName);
+  const file = new File([blob], normalizedName, { type: XLSX_MIME });
 
-  if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+  if (canNativeShareBinaryFile(file)) {
     try {
       await navigator.share({ files: [file], title: shareTitle, text: shareText });
+      if (preOpenedWindow && !preOpenedWindow.closed) {
+        preOpenedWindow.close();
+      }
       return;
     } catch (error) {
-      // إلغاء المستخدم للمشاركة ليس فشلاً — لا نفرض مساراً بديلاً عليه.
-      if (error instanceof DOMException && error.name === 'AbortError') return;
-      // أي فشل آخر (NotAllowedError شائع لأن share() تُنادى بعد await، فيفقد
-      // المتصفح تفعيل إيماءة النقر) يجب أن ينزل إلى المسار المضمون بدل أن ينتهي
-      // الزر بلا أي أثر على الشاشة.
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        if (preOpenedWindow && !preOpenedWindow.closed) {
+          preOpenedWindow.close();
+        }
+        return;
+      }
     }
   }
 
-  // Fallback: open WhatsApp FIRST (still inside the click's user-gesture task),
-  // then download the workbook. Calling window.open() after `await` lands outside
-  // the transient user activation, so desktop browsers silently block the tab and
-  // the user gets the file with no WhatsApp window — verified in Chromium.
-  const text = encodeURIComponent(fallbackText);
-  window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
+  // Fallback: open WhatsApp FIRST inside user activation (or via preOpenedWindow),
+  // then trigger the workbook download.
+  navigateToWhatsApp(buildWaLink(fallbackText, phone), preOpenedWindow);
   await onDownloadFallback();
 };
 
@@ -103,54 +161,41 @@ export interface SharePdfOptions {
   phone?: string | undefined;
   /** Pre-built PDF File so navigator.share can be invoked synchronously during user click activation. */
   file?: File | undefined;
-  /** When false, desktop fallback only downloads the PDF instead of opening a WhatsApp text tab. */
+  /** When false, desktop fallback only downloads the PDF instead of opening WhatsApp. */
   openWhatsAppOnDesktop?: boolean | undefined;
   /** Optional window pre-opened synchronously during the click event so desktop browsers never block WhatsApp after async PDF generation. */
   preOpenedWindow?: Window | null | undefined;
 }
 
-const LOCAL_COUNTRY_RULES: Array<{ len: number; prefix: RegExp; country: string; stripZero: boolean }> = [
-  { len: 10, prefix: /^07/, country: '967', stripZero: true },
-  { len: 9, prefix: /^7[01378]/, country: '967', stripZero: false },
-  { len: 10, prefix: /^05/, country: '966', stripZero: true },
-  { len: 9, prefix: /^5/, country: '966', stripZero: false },
-];
+export interface ShareExcelViaWhatsAppOptions {
+  blob: Blob;
+  fileName: string;
+  shareTitle: string;
+  shareText: string;
+  phone?: string | undefined;
+  file?: File | undefined;
+  openWhatsAppOnDesktop?: boolean | undefined;
+  preOpenedWindow?: Window | null | undefined;
+}
 
-/**
- * Normalizes Yemeni / Saudi / international phone numbers (including Arabic digits)
- * into clean international digits suitable for https://wa.me/<phone>.
- */
-export const normalizeWhatsAppPhone = (phone?: string | null): string => {
-  if (phone == null || phone === '') return '';
-  const western = phone.replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660));
-  const raw = western.replace(/[^\d]/g, '');
-  const digits = raw.startsWith('00') ? raw.slice(2) : raw;
-  const matched = LOCAL_COUNTRY_RULES.find(r => digits.length === r.len && r.prefix.test(digits));
-  if (matched) {
-    return `${matched.country}${matched.stripZero ? digits.slice(1) : digits}`;
-  }
-  return digits;
-};
-
-const buildWaLink = (text: string, phone?: string): string => {
-  const cleanPhone = normalizeWhatsAppPhone(phone);
-  const encoded = encodeURIComponent(text);
-  return cleanPhone.length >= 9
-    ? `https://wa.me/${cleanPhone}?text=${encoded}`
-    : `https://wa.me/?text=${encoded}`;
-};
-
-/** Sanitizes an arbitrary filename and guarantees a `.pdf` extension. */
-export const sanitizePdfFileName = (fileName: string): string => {
+const sanitizeWithExtension = (fileName: string, ext: '.pdf' | '.xlsx', fallbackBase: string): string => {
   const cleaned = fileName
     .trim()
     .replace(/[/\\:*?"<>|]+/g, '_')
     .replace(/\s+/g, '_');
-  const base = cleaned || 'document';
-  return base.toLowerCase().endsWith('.pdf') ? base : `${base}.pdf`;
+  const base = cleaned || fallbackBase;
+  return base.toLowerCase().endsWith(ext) ? base : `${base}${ext}`;
 };
 
-/** Builds a clean WhatsApp chat URL with NO prefilled text (so a PDF attachment isn't substituted by text). */
+/** Sanitizes an arbitrary filename and guarantees a `.pdf` extension. */
+export const sanitizePdfFileName = (fileName: string): string =>
+  sanitizeWithExtension(fileName, '.pdf', 'document');
+
+/** Sanitizes an arbitrary filename and guarantees an `.xlsx` extension. */
+export const sanitizeExcelFileName = (fileName: string): string =>
+  sanitizeWithExtension(fileName, '.xlsx', 'document');
+
+/** Builds a clean WhatsApp chat URL with NO prefilled text. */
 export const buildCleanWhatsAppChatLink = (phone?: string): string => {
   const cleanPhone = normalizeWhatsAppPhone(phone);
   return cleanPhone.length >= 9 ? `https://wa.me/${cleanPhone}` : 'https://wa.me/';
@@ -167,47 +212,63 @@ export const createPdfFile = (blob: Blob, fileName: string): File => {
   return new File([blob], normalizedName, { type: 'application/pdf' });
 };
 
-/** Checks whether the current browser supports native binary file sharing for a PDF. */
-export const canNativeSharePdfFile = (file: File): boolean =>
-  typeof navigator !== 'undefined' &&
-  typeof navigator.canShare === 'function' &&
-  navigator.canShare({ files: [file] });
+/** Wraps an Excel Blob into a strongly typed `File`. */
+export const createExcelFile = (blob: Blob, fileName: string): File => {
+  const normalizedName = sanitizeExcelFileName(fileName);
+  return new File([blob], normalizedName, { type: XLSX_MIME });
+};
+
+/** Checks whether the current mobile device supports native binary file sharing for a PDF. */
+export const canNativeSharePdfFile = (file: File): boolean => canNativeShareBinaryFile(file);
 
 /** Triggers a direct browser download for a PDF Blob and returns the sanitized filename. */
 export const downloadPdfBlob = (blob: Blob, fileName: string): string => {
   const normalizedName = sanitizePdfFileName(fileName);
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = normalizedName;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => {
-    URL.revokeObjectURL(url);
-  }, 4000);
+  triggerDirectDownload(blob, normalizedName);
   return normalizedName;
 };
 
-/**
- * Shares a generated PDF file via the native share sheet (`files` ONLY so WhatsApp never
- * drops the PDF in favor of plain text), or downloads the PDF cleanly on desktop.
- */
-export const sharePdfViaWhatsApp = async ({
-  blob,
-  fileName,
-  phone,
-  file: providedFile,
-  openWhatsAppOnDesktop = true,
-  preOpenedWindow,
-}: SharePdfOptions): Promise<'native' | 'aborted' | 'downloaded' | 'download_and_wa'> => {
-  const normalizedName = sanitizePdfFileName(fileName);
-  const file = providedFile ?? createPdfFile(blob, normalizedName);
+/** Triggers a direct browser download for an Excel Blob and returns the sanitized filename. */
+export const downloadExcelBlob = (blob: Blob, fileName: string): string => {
+  const normalizedName = sanitizeExcelFileName(fileName);
+  triggerDirectDownload(blob, normalizedName);
+  return normalizedName;
+};
 
-  if (canNativeSharePdfFile(file)) {
+/** Converts a Blob into a raw Base64 payload (without the `data:...;base64,` prefix). */
+export const blobToBase64 = (blob: Blob): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      const commaIdx = result.indexOf(',');
+      resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
+    };
+    reader.onerror = () => reject(new Error('Failed to read blob'));
+    reader.readAsDataURL(blob);
+  });
+
+type ShareViaWhatsAppResult = 'native' | 'aborted' | 'downloaded' | 'download_and_wa';
+
+const shareBinaryViaWhatsApp = async ({
+  blob,
+  normalizedName,
+  file,
+  shareText,
+  phone,
+  openWhatsAppOnDesktop,
+  preOpenedWindow,
+}: {
+  blob: Blob;
+  normalizedName: string;
+  file: File;
+  shareText?: string | undefined;
+  phone?: string | undefined;
+  openWhatsAppOnDesktop: boolean;
+  preOpenedWindow?: Window | null | undefined;
+}): Promise<ShareViaWhatsAppResult> => {
+  if (canNativeShareBinaryFile(file)) {
     try {
-      // Pass ONLY `{ files: [file] }` — mixing `text` causes Android/iOS WhatsApp
-      // to treat the intent as text or throw TypeError when `canShare` only checked `files`.
       await navigator.share({ files: [file] });
       if (preOpenedWindow && !preOpenedWindow.closed) {
         preOpenedWindow.close();
@@ -223,8 +284,7 @@ export const sharePdfViaWhatsApp = async ({
     }
   }
 
-  // Fallback when native binary sharing isn't available: download the PDF
-  downloadPdfBlob(blob, normalizedName);
+  triggerDirectDownload(blob, normalizedName);
 
   if (!openWhatsAppOnDesktop) {
     if (preOpenedWindow && !preOpenedWindow.closed) {
@@ -233,13 +293,61 @@ export const sharePdfViaWhatsApp = async ({
     return 'downloaded';
   }
 
-  const waUrl = buildCleanWhatsAppChatLink(phone);
-  if (preOpenedWindow && !preOpenedWindow.closed) {
-    preOpenedWindow.location.href = waUrl;
-  } else {
-    window.open(waUrl, '_blank', 'noopener,noreferrer');
-  }
+  const caption = shareText?.trim() || `مرفق ملف ${normalizedName}`;
+  navigateToWhatsApp(buildWaLink(caption, phone), preOpenedWindow);
   return 'download_and_wa';
+};
+
+/**
+ * Shares a generated PDF file via the native mobile share sheet (`files` ONLY),
+ * or downloads the PDF and opens the customer's direct WhatsApp chat on desktop.
+ */
+export const sharePdfViaWhatsApp = async ({
+  blob,
+  fileName,
+  shareText,
+  phone,
+  file: providedFile,
+  openWhatsAppOnDesktop = true,
+  preOpenedWindow,
+}: SharePdfOptions): Promise<ShareViaWhatsAppResult> => {
+  const normalizedName = sanitizePdfFileName(fileName);
+  const file = providedFile ?? createPdfFile(blob, normalizedName);
+  return shareBinaryViaWhatsApp({
+    blob,
+    normalizedName,
+    file,
+    shareText,
+    phone,
+    openWhatsAppOnDesktop,
+    preOpenedWindow,
+  });
+};
+
+/**
+ * Shares a generated Excel (.xlsx) file via the native mobile share sheet,
+ * or downloads the workbook and opens the customer's direct WhatsApp chat on desktop.
+ */
+export const shareExcelViaWhatsApp = async ({
+  blob,
+  fileName,
+  shareText,
+  phone,
+  file: providedFile,
+  openWhatsAppOnDesktop = true,
+  preOpenedWindow,
+}: ShareExcelViaWhatsAppOptions): Promise<ShareViaWhatsAppResult> => {
+  const normalizedName = sanitizeExcelFileName(fileName);
+  const file = providedFile ?? createExcelFile(blob, normalizedName);
+  return shareBinaryViaWhatsApp({
+    blob,
+    normalizedName,
+    file,
+    shareText,
+    phone,
+    openWhatsAppOnDesktop,
+    preOpenedWindow,
+  });
 };
 
 /** Opens WhatsApp with a prefilled formatted text message. */

@@ -184,10 +184,12 @@ export function transformRawDashboardData(
     negative_stock_count?: number | string | null;
   };
   const resolvedAccountingProfit = resolveNetProfit(profitLossRows, safeTrialBalance);
-  const netProfit =
-    summaryWithCogs.gross_profit !== undefined && summaryWithCogs.gross_profit !== null
-      ? toNumber(summaryWithCogs.gross_profit)
-      : resolvedAccountingProfit;
+  const hasAccountingPnL = profitLossRows.length > 0 || safeTrialBalance.length > 0;
+  const netProfit = hasAccountingPnL
+    ? resolvedAccountingProfit
+    : summaryWithCogs.gross_profit !== undefined && summaryWithCogs.gross_profit !== null
+      ? toNumber(summaryWithCogs.gross_profit) - toNumber(summary.total_expenses)
+      : 0;
   const netCashPosition = toNumber(summary.receipt_bonds) - toNumber(summary.payment_bonds);
   const safeLowStockProducts = Array.isArray(lowStockProducts) ? lowStockProducts : [];
   const productCategoryData = buildTopCategoryData(topSellingProducts, productCategories);

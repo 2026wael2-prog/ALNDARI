@@ -59,6 +59,7 @@ const InvoiceDetailsModal: React.FC<Props> = ({ invoiceId, onClose, onReturn }) 
     isWhatsAppModalOpen,
     setIsWhatsAppModalOpen,
     generateInvoicePdfBlob,
+    generateInvoiceExcelBlobForShare,
     whatsAppTextMessage,
     fullInvoiceData,
   } = useInvoiceExportActions(invoice, company, issuedByName);
@@ -301,12 +302,16 @@ const InvoiceDetailsModal: React.FC<Props> = ({ invoiceId, onClose, onReturn }) 
           isOpen={isWhatsAppModalOpen}
           onClose={() => setIsWhatsAppModalOpen(false)}
           title={`فاتورة #${invoice.invoice_number || ''}`}
+          partyName={invoice.parties?.name || undefined}
           defaultPhone={invoice.parties?.phone || undefined}
           textMessage={whatsAppTextMessage}
           pdfFileName={`فاتورة_${invoice.invoice_number || invoice.id}`}
           pdfCaption={`مرفق فاتورة رقم ${invoice.invoice_number || ''} بصيغة PDF`}
+          excelFileName={`فاتورة_${invoice.invoice_number || invoice.id}.xlsx`}
+          excelCaption={`مرفق فاتورة رقم ${invoice.invoice_number || ''} بصيغة Excel`}
           referenceId={invoice.id}
           onGeneratePdfBlob={generateInvoicePdfBlob}
+          onGenerateExcelBlob={generateInvoiceExcelBlobForShare}
         />
       )}
     </Modal>

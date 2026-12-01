@@ -19,6 +19,7 @@ import { usePaymentAccounts } from '../../accounting/hooks/index';
 import { useWarehouses } from '../../inventory/hooks/useInventoryManagement';
 import { useInvoiceNavigation } from './useInvoiceNavigation';
 import { useBranchFilter } from '@/features/branches/hooks/useBranchFilter';
+import { useCustomerBranchScope } from '@/features/branches/hooks/useCustomerBranchScope';
 import { useOpenInvoicesStore } from '../store/openInvoicesStore';
 import type { CustomerCreditAlertData } from './useCustomerCreditAlert';
 
@@ -88,6 +89,7 @@ export const useCreateInvoiceController = (onSuccess: () => void) => {
   const { data: paymentAccounts } = usePaymentAccounts();
   const { data: rawWarehouses } = useWarehouses();
   const { branchId, branchName } = useBranchFilter();
+  const { branchId: customerBranchId } = useCustomerBranchScope();
 
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [targetStatus, setTargetStatus] = useState<InvoiceStatus>('paid');
@@ -142,6 +144,7 @@ export const useCreateInvoiceController = (onSuccess: () => void) => {
   });
 
   const isInitialized = useRef(false);
+  const lastCustomerBranchRef = useRef<string | null>(customerBranchId);
 
   useEffect(() => {
     if (isInitialized.current) return;
@@ -155,11 +158,13 @@ export const useCreateInvoiceController = (onSuccess: () => void) => {
 
     if (!selectedCustomer && comp?.id) {
       isInitialized.current = true;
+      lastCustomerBranchRef.current = customerBranchId;
       const loadGeneralCustomer = async (companyId: string) => {
         try {
           const generalCustomer = await partiesService.getOrCreateGeneralParty(
             companyId,
-            'customer'
+            'customer',
+            customerBranchId
           );
           const currentStoreState = useSalesStore.getState().selectedCustomer;
           if (!currentStoreState && generalCustomer) {
@@ -178,7 +183,40 @@ export const useCreateInvoiceController = (onSuccess: () => void) => {
     } else if (selectedCustomer || !comp?.id) {
       if (comp?.id) isInitialized.current = true;
     }
-  }, [comp?.id, invoiceSettings, selectedCustomer, setMetadata, setCustomer]);
+  }, [comp?.id, invoiceSettings, selectedCustomer, customerBranchId, setMetadata, setCustomer]);
+
+  // عند تبديل الفرع: استبدال العميل النشط في السلة بالزبون العام للفرع الجديد لمنع تداخل عملاء الفروع
+  useEffect(() => {
+    if (!comp?.id || !customerBranchId) return;
+    if (lastCustomerBranchRef.current === customerBranchId) return;
+    lastCustomerBranchRef.current = customerBranchId;
+
+    let cancelled = false;
+    const syncGeneralCustomerForBranch = async () => {
+      try {
+        const generalCustomer = await partiesService.getOrCreateGeneralParty(
+          comp.id,
+          'customer',
+          customerBranchId
+        );
+        if (!cancelled && generalCustomer) {
+          setCustomer({
+            id: generalCustomer.id,
+            name: generalCustomer.name,
+            phone: generalCustomer.phone || '',
+            type: 'customer',
+          });
+          setMetadata('invoiceType', 'cash');
+        }
+      } catch (error) {
+        logger.error('CreateInvoiceView', 'Failed to switch general customer on branch change', error);
+      }
+    };
+    void syncGeneralCustomerForBranch();
+    return () => {
+      cancelled = true;
+    };
+  }, [comp?.id, customerBranchId, setCustomer, setMetadata]);
 
   // تنبيه المتصفح عند محاولة الإغلاق غير المقصود مع وجود أصناف مدخلة
   useEffect((): (() => void) => {

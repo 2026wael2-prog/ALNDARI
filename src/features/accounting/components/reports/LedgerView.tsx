@@ -224,7 +224,8 @@ const LedgerView: React.FC<Props> = ({ dateRange, accountId, showAccountSelector
           >
             {row.debit_amount > 0 ? formatCurrency(row.debit_amount) : '-'}
           </div>
-          {isPositiveAmount(row.foreign_amount) &&
+          {row.debit_amount > 0 &&
+          isPositiveAmount(row.foreign_amount) &&
           differsByMoreThanCent(row.debit_amount, row.foreign_amount) ? (
             <div dir="ltr" className="font-mono text-[10px] text-gray-400">
               ({formatCurrency(row.foreign_amount, row.currency_code)})
@@ -249,7 +250,8 @@ const LedgerView: React.FC<Props> = ({ dateRange, accountId, showAccountSelector
           >
             {row.credit_amount > 0 ? formatCurrency(row.credit_amount) : '-'}
           </div>
-          {isPositiveAmount(row.foreign_amount) &&
+          {row.credit_amount > 0 &&
+          isPositiveAmount(row.foreign_amount) &&
           differsByMoreThanCent(row.credit_amount, row.foreign_amount) ? (
             <div dir="ltr" className="font-mono text-[10px] text-gray-400">
               ({formatCurrency(row.foreign_amount, row.currency_code)})

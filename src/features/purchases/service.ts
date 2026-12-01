@@ -29,9 +29,6 @@ export interface PurchaseStatsFilters {
   paymentType?: 'ALL' | 'cash' | 'credit' | 'bank' | 'network' | undefined;
 }
 
-const isPurchaseReturn = (purchase: PurchaseListRow): boolean =>
-  purchase.type === 'purchase_return';
-
 /** Returns base-currency (SAR) purchase amount directly since invoices.total_amount is stored in base SAR. */
 const safeToBase = (purchase: PurchaseListRow): number => {
   const amt = Number(purchase.total_amount);
@@ -377,20 +374,20 @@ export const purchasesService = {
   },
 
   getPurchaseReturns: async (companyId: string, branchId?: string | null) => {
-    const { data, error } = await purchasesApi.getPurchases(companyId, branchId);
+    const { data, error } = await purchasesApi.getPurchaseReturnsOnly(companyId, branchId);
     if (error) throw error;
-    return data.filter(isPurchaseReturn);
+    return data || [];
   },
 
   getPurchaseReturnsStats: async (companyId: string, branchId?: string | null) => {
-    const { data, error } = await purchasesApi.getPurchases(companyId, branchId);
+    const { data, error } = await purchasesApi.getPurchaseReturnsOnly(companyId, branchId);
     if (error) {
       logger.error('PurchaseService', 'Error in getPurchaseReturnsStats', { error });
       throw error;
     }
 
-    const returns = data.filter(
-      p => isPurchaseReturn(p) && p.status !== 'void' && p.status !== 'cancelled'
+    const returns = (data || []).filter(
+      p => p.status !== 'void' && p.status !== 'cancelled'
     );
     const totalReturns = returns.reduce((sum, purchase) => sum + safeToBase(purchase), 0);
     const pendingCount = returns.filter(

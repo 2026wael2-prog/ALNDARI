@@ -42,7 +42,12 @@ function usePeriodMutations(companyId: string | undefined, selected: CommissionP
   const transitionMutation = useMutation({
     mutationFn: async (newState: CommissionPeriodState): Promise<void> => {
       if (selected?.id === undefined || companyId === undefined) return;
-      await transitionCommissionPeriod({ periodId: selected.id, companyId, newState, permission: transitionPermission(newState) });
+      await transitionCommissionPeriod({
+        periodId: selected.id,
+        companyId,
+        newState,
+        permission: transitionPermission(selected.state),
+      });
     },
     onSuccess: invalidate,
   });
@@ -56,8 +61,8 @@ function usePeriodMutations(companyId: string | undefined, selected: CommissionP
     isCalculating: calculateMutation.isPending,
     isTransitioning: transitionMutation.isPending,
     hasError: transitionMutation.error != null || calculateMutation.error != null,
-    calculate: () => { void calculateMutation.mutateAsync(); },
-    transition: (target?: CommissionPeriodState) => { if (target !== undefined) void transitionMutation.mutateAsync(target); },
+    calculate: () => { calculateMutation.mutate(); },
+    transition: (target?: CommissionPeriodState) => { if (target !== undefined) transitionMutation.mutate(target); },
   };
 }
 

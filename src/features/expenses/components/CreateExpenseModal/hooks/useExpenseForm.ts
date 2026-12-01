@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import type { ExpenseFormData } from '../../../types';
 import {
@@ -60,17 +60,28 @@ export const useExpenseForm = (isOpen: boolean) => {
     }
   }, [selectedCurrency]);
 
-  // Auto-fill voucher number and preferred currency when modal opens
+  const wasOpenRef = useRef(false);
+
+  // Reset form cleanly whenever modal opens from closed state
   useEffect(() => {
-    if (isOpen) {
-      if (nextVoucher) {
-        setValue('voucher_number', nextVoucher);
-      }
+    if (isOpen && !wasOpenRef.current) {
       const savedCur = getInitialExpenseCurrency();
-      if (savedCur && form.getValues('currency_code') !== savedCur) {
-        setValue('currency_code', savedCur, { shouldValidate: true });
-      }
+      setIsManualRate(false);
+      form.reset({
+        expense_date: formatLocalDate(),
+        status: 'posted',
+        currency_code: savedCur,
+        exchange_rate: 1,
+        payment_method: 'cash',
+        is_recurring: false,
+        description: '',
+        category_id: '',
+        voucher_number: nextVoucher || '',
+      });
+    } else if (isOpen && nextVoucher && !form.getValues('voucher_number')) {
+      setValue('voucher_number', nextVoucher);
     }
+    wasOpenRef.current = isOpen;
   }, [isOpen, nextVoucher, setValue, form]);
 
   // Automatically update exchange rate unless user has manually customized it

@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuthStore } from '@/features/auth/store';
-import { useBranchFilter } from '@/features/branches/hooks/useBranchFilter';
+import { useCustomerBranchScope } from '@/features/branches/hooks/useCustomerBranchScope';
 import { useFeedbackStore } from '@/features/feedback/store';
 import { partyCache } from '../lib/party-cache';
 import {
@@ -62,7 +62,7 @@ export function useCustomerCreditAnalytics(params: {
   enabled?: boolean;
 }): UseCustomerCreditAnalyticsResult {
   const companyId = useAuthStore(s => s.user?.company_id ?? '');
-  const { branchId } = useBranchFilter();
+  const { branchId } = useCustomerBranchScope();
   const { currency, periodDays, enabled = true } = params;
 
   const query = useQuery<CustomerCreditAnalyticsResponse | null>({

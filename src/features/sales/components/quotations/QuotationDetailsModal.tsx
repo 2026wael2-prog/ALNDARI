@@ -215,6 +215,7 @@ export const QuotationDetailsModal: FC<QuotationDetailsModalProps> = ({
           isOpen={isWhatsAppModalOpen}
           onClose={() => setIsWhatsAppModalOpen(false)}
           title={`عرض سعر #${quotation.quotation_number}`}
+          partyName={quotation.party?.name || undefined}
           defaultPhone={quotation.party?.phone || undefined}
           textMessage={quotationWhatsAppText}
           pdfFileName={`عرض_سعر_${quotation.quotation_number}`}

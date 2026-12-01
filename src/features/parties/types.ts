@@ -36,6 +36,7 @@ export interface PartyFormData {
   status: PartyStatus;
   category?: string;
   category_id?: string | null;
+  branch_id?: string | null;
 }
 
 export type PartyBalanceClassification = 'debtor' | 'creditor' | 'mixed_currency' | 'settled';

@@ -120,10 +120,12 @@ export const dashboardApi = {
         let q = supabase
           .from('invoices')
           .select(
-            'id, invoice_number, type, issue_date, created_at, total_amount, currency_code, party_id, parties!invoices_party_id_fkey(name)'
+            'id, invoice_number, type, status, issue_date, created_at, total_amount, total_document_amount, currency_code, party_id, parties!invoices_party_id_fkey(name)'
           )
           .eq('company_id', companyId)
           .is('deleted_at', null)
+          .in('status', ['posted', 'paid', 'partially_paid', 'confirmed'])
+          .not('invoice_number', 'ilike', '%-INT%')
           .in('type', ['sale', 'purchase', 'sale_return', 'purchase_return']);
         if (branchParam !== undefined) {
           q = q.eq('branch_id', branchParam);
@@ -137,7 +139,8 @@ export const dashboardApi = {
             'id, voucher_number, expense_date, created_at, description, amount, currency_code, expense_categories!fk_expenses_company_category(name)'
           )
           .eq('company_id', companyId)
-          .is('deleted_at', null);
+          .is('deleted_at', null)
+          .neq('status', 'void');
         if (branchParam !== undefined) {
           q = q.eq('branch_id', branchParam);
         }

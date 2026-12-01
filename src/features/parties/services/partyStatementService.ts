@@ -42,6 +42,8 @@ export interface StatementQueryOptions {
   branchId?: string | null;
 }
 
+let statementV2RpcUnavailable = false;
+
 /** Fetches enriched server-side statement movements for a customer or supplier. */
 export async function fetchPartyStatement(
   partyId: string,
@@ -66,7 +68,7 @@ export async function fetchPartyStatement(
 
   if (!companyId) return [];
 
-  const { data, error } = await supabase.rpc('get_party_statement', {
+  const baseArgs = {
     p_company_id: companyId,
     p_party_id: partyId,
     ...optArg('p_from_date', options?.startDate),
@@ -75,10 +77,59 @@ export async function fetchPartyStatement(
       'p_currency_code',
       options?.currencyCode && options.currencyCode !== 'ALL' ? options.currencyCode : null
     ),
-  });
+  };
+
+  let rows: RawStatementRpcRow[] = [];
+
+  if (!statementV2RpcUnavailable) {
+    type StatementV2RpcFn = (
+      fn: string,
+      args: Record<string, unknown>
+    ) => PromiseLike<{ data: unknown; error: { code?: string; message?: string } | null }>;
+
+    const { data: v2Data, error: v2Error } = await (
+      supabase.rpc as unknown as StatementV2RpcFn
+    )('get_party_statement_v2', {
+      ...baseArgs,
+      ...optArg('p_branch_id', options?.branchId),
+    });
+
+    if (!v2Error) {
+      rows = (v2Data as unknown as RawStatementRpcRow[]) || [];
+      return rows.map((m): StatementMovement => ({
+        id: m.line_id,
+        date: m.entry_date,
+        ref: m.ref,
+        operation_type: m.operation_type ?? '',
+        desc: m.description,
+        type: m.type,
+        debit: Number(m.debit) || 0,
+        credit: Number(m.credit) || 0,
+        currency: m.currency,
+        balance: Number(m.balance) || 0,
+        debit_base: Number(m.debit_base) || 0,
+        credit_base: Number(m.credit_base) || 0,
+        reference_id: m.reference_id || null,
+        reference_type: m.reference_type || null,
+        payment_status: (m.payment_status as StatementMovement['payment_status']) ?? undefined,
+        paid_amount: Number(m.paid_amount) || 0,
+        remaining_amount: Number(m.remaining_amount) || 0,
+        items_count: Number(m.items_count) || 0,
+        is_bf: Number(m.is_bf) || 0,
+      }));
+    }
+
+    if (v2Error.code === 'PGRST202' || v2Error.code === '42883') {
+      statementV2RpcUnavailable = true;
+    } else {
+      throw v2Error;
+    }
+  }
+
+  const { data, error } = await supabase.rpc('get_party_statement', baseArgs);
   if (error) throw error;
 
-  const rows = (data as unknown as RawStatementRpcRow[]) || [];
+  rows = (data as unknown as RawStatementRpcRow[]) || [];
   return rows.map((m): StatementMovement => ({
     id: m.line_id,
     date: m.entry_date,

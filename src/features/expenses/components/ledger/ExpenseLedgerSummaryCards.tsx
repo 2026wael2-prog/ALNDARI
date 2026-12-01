@@ -2,7 +2,7 @@
 import React from 'react';
 import { isDebitNormalAccount } from '../../../accounting/utils/ledgerBalance';
 import { formatCurrency } from '@/core/utils';
-import type { LedgerMetrics } from './types';
+import { isRentLedgerAccount, type LedgerMetrics } from './types';
 
 interface ExpenseLedgerSummaryCardsProps {
   selectedAccount?:
@@ -25,13 +25,16 @@ export const ExpenseLedgerSummaryCards: React.FC<ExpenseLedgerSummaryCardsProps>
 
   const code = selectedAccount.code || '';
   const name = selectedAccount.name || '';
+  const accountCurrency = (selectedAccount.currency_code || 'SAR').toUpperCase();
+  const isForeignAccount =
+    accountCurrency !== 'SAR' && ledgerMetrics.closingForeignBalance !== undefined;
   const isDebitNormal = isDebitNormalAccount(selectedAccount.type);
   const isEmployeeOrCustody =
     code.startsWith('140') ||
     name.includes('راتب') ||
     name.includes('عهدة') ||
     name.includes('سلفة');
-  const isRentAccount = code.startsWith('240') || name.includes('إيجار') || name.includes('ايجار');
+  const isRentAccount = isRentLedgerAccount(code, name);
   const isCashbox = code.startsWith('101') || code.startsWith('102') || name.includes('صندوق');
 
   const debitLabel = isRentAccount
@@ -55,8 +58,6 @@ export const ExpenseLedgerSummaryCards: React.FC<ExpenseLedgerSummaryCardsProps>
   const creditBadge = isCashbox ? 'منصرف (-)' : 'له (-)';
 
   const isZero = ledgerMetrics.closingBalance > -0.001 && ledgerMetrics.closingBalance < 0.001;
-  const closingMagnitude =
-    ledgerMetrics.closingBalance < 0 ? -ledgerMetrics.closingBalance : ledgerMetrics.closingBalance;
   const isCredit = isDebitNormal
     ? ledgerMetrics.closingBalance < 0
     : ledgerMetrics.closingBalance > 0;
@@ -99,6 +100,36 @@ export const ExpenseLedgerSummaryCards: React.FC<ExpenseLedgerSummaryCardsProps>
       'border border-emerald-300 bg-emerald-100 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-300';
   }
 
+  const closingSarMagnitude =
+    ledgerMetrics.closingBalance < 0 ? -ledgerMetrics.closingBalance : ledgerMetrics.closingBalance;
+  const rawClosingForeign = ledgerMetrics.closingForeignBalance ?? 0;
+  const closingForeignMagnitude = rawClosingForeign < 0 ? -rawClosingForeign : rawClosingForeign;
+
+  const hasOpening =
+    ledgerMetrics.openingBalance !== undefined &&
+    (ledgerMetrics.openingBalance < -0.001 || ledgerMetrics.openingBalance > 0.001);
+  const openingIsCredit = isDebitNormal
+    ? (ledgerMetrics.openingBalance ?? 0) < 0
+    : (ledgerMetrics.openingBalance ?? 0) > 0;
+  const openingMag = isForeignAccount
+    ? Math.abs(ledgerMetrics.openingForeignBalance ?? 0)
+    : Math.abs(ledgerMetrics.openingBalance ?? 0);
+  const openingLabelText = hasOpening
+    ? `رصيد سابق (${openingIsCredit ? 'له' : 'عليه'}): ${formatCurrency(openingMag, isForeignAccount ? accountCurrency : 'SAR')}`
+    : null;
+
+  const debitDisplayValue =
+    isForeignAccount && (ledgerMetrics.totalDebitForeign ?? 0) > 0
+      ? formatCurrency(ledgerMetrics.totalDebitForeign ?? 0, accountCurrency)
+      : formatCurrency(ledgerMetrics.totalDebit);
+  const creditDisplayValue =
+    isForeignAccount && (ledgerMetrics.totalCreditForeign ?? 0) > 0
+      ? formatCurrency(ledgerMetrics.totalCreditForeign ?? 0, accountCurrency)
+      : formatCurrency(ledgerMetrics.totalCredit);
+  const closingDisplayValue = isForeignAccount
+    ? formatCurrency(closingForeignMagnitude, accountCurrency)
+    : formatCurrency(closingSarMagnitude);
+
   return (
     <div className="grid grid-cols-4 gap-1 sm:gap-3">
       <div className="min-w-0 rounded-lg border border-gray-100 bg-[var(--app-surface)] p-1.5 shadow-xs dark:border-slate-800 sm:rounded-2xl sm:p-3.5">
@@ -109,8 +140,19 @@ export const ExpenseLedgerSummaryCards: React.FC<ExpenseLedgerSummaryCardsProps>
           {selectedAccount.name}
         </h4>
         <p dir="ltr" className="truncate font-mono text-[10px] font-bold text-blue-600 sm:text-xs">
-          {selectedAccount.code} • {selectedAccount.currency_code || 'SAR'}
+          {selectedAccount.code} • {accountCurrency}
         </p>
+        {openingLabelText && (
+          <p
+            className={`mt-0.5 hidden truncate text-[10px] font-bold sm:block ${
+              openingIsCredit
+                ? 'text-emerald-700 dark:text-emerald-400'
+                : 'text-rose-700 dark:text-rose-400'
+            }`}
+          >
+            {openingLabelText}
+          </p>
+        )}
       </div>
 
       <div className="min-w-0 rounded-lg border border-rose-100 bg-rose-50/40 p-1.5 shadow-xs dark:border-rose-900/30 dark:bg-rose-950/20 sm:rounded-2xl sm:p-3.5">
@@ -123,10 +165,12 @@ export const ExpenseLedgerSummaryCards: React.FC<ExpenseLedgerSummaryCardsProps>
           </span>
         </div>
         <h4 dir="ltr" className="truncate text-right font-mono text-[10.5px] font-black text-rose-700 dark:text-rose-400 sm:text-base">
-          {formatCurrency(ledgerMetrics.totalDebit)}
+          {debitDisplayValue}
         </h4>
         <p className="hidden truncate text-[10px] font-semibold text-rose-600 dark:text-rose-400 sm:block">
-          {ledgerMetrics.count} حركة مقيدة
+          {isForeignAccount && (ledgerMetrics.totalDebitForeign ?? 0) > 0
+            ? `≈ ${formatCurrency(ledgerMetrics.totalDebit)} (${ledgerMetrics.count} حركة)`
+            : `${ledgerMetrics.count} حركة مقيدة`}
         </p>
       </div>
 
@@ -143,10 +187,12 @@ export const ExpenseLedgerSummaryCards: React.FC<ExpenseLedgerSummaryCardsProps>
           dir="ltr"
           className="truncate text-right font-mono text-[10.5px] font-black text-emerald-700 dark:text-emerald-400 sm:text-base"
         >
-          {formatCurrency(ledgerMetrics.totalCredit)}
+          {creditDisplayValue}
         </h4>
         <p className="hidden truncate text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 sm:block">
-          تسويات وسدادات
+          {isForeignAccount && (ledgerMetrics.totalCreditForeign ?? 0) > 0
+            ? `≈ ${formatCurrency(ledgerMetrics.totalCredit)}`
+            : 'تسويات وسدادات'}
         </p>
       </div>
 
@@ -160,10 +206,12 @@ export const ExpenseLedgerSummaryCards: React.FC<ExpenseLedgerSummaryCardsProps>
           </span>
         </div>
         <h4 dir="ltr" className="truncate text-right font-mono text-[10.5px] font-black text-blue-700 dark:text-blue-400 sm:text-base">
-          {formatCurrency(closingMagnitude)}
+          {closingDisplayValue}
         </h4>
         <p className="hidden truncate text-[10px] font-bold text-blue-600 dark:text-blue-400 sm:block">
-          {balanceStatusText}
+          {isForeignAccount
+            ? `${balanceStatusText} (≈ ${formatCurrency(closingSarMagnitude)})`
+            : balanceStatusText}
         </p>
       </div>
     </div>

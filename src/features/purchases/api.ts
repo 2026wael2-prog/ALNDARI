@@ -142,16 +142,40 @@ export const purchasesApi = {
         `
       id, invoice_number, issue_date, total_amount, total_document_amount, subtotal_document_amount, status, type, payment_method,
       currency_code, exchange_rate, notes, return_reason, reference_invoice_id, created_at,
-      reference_invoice:invoices!invoices_reference_invoice_id_fkey(id, invoice_number),
       party:party_id(name, phone),
       invoice_items(
         id, product_id, cost_price, quantity, unit_price, total, description,
-        product:products!fk_invoice_items_company_product(id, name_ar, sku, part_number, brand)
+        product:products(id, name_ar, sku, part_number, brand)
       )
     `
       )
       .eq('company_id', companyId)
       .in('type', ['purchase', 'purchase_return'])
+      .is('deleted_at', null);
+    if (hasText(branchId)) query = query.eq('branch_id', branchId);
+    return query
+      .order('issue_date', { ascending: false })
+      .order('created_at', { ascending: false, nullsFirst: false })
+      .order('id', { ascending: false })
+      .limit(limit);
+  },
+
+  getPurchaseReturnsOnly: async (companyId: string, branchId?: string | null, limit = 200) => {
+    let query = supabase
+      .from('invoices')
+      .select(
+        `
+      id, invoice_number, issue_date, total_amount, total_document_amount, subtotal_document_amount, status, type, payment_method,
+      currency_code, exchange_rate, notes, return_reason, reference_invoice_id, created_at,
+      party:party_id(name, phone),
+      invoice_items(
+        id, product_id, cost_price, quantity, unit_price, total, description,
+        product:products(id, name_ar, sku, part_number, brand)
+      )
+    `
+      )
+      .eq('company_id', companyId)
+      .eq('type', 'purchase_return')
       .is('deleted_at', null);
     if (hasText(branchId)) query = query.eq('branch_id', branchId);
     return query
@@ -178,7 +202,7 @@ export const purchasesApi = {
     if (companyId === '') return [];
     const { data, error } = await supabase.rpc('search_invoices_advanced', {
       p_company_id: companyId,
-      p_type: params.type ?? 'purchase',
+      ...optArg('p_type', params.type),
       ...optArg('p_query', params.query?.trim() !== '' ? params.query?.trim() : null),
       ...optArg('p_date_from', params.dateFrom),
       ...optArg('p_date_to', params.dateTo),
@@ -239,7 +263,7 @@ export const purchasesApi = {
         title: 'فاتورة مشتريات جديدة',
         message: 'تم توريد فاتورة مشتريات جديدة',
         amount: totalAmount,
-        currency_code: data.currency ?? 'YER',
+        currency_code: data.currency ?? 'SAR',
         link: '/purchases',
         created_by: userId,
       });
@@ -272,6 +296,10 @@ export const purchasesApi = {
     companyId: string,
     userId: string
   ) => {
+    if (!Number.isFinite(paymentData.amount) || paymentData.amount <= 0) {
+      throw new Error('مبلغ السداد يجب أن يكون أكبر من صفر');
+    }
+
     let treasuryAccountId = hasText(paymentData.treasuryAccountId)
       ? paymentData.treasuryAccountId
       : null;
@@ -324,7 +352,7 @@ export const purchasesApi = {
         `
       id, invoice_number, issue_date, total_amount, total_document_amount, subtotal_document_amount, status, type, payment_method,
       currency_code, exchange_rate, party:party_id(id, name),
-      invoice_items(id, product_id, description, quantity, unit_price, total, cost_price, product:products!fk_invoice_items_company_product(id, name_ar, sku, part_number, brand))
+      invoice_items(id, product_id, description, quantity, unit_price, total, cost_price, product:products(id, name_ar, sku, part_number, brand))
     `
       )
       .eq('company_id', companyId)

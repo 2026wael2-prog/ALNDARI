@@ -357,6 +357,7 @@ export const PurchaseDetailsModal: React.FC<PurchaseDetailsModalProps> = ({
           isOpen={isWhatsAppModalOpen}
           onClose={() => setIsWhatsAppModalOpen(false)}
           title={`${isReturn ? 'مرتجع مشتريات' : 'فاتورة مشتريات'} #${invoice.invoice_number ?? ''}`}
+          partyName={invoice.party?.name ?? undefined}
           defaultPhone={(invoice.party as { phone?: string } | null)?.phone || undefined}
           textMessage={purchaseWhatsAppText}
           pdfFileName={`فاتورة_شراء_${invoice.invoice_number ?? invoice.id}`}

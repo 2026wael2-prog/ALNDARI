@@ -7,6 +7,7 @@ import Button from '../../../ui/base/Button';
 import Input from '../../../ui/base/Input';
 import Modal from '../../../ui/base/Modal';
 import { useCategories, useCategoryMutations } from '../hooks';
+import { useCustomerBranchScope } from '../../branches/hooks/useCustomerBranchScope';
 import CategoryModal from './CategoryModal';
 import { cn } from '../../../core/utils';
 import { useTranslation } from '../../../lib/hooks/useTranslation';
@@ -40,6 +41,8 @@ const PartyModal: React.FC<PartyModalProps> = ({
     setValue,
   } = useForm<PartyFormData>();
   const { data: categories } = useCategories(partyType);
+  const { branchId: customerBranchId, canSwitchBranches, activeBranches } =
+    useCustomerBranchScope();
 
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const { save: saveCategory, isSaving: isSavingCategory } = useCategoryMutations(partyType);
@@ -57,6 +60,7 @@ const PartyModal: React.FC<PartyModalProps> = ({
           type: (initialData.type as PartyFormData['type']) || effectiveType,
           status: initialData.status || 'active',
           category_id: initialData.category_id || '',
+          branch_id: initialData.branch_id || customerBranchId || '',
         });
       } else if (prefillData) {
         reset({
@@ -68,6 +72,7 @@ const PartyModal: React.FC<PartyModalProps> = ({
           address: prefillData.address || '',
           status: prefillData.status || 'active',
           category_id: prefillData.category_id || '',
+          branch_id: prefillData.branch_id || customerBranchId || '',
         });
       } else {
         reset({
@@ -79,10 +84,11 @@ const PartyModal: React.FC<PartyModalProps> = ({
           address: '',
           status: 'active',
           category_id: '',
+          branch_id: customerBranchId || '',
         });
       }
     }
-  }, [isOpen, initialData, prefillData, partyType, reset]);
+  }, [isOpen, initialData, prefillData, partyType, customerBranchId, reset]);
 
   const entityType =
     partyType === 'customer' ? t('customer') : partyType === 'employee' ? 'موظف' : t('supplier');
@@ -219,6 +225,33 @@ const PartyModal: React.FC<PartyModalProps> = ({
                   </div>
                 </div>
               )}
+
+              {(currentType === 'customer' || partyType === 'customer') &&
+                canSwitchBranches &&
+                activeBranches.length > 1 && (
+                  <div className="space-y-1.5">
+                    <label className="block px-1 text-[10px] font-bold uppercase tracking-widest text-gray-400">
+                      الفرع التابع له العميل
+                    </label>
+                    <select
+                      {...register('branch_id', {
+                        required: currentType === 'customer' ? 'يرجى تحديد الفرع' : false,
+                      })}
+                      className="w-full cursor-pointer rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm font-bold outline-none transition-colors focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800/50"
+                    >
+                      {activeBranches.map(b => (
+                        <option key={b.id} value={b.id}>
+                          {b.name}
+                        </option>
+                      ))}
+                    </select>
+                    {errors.branch_id?.message && (
+                      <p className="px-1 text-xs font-bold text-rose-500">
+                        {errors.branch_id.message}
+                      </p>
+                    )}
+                  </div>
+                )}
 
               <div className="grid grid-cols-1 gap-4">
                 <div className="space-y-1.5">

@@ -48,7 +48,7 @@ describe('buildCompanyDoc', () => {
   it('يستخدم الاسم الاحتياطي ويُفرغ الحقول غير المتوفرة عند غياب الشركة', () => {
     const doc = buildCompanyDoc(null);
 
-    expect(doc.name_ar).toBe('منظومة الجعفري المحاسبية');
+    expect(doc.name_ar).toBe('النظاري لبيع قطع غيار السيارات');
     expect(doc.address).toBe('');
     expect(doc.phone).toBe('');
     expect(doc.tax_number).toBe('');

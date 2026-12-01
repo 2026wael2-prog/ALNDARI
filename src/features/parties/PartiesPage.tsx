@@ -8,6 +8,7 @@ import type { Party, PartyCurrencyFilter, PartyView, PartyType, PartyFormData } 
 import { useAIPrefillStore } from '../ai/store';
 import MicroHeader from '../../ui/base/MicroHeader';
 import PartyTypeSwitcher from './components/PartyTypeSwitcher';
+import CustomerBranchBar from './components/CustomerBranchBar';
 import PartiesListView from './components/PartiesListView';
 import { usePartiesColumns } from './hooks/usePartiesColumns';
 import Button from '../../ui/base/Button';
@@ -351,6 +352,8 @@ const PartiesPage: React.FC<PartiesPageProps> = ({ partyType, title, icon, iconC
             partyType === 'employee' ? (stats?.totalCount ?? parties?.length) : undefined
           }
         />
+
+        <CustomerBranchBar partyType={partyType} />
 
         <div
           className={cn(

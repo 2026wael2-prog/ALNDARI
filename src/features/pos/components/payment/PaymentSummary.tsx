@@ -43,7 +43,7 @@ export const PaymentSummary: React.FC<PaymentSummaryProps> = ({
             <div className="flex justify-between text-[10px]">
               <span className="text-slate-500">أصل الفاتورة</span>
               <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
-                {formatCurrency(total)} {currency}
+                {formatCurrency(total, currency)}
               </span>
             </div>
             {exchangeRate ? (
@@ -57,7 +57,7 @@ export const PaymentSummary: React.FC<PaymentSummaryProps> = ({
             <div className="flex justify-between text-[10px]">
               <span className="font-semibold text-slate-500">المطلوب سداده</span>
               <span className="font-mono font-bold text-emerald-700 dark:text-emerald-400">
-                {formatCurrency(payableTotal ?? total)} {effectiveCurrency}
+                {formatCurrency(payableTotal ?? total, effectiveCurrency)}
               </span>
             </div>
           </>
@@ -65,7 +65,7 @@ export const PaymentSummary: React.FC<PaymentSummaryProps> = ({
           <div className="flex justify-between text-[10px]">
             <span className="text-slate-500">الإجمالي</span>
             <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
-              {formatCurrency(total)} {currency}
+              {formatCurrency(total, currency)}
             </span>
           </div>
         )}
@@ -89,14 +89,14 @@ export const PaymentSummary: React.FC<PaymentSummaryProps> = ({
             <div className="flex justify-between text-[10px]">
               <span className="text-slate-500">المدفوع</span>
               <span className="font-mono font-bold text-emerald-600">
-                {formatCurrency(receivedNum)} {effectiveCurrency}
+                {formatCurrency(receivedNum, effectiveCurrency)}
               </span>
             </div>
             {change >= 0 && (
               <div className="flex justify-between text-[10px]">
                 <span className="text-slate-500">الباقي</span>
                 <span className="font-mono font-bold text-amber-600">
-                  {formatCurrency(change)} {effectiveCurrency}
+                  {formatCurrency(change, effectiveCurrency)}
                 </span>
               </div>
             )}

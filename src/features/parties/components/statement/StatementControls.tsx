@@ -19,6 +19,11 @@ import {
 import { cn } from '../../../../core/utils';
 import { getDateRangeForPreset } from '../../../../core/utils/dateUtils';
 import { logger } from '../../../../core/utils/logger';
+import {
+  isMobileShareDevice,
+  normalizeWhatsAppPhone,
+  shareExcelViaWhatsApp,
+} from '../../../../core/utils/shareUtils';
 import { useAuthStore } from '../../../auth/store';
 import { useCompany } from '../../../settings/hooks';
 import { SmartPartySelect } from '../SmartPartySelect';
@@ -129,6 +134,13 @@ export const StatementControls: React.FC<StatementControlsProps> = ({
 
   const handleShareExcel = async () => {
     if (!selectedPartyId || !statement || !user?.company_id || !selectedParty) return;
+    const targetPhone = normalizeWhatsAppPhone(selectedParty.phone, selectedParty.name);
+    if (targetPhone.length < 9) {
+      setIsWhatsAppModalOpen(true);
+      return;
+    }
+
+    const preOpenedWindow = !isMobileShareDevice() ? window.open('about:blank', '_blank') : null;
     setIsExporting(true);
     try {
       const companyDetails = await partiesService.getCompanyDetails(user.company_id);
@@ -147,32 +159,25 @@ export const StatementControls: React.FC<StatementControlsProps> = ({
         statementEntries,
         {
           partyType: exportPartyType,
-          ...(selectedParty.phone ? { partyPhone: selectedParty.phone } : {}),
+          partyPhone: targetPhone,
           dateFrom: startDate,
           dateTo: endDate,
         }
       );
 
-      const file = new File([blob], `كشف_حساب_${selectedParty.name.replace(/\s+/g, '_')}.xlsx`, {
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      await shareExcelViaWhatsApp({
+        blob,
+        fileName: `كشف_حساب_${selectedParty.name.replace(/\s+/g, '_')}.xlsx`,
+        shareTitle: `كشف حساب ${selectedParty.name}`,
+        shareText: `مرفق كشف حساب ${selectedParty.name}`,
+        phone: targetPhone,
+        openWhatsAppOnDesktop: true,
+        preOpenedWindow,
       });
-
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({
-          files: [file],
-          title: `كشف حساب ${selectedParty.name}`,
-          text: `مرفق كشف حساب ${selectedParty.name}`,
-        });
-      } else {
-        const { exportStatementToExcel } = await import('../../utils/statementExcelExporter');
-        await exportStatementToExcel(companyObj, selectedParty.name, statementEntries, {
-          partyType: exportPartyType,
-          ...(selectedParty.phone ? { partyPhone: selectedParty.phone } : {}),
-          dateFrom: startDate,
-          dateTo: endDate,
-        });
-      }
     } catch (err) {
+      if (preOpenedWindow && !preOpenedWindow.closed) {
+        preOpenedWindow.close();
+      }
       logger.error('StatementView', 'Share failed', err);
     } finally {
       setIsExporting(false);

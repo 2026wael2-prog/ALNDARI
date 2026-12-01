@@ -269,8 +269,10 @@ export const useBackupActions = () => {
 
   const exportData = async () => {
     try {
+      assertOwner(user);
+      if (!user?.company_id) throw new Error('لا يوجد شركة نشطة لهذا الحساب');
       showToast('جاري تجهيز النسخة الاحتياطية...', 'info');
-      const data = await settingsService.exportSystemData();
+      const data = await settingsService.exportSystemData(user.company_id);
 
       const fileName = `Spark_Backup_${formatLocalDate()}`;
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });

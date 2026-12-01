@@ -76,7 +76,9 @@ interface Props {
 }
 
 const BalanceSheet: React.FC<Props> = ({ dateRange }) => {
-  const { data: financials, isLoading } = useFinancials(undefined, dateRange.to);
+  const effectiveFrom =
+    dateRange.from || (dateRange.to ? `${dateRange.to.slice(0, 4)}-01-01` : undefined);
+  const { data: financials, isLoading } = useFinancials(effectiveFrom, dateRange.to);
 
   if (isLoading)
     return (

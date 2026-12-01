@@ -7,8 +7,26 @@ export interface LedgerMetrics {
   totalCredit: number;
   closingBalance: number;
   closingForeignBalance: number | undefined;
+  totalDebitForeign?: number | undefined;
+  totalCreditForeign?: number | undefined;
+  openingBalance?: number | undefined;
+  openingForeignBalance?: number | undefined;
   count: number;
 }
+
+export const isRentLedgerAccount = (code?: string | null, name?: string | null): boolean => {
+  const c = (code ?? '').toUpperCase();
+  const n = name ?? '';
+  return (
+    c.startsWith('240') ||
+    c === 'MZ-121556' ||
+    c === 'MZ-1211209' ||
+    n.includes('إيجار') ||
+    n.includes('ايجار') ||
+    n.includes('أجار') ||
+    n.includes('اجار')
+  );
+};
 
 export const DATE_PRESETS: Array<{ id: DatePreset; label: string }> = [
   { id: 'today', label: 'اليوم' },

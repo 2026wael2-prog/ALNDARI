@@ -80,6 +80,8 @@ const convertDiscountToPaymentCurrency = (params: {
   );
 };
 
+const POS_ALLOWED_METHODS = ['cash'] as const;
+
 const POSPage: React.FC = () => {
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [showSuspended, setShowSuspended] = useState(false);
@@ -305,9 +307,9 @@ const POSPage: React.FC = () => {
 
   const handleSuspend = useCallback(() => {
     if (validCartItems.length === 0) return;
-    suspendCurrentOrder(items, selectedCustomer);
+    suspendCurrentOrder(items, selectedCustomer, currency, exchangeRate);
     resetCart();
-  }, [validCartItems, items, selectedCustomer, suspendCurrentOrder, resetCart]);
+  }, [validCartItems, items, selectedCustomer, currency, exchangeRate, suspendCurrentOrder, resetCart]);
 
   return (
     <div className="font-cairo fixed inset-0 z-50 flex h-[100dvh] w-screen select-none flex-col overflow-hidden bg-gray-50 dark:bg-slate-950">
@@ -480,7 +482,7 @@ const POSPage: React.FC = () => {
           currency={currency}
           isProcessing={isProcessing}
           onConfirm={handlePayConfirm}
-          allowedMethods={['cash']}
+          allowedMethods={POS_ALLOWED_METHODS as unknown as ('cash' | 'exchange')[]}
         />
       )}
 

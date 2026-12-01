@@ -1,6 +1,9 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { exportToPDF, generatePDFBlob } from '@/core/utils/pdfExporter';
-import { exportInvoiceToExcel } from '@/core/utils/invoiceExcelExporter';
+import {
+  exportInvoiceToExcel,
+  generateInvoiceExcelBlob,
+} from '@/core/utils/invoiceExcelExporter';
 import { formatCurrency, getDisplayItemName } from '@/core/utils';
 import { buildWhatsappHeader } from '@/core/utils/whatsappHeader';
 import type { InvoiceDetailItem, InvoiceWithDetails } from '../../api';
@@ -44,6 +47,7 @@ const buildExcelPayload = (
       issueDate: invoice.issue_date,
       customerName: invoice.parties?.name || 'عميل نقدي',
       issuedBy: issuedByName,
+      currency: invoice.currency_code || 'SAR',
       items: (invoice.invoice_items || []).map((i: InvoiceDetailItem) => ({
         name: getDisplayItemName(i),
         quantity: i.quantity,
@@ -129,6 +133,12 @@ export const useInvoiceExportActions = (
     return await generatePDFBlob(printRef.current);
   }, []);
 
+  const generateInvoiceExcelBlobForShare = useCallback(async (): Promise<Blob> => {
+    if (!invoice) throw new Error('Invoice not ready');
+    const { data } = buildExcelPayload(invoice, company, issuedByName);
+    return await generateInvoiceExcelBlob(data);
+  }, [invoice, company, issuedByName]);
+
   const whatsAppTextMessage = useMemo(() => {
     if (!invoice) return '';
     const { comp, data } = buildExcelPayload(invoice, company, issuedByName);
@@ -201,6 +211,7 @@ export const useInvoiceExportActions = (
     isWhatsAppModalOpen,
     setIsWhatsAppModalOpen,
     generateInvoicePdfBlob,
+    generateInvoiceExcelBlobForShare,
     whatsAppTextMessage,
     fullInvoiceData,
   };

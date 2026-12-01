@@ -20,7 +20,7 @@ import {
 } from '@/features/sales/utils/quotationShareHelper';
 import { buildWhatsappHeader } from '@/core/utils/whatsappHeader';
 import type { WhatsappHeaderConfig } from '@/core/types/documentHeader';
-import { shareSpreadsheet } from '@/core/utils/shareUtils';
+import { isMobileShareDevice, shareSpreadsheet } from '@/core/utils/shareUtils';
 import { logger } from '@/core/utils/logger';
 import { parseError } from '@/core/utils/errorUtils';
 
@@ -44,7 +44,7 @@ export interface ShareResult {
 }
 
 const supportsNativeFileShare = (): boolean => {
-  if (typeof navigator === 'undefined' || typeof navigator.canShare !== 'function') return false;
+  if (!isMobileShareDevice() || typeof navigator.canShare !== 'function') return false;
   try {
     const probe = new File(['probe'], 'probe.xlsx', {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -63,7 +63,11 @@ const reportShareError = (
   notify(parseError(error).message, 'error');
 };
 
-const sendExcelToWhatsApp = async (data: QuotationExcelData, caption: string): Promise<void> => {
+const sendExcelToWhatsApp = async (
+  data: QuotationExcelData,
+  caption: string,
+  phone?: string
+): Promise<void> => {
   const blob = await generateQuotationExcelBlob(data);
   await shareSpreadsheet({
     blob,
@@ -71,6 +75,7 @@ const sendExcelToWhatsApp = async (data: QuotationExcelData, caption: string): P
     shareTitle: `عرض سعر ${data.quotationNumber}`,
     shareText: caption,
     fallbackText: caption,
+    phone,
     onDownloadFallback: () => exportQuotationToExcel(data),
   });
 };
@@ -92,7 +97,11 @@ const runWhatsAppShare = (
     );
     return;
   }
-  void sendExcelToWhatsApp(data, buildQuotationCaption(payload)).then(
+  void sendExcelToWhatsApp(
+    data,
+    buildQuotationCaption(payload),
+    payload.customerPhone ?? undefined
+  ).then(
     () => {
       notify('تم تجهيز ملف عرض السعر للإرسال', 'success');
     },

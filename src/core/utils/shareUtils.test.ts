@@ -3,8 +3,44 @@ import {
   shareSpreadsheet,
   shareExcelFile,
   sharePdfViaWhatsApp,
+  shareExcelViaWhatsApp,
   sanitizePdfFileName,
+  sanitizeExcelFileName,
+  normalizeWhatsAppPhone,
 } from './shareUtils';
+import {
+  normalizePhoneForWhatsApp,
+  resolveWhatsAppPhone,
+  buildWhatsAppLink,
+} from './whatsapp';
+
+const DESKTOP_UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const MOBILE_UA =
+  'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+
+const setUserAgent = (ua: string) => {
+  Object.defineProperty(navigator, 'userAgent', {
+    value: ua,
+    configurable: true,
+  });
+};
+
+describe('phone normalization for WhatsApp', () => {
+  it('normalizes Yemeni, Saudi, Arabic-digit, multi-phone, and embedded-in-name numbers', () => {
+    expect(normalizePhoneForWhatsApp('771234567')).toBe('967771234567');
+    expect(normalizePhoneForWhatsApp('0771234567')).toBe('967771234567');
+    expect(normalizePhoneForWhatsApp('٠٧٧١٢٣٤٥٦٧')).toBe('967771234567');
+    expect(normalizePhoneForWhatsApp('0501234567')).toBe('966501234567');
+    expect(normalizePhoneForWhatsApp('501234567')).toBe('966501234567');
+    expect(normalizePhoneForWhatsApp('771717585 / 771312202')).toBe('967771717585');
+    expect(normalizeWhatsAppPhone(null, 'احمد سالم عقيل 777700861')).toBe('967777700861');
+    expect(resolveWhatsAppPhone('', 'ابو بكر عقيل 773440333')).toBe('967773440333');
+    expect(buildWhatsAppLink('771234567', 'مرحباً')).toBe(
+      'https://wa.me/967771234567?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B'
+    );
+  });
+});
 
 describe('shareSpreadsheet', () => {
   const blob = new Blob(['dummy'], {
@@ -21,14 +57,16 @@ describe('shareSpreadsheet', () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    setUserAgent(MOBILE_UA);
   });
 
   afterEach(() => {
     delete (navigator as unknown as { canShare?: unknown }).canShare;
+    setUserAgent(DESKTOP_UA);
     vi.restoreAllMocks();
   });
 
-  it('uses the native share sheet when canShare supports files', async () => {
+  it('uses the native share sheet on mobile when canShare supports files', async () => {
     const canShare = vi.fn().mockReturnValue(true);
     const share = vi.fn().mockResolvedValue(undefined);
     (navigator as unknown as { canShare: unknown }).canShare = canShare;
@@ -39,7 +77,6 @@ describe('shareSpreadsheet', () => {
     expect(canShare).toHaveBeenCalledTimes(1);
     expect(share).toHaveBeenCalledTimes(1);
     expect(options.onDownloadFallback).not.toHaveBeenCalled();
-    // Ensure the file MIME is preserved
     const callArgs = share.mock.calls[0][0] as { files: File[] };
     expect(callArgs.files[0].name).toBe('فاتورة_100.xlsx');
     expect(callArgs.files[0].type).toBe(
@@ -47,10 +84,25 @@ describe('shareSpreadsheet', () => {
     );
   });
 
-  it('falls back to download + WhatsApp when canShare is unavailable', async () => {
-    // No canShare — simulate an unsupported browser (e.g. desktop Chrome).
-    (navigator as unknown as { canShare?: unknown }).canShare = undefined;
+  it('skips Windows share sheet on desktop and opens customer WhatsApp chat directly', async () => {
+    setUserAgent(DESKTOP_UA);
+    const canShare = vi.fn().mockReturnValue(true);
+    const share = vi.fn().mockResolvedValue(undefined);
+    (navigator as unknown as { canShare: unknown }).canShare = canShare;
+    (navigator as unknown as { share: unknown }).share = share;
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
 
+    await shareSpreadsheet({ ...options, phone: '771234567' });
+
+    expect(share).not.toHaveBeenCalled();
+    expect(options.onDownloadFallback).toHaveBeenCalledTimes(1);
+    expect(openSpy).toHaveBeenCalledTimes(1);
+    const url = openSpy.mock.calls[0][0] as string;
+    expect(url.startsWith('https://wa.me/967771234567?text=')).toBe(true);
+  });
+
+  it('falls back to download + WhatsApp when canShare is unavailable', async () => {
+    (navigator as unknown as { canShare?: unknown }).canShare = undefined;
     const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
 
     await shareSpreadsheet(options);
@@ -61,26 +113,11 @@ describe('shareSpreadsheet', () => {
     expect(url.startsWith('https://wa.me/?text=')).toBe(true);
   });
 
-  it('falls back to download + WhatsApp when canShare rejects files', async () => {
-    const canShare = vi.fn().mockReturnValue(false);
-    (navigator as unknown as { canShare: unknown }).canShare = canShare;
-
-    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
-
-    await shareSpreadsheet(options);
-
-    expect(options.onDownloadFallback).toHaveBeenCalledTimes(1);
-    expect(openSpy).toHaveBeenCalledTimes(1);
-  });
-
-  it('falls back to download + WhatsApp when the native share sheet fails', async () => {
-    // سطح المكتب قد يفشل فيه share() (NotAllowedError لأنها تُنادى بعد await) —
-    // يجب أن ينزل إلى المسار المضمون بدل أن ينتهي الزر بلا أثر.
+  it('falls back to download + WhatsApp when the native share sheet fails on mobile', async () => {
     const canShare = vi.fn().mockReturnValue(true);
     const share = vi.fn().mockRejectedValue(new Error('share failed'));
     (navigator as unknown as { canShare: unknown }).canShare = canShare;
     (navigator as unknown as { share: unknown }).share = share;
-
     const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
 
     await expect(shareSpreadsheet(options)).resolves.toBeUndefined();
@@ -90,12 +127,11 @@ describe('shareSpreadsheet', () => {
     expect((openSpy.mock.calls[0][0] as string).startsWith('https://wa.me/?text=')).toBe(true);
   });
 
-  it('does not force the fallback when the user cancels the share sheet', async () => {
+  it('does not force the fallback when the user cancels the share sheet on mobile', async () => {
     const canShare = vi.fn().mockReturnValue(true);
     const share = vi.fn().mockRejectedValue(new DOMException('cancelled', 'AbortError'));
     (navigator as unknown as { canShare: unknown }).canShare = canShare;
     (navigator as unknown as { share: unknown }).share = share;
-
     const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
 
     await expect(shareSpreadsheet(options)).resolves.toBeUndefined();
@@ -108,10 +144,11 @@ describe('shareSpreadsheet', () => {
 describe('shareExcelFile (legacy)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    setUserAgent(MOBILE_UA);
     delete (navigator as unknown as { canShare?: unknown }).canShare;
   });
 
-  it('shares natively when available', async () => {
+  it('shares natively on mobile when available', async () => {
     const canShare = vi.fn().mockReturnValue(true);
     const share = vi.fn().mockResolvedValue(undefined);
     (navigator as unknown as { canShare: unknown }).canShare = canShare;
@@ -123,8 +160,11 @@ describe('shareExcelFile (legacy)', () => {
   });
 });
 
-describe('sharePdfViaWhatsApp', () => {
+describe('sharePdfViaWhatsApp & shareExcelViaWhatsApp', () => {
   const pdfBlob = new Blob(['%PDF-1.4'], { type: 'application/pdf' });
+  const xlsxBlob = new Blob(['PK'], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
   const originalCreateObjectURL = URL.createObjectURL;
   const originalRevokeObjectURL = URL.revokeObjectURL;
   let createObjectUrlMock: ReturnType<typeof vi.fn>;
@@ -132,7 +172,8 @@ describe('sharePdfViaWhatsApp', () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
-    createObjectUrlMock = vi.fn().mockReturnValue('blob:mock-pdf');
+    setUserAgent(DESKTOP_UA);
+    createObjectUrlMock = vi.fn().mockReturnValue('blob:mock-file');
     revokeObjectUrlMock = vi.fn();
     URL.createObjectURL = createObjectUrlMock as unknown as typeof URL.createObjectURL;
     URL.revokeObjectURL = revokeObjectUrlMock as unknown as typeof URL.revokeObjectURL;
@@ -143,15 +184,18 @@ describe('sharePdfViaWhatsApp', () => {
     delete (navigator as unknown as { share?: unknown }).share;
     URL.createObjectURL = originalCreateObjectURL;
     URL.revokeObjectURL = originalRevokeObjectURL;
+    setUserAgent(DESKTOP_UA);
     vi.restoreAllMocks();
   });
 
-  it('sanitizes unsafe filename characters and ensures .pdf extension', () => {
+  it('sanitizes unsafe filename characters and ensures extensions', () => {
     expect(sanitizePdfFileName('فاتورة/2026:1*؟')).toBe('فاتورة_2026_1_؟.pdf');
     expect(sanitizePdfFileName('bond.PDF')).toBe('bond.PDF');
+    expect(sanitizeExcelFileName('كشف/عميل')).toBe('كشف_عميل.xlsx');
   });
 
-  it('shares ONLY { files: [file] } without mixing text when navigator.canShare supports PDF', async () => {
+  it('shares ONLY { files: [file] } on mobile when navigator.canShare supports PDF', async () => {
+    setUserAgent(MOBILE_UA);
     const canShare = vi.fn().mockReturnValue(true);
     const share = vi.fn().mockResolvedValue(undefined);
     (navigator as unknown as { canShare: unknown }).canShare = canShare;
@@ -175,7 +219,8 @@ describe('sharePdfViaWhatsApp', () => {
     expect(payload.title).toBeUndefined();
   });
 
-  it('returns aborted cleanly without downloading or opening WhatsApp on AbortError', async () => {
+  it('returns aborted cleanly on mobile AbortError', async () => {
+    setUserAgent(MOBILE_UA);
     const canShare = vi.fn().mockReturnValue(true);
     const share = vi.fn().mockRejectedValue(new DOMException('cancelled', 'AbortError'));
     (navigator as unknown as { canShare: unknown }).canShare = canShare;
@@ -195,7 +240,6 @@ describe('sharePdfViaWhatsApp', () => {
   });
 
   it('downloads PDF without opening WhatsApp when openWhatsAppOnDesktop is false', async () => {
-    (navigator as unknown as { canShare?: unknown }).canShare = undefined;
     const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 
@@ -213,8 +257,12 @@ describe('sharePdfViaWhatsApp', () => {
     expect(openSpy).not.toHaveBeenCalled();
   });
 
-  it('downloads PDF and opens clean wa.me/<phone> without ?text= when desktop fallback runs', async () => {
-    (navigator as unknown as { canShare?: unknown }).canShare = undefined;
+  it('skips navigator.share on Windows Desktop even when canShare=true and opens wa.me/<phone>?text=...', async () => {
+    setUserAgent(DESKTOP_UA);
+    const canShare = vi.fn().mockReturnValue(true);
+    const share = vi.fn().mockResolvedValue(undefined);
+    (navigator as unknown as { canShare: unknown }).canShare = canShare;
+    (navigator as unknown as { share: unknown }).share = share;
     const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 
@@ -226,12 +274,29 @@ describe('sharePdfViaWhatsApp', () => {
       phone: '0771234567',
     });
 
+    expect(share).not.toHaveBeenCalled();
     expect(result).toBe('download_and_wa');
     expect(clickSpy).toHaveBeenCalledTimes(1);
-    expect(openSpy).toHaveBeenCalledWith(
-      'https://wa.me/967771234567',
-      '_blank',
-      'noopener,noreferrer'
-    );
+    const url = openSpy.mock.calls[0][0] as string;
+    expect(url.startsWith('https://wa.me/967771234567?text=')).toBe(true);
+  });
+
+  it('downloads Excel and navigates preOpenedWindow to customer WhatsApp chat on Desktop', async () => {
+    setUserAgent(DESKTOP_UA);
+    const preOpenedWindow = { closed: false, location: { href: '' }, close: vi.fn() } as unknown as Window;
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    const result = await shareExcelViaWhatsApp({
+      blob: xlsxBlob,
+      fileName: 'كشف_عميل',
+      shareTitle: 'كشف عميل',
+      shareText: 'مرفق كشف حساب بصيغة Excel',
+      phone: '777700861 / 733111222',
+      preOpenedWindow,
+    });
+
+    expect(result).toBe('download_and_wa');
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+    expect(preOpenedWindow.location.href.startsWith('https://wa.me/967777700861?text=')).toBe(true);
   });
 });

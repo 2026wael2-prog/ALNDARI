@@ -1,7 +1,13 @@
 import type React from 'react';
 import { useState } from 'react';
 import { formatLocalDate } from '../../../../../core/utils/dateUtils';
-import { buildWhatsAppWebLink } from '../../../../../core/utils/whatsapp';
+import { resolveWhatsAppPhone } from '../../../../../core/utils/whatsapp';
+import {
+  blobToBase64,
+  isMobileShareDevice,
+  shareExcelViaWhatsApp,
+} from '../../../../../core/utils/shareUtils';
+import { messagingApi } from '../../../../notifications/messagingApi';
 import {
   exportStatementToExcel,
   generateStatementExcelBlob,
@@ -9,7 +15,7 @@ import {
   type StatementEntry,
 } from '../../../utils/statementExcelExporter';
 import type { PartyType } from '../../../types';
-import { triggerBlobDownload } from './statementWhatsAppUtils';
+import { notifyDirectSendFailure } from './statementWhatsAppUtils';
 
 interface ClipboardCapabilities {
   clipboard?: {
@@ -17,21 +23,21 @@ interface ClipboardCapabilities {
   };
 }
 
-interface ShareCapabilities {
-  canShare?: ((data?: ShareData) => boolean) | undefined;
-  share?: ((data?: ShareData) => Promise<void>) | undefined;
-}
-
 interface ClipboardItemGlobal {
   ClipboardItem?: typeof ClipboardItem | undefined;
 }
 
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
 export interface StatementMediaHandlersParams {
   company: CompanyInfo;
+  companyId?: string | undefined;
+  partyId?: string | undefined;
   partyName: string;
   partyType: PartyType;
   phone: string;
   isValidPhone: boolean;
+  whatsappGatewayEnabled?: boolean | undefined;
   startDate: string | undefined;
   endDate: string | undefined;
   statementEntries: StatementEntry[];
@@ -47,6 +53,16 @@ export const useStatementMediaHandlers = (params: StatementMediaHandlersParams) 
   const exportRole = params.partyType === 'supplier' ? 'supplier' : 'customer';
 
   const handleShareExcel = async (): Promise<void> => {
+    const cleanPhone = resolveWhatsAppPhone(params.phone, params.partyName);
+    if (!params.isValidPhone || cleanPhone.length < 9) {
+      params.showToast('يرجى إدخال رقم واتساب صالح للعميل أولاً لفتح محادثته مباشرة', 'error');
+      return;
+    }
+
+    const willUseGateway = Boolean(params.whatsappGatewayEnabled && params.companyId);
+    const preOpenedWindow =
+      !willUseGateway && !isMobileShareDevice() ? window.open('about:blank', '_blank') : null;
+
     setIsExportingExcel(true);
     try {
       const blob = await generateStatementExcelBlob(
@@ -55,41 +71,60 @@ export const useStatementMediaHandlers = (params: StatementMediaHandlersParams) 
         params.statementEntries,
         {
           partyType: exportRole,
-          partyPhone: params.phone,
+          partyPhone: cleanPhone,
           dateFrom: params.startDate,
           dateTo: params.endDate,
         }
       );
 
       const fileName = `كشف_حساب_${params.partyName.replace(/\s+/g, '_')}_${formatLocalDate()}.xlsx`;
-      const file = new File([blob], fileName, {
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+
+      if (willUseGateway && params.companyId) {
+        const documentBase64 = await blobToBase64(blob);
+        const sendRes = await messagingApi.sendDirectWhatsApp({
+          companyId: params.companyId,
+          toPhone: cleanPhone,
+          message: params.whatsappMessage,
+          eventType: 'share',
+          ...(params.partyId ? { referenceId: params.partyId } : {}),
+          documentBase64,
+          documentName: fileName,
+          mimeType: XLSX_MIME,
+        });
+        if (sendRes.ok) {
+          params.showToast('تم إرسال كشف حساب Excel مباشرة إلى واتساب العميل بنجاح!', 'success');
+          return;
+        }
+        notifyDirectSendFailure(sendRes.error, 'تعذر الإرسال عبر البوابة — جاري فتح المحادثة', params.showToast);
+      }
+
+      const result = await shareExcelViaWhatsApp({
+        blob,
+        fileName,
+        shareTitle: `كشف حساب ${params.partyName}`,
+        shareText: params.whatsappMessage,
+        phone: cleanPhone,
+        openWhatsAppOnDesktop: true,
+        preOpenedWindow,
       });
 
-      const shareNavigator: ShareCapabilities = navigator;
-      if (shareNavigator.canShare?.({ files: [file] }) === true) {
-        await navigator.share({
-          files: [file],
-          title: `كشف حساب ${params.partyName}`,
-          text: params.whatsappMessage,
-        });
-        params.showToast('تمت مشاركة كشف حساب Excel بنجاح', 'success');
-      } else {
-        triggerBlobDownload(blob, fileName);
-        await navigator.clipboard.writeText(params.whatsappMessage);
-        params.showToast(
-          'تم تنزيل ملف Excel ونسخ نص الكشف للحافظة! جاري فتح واتساب ويب...',
-          'info'
-        );
-        if (params.isValidPhone) {
-          window.open(
-            buildWhatsAppWebLink(params.phone, params.whatsappMessage),
-            '_blank',
-            'noopener,noreferrer'
-          );
+      if (result === 'download_and_wa') {
+        try {
+          await navigator.clipboard.writeText(params.whatsappMessage);
+        } catch {
+          // Clipboard optional
         }
+        params.showToast(
+          'تم تنزيل ملف Excel وفتح محادثة العميل مباشرة في واتساب — أرفق الملف في المحادثة',
+          'success'
+        );
+      } else if (result === 'native') {
+        params.showToast('تمت مشاركة كشف حساب Excel بنجاح', 'success');
       }
     } catch {
+      if (preOpenedWindow && !preOpenedWindow.closed) {
+        preOpenedWindow.close();
+      }
       params.showToast('تعذر تصدير أو مشاركة ملف Excel', 'error');
     } finally {
       setIsExportingExcel(false);

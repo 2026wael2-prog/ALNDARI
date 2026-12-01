@@ -149,9 +149,10 @@ export const analyticsApi = {
           if (method === 'cash') cashSalesSAR += amt;
           else if (method === 'credit') creditSalesSAR += amt;
         } else if (curr === 'YER') {
-          totalSalesYER += amt;
-          if (method === 'cash') cashSalesYER += amt;
-          else if (method === 'credit') creditSalesYER += amt;
+          const yerNominal = docAmt > 0 ? docAmt : amt;
+          totalSalesYER += yerNominal;
+          if (method === 'cash') cashSalesYER += yerNominal;
+          else if (method === 'credit') creditSalesYER += yerNominal;
         }
 
         const partyId = r.party_id;
@@ -169,7 +170,7 @@ export const analyticsApi = {
         totalReturns += baseAmt;
         dEntry.returns += baseAmt;
         if (curr === 'SAR') totalReturnsSAR += amt;
-        else if (curr === 'YER') totalReturnsYER += amt;
+        else if (curr === 'YER') totalReturnsYER += docAmt > 0 ? docAmt : amt;
       }
 
       if (day) byDay.set(day, dEntry);
@@ -190,11 +191,23 @@ export const analyticsApi = {
       if (found) entry[1].customerName = found.name;
     }
 
-    // 3.5 Fast decoupled top products lookup for matching invoices
-    const saleInvoiceIds = (invRows || [])
-      .filter(r => r.type === 'sale')
-      .map(r => r.id)
-      .slice(0, 100);
+    // 3.5 Fast decoupled top products lookup across all matching sale invoices (batched)
+    const saleInvoices = (invRows || []).filter(r => r.type === 'sale');
+    const invoiceScaleById = new Map<string, number>();
+    for (const r of saleInvoices) {
+      const curr = (r.currency_code || 'SAR').toUpperCase();
+      const amt = Number(r.total_amount) || 0;
+      const docAmt = Number(r.total_document_amount) || 0;
+      const useNominal = Boolean(params.currency && params.currency !== 'ALL');
+      if (useNominal) {
+        invoiceScaleById.set(r.id, 1);
+      } else if (curr !== 'SAR' && docAmt > 0 && amt > 0) {
+        invoiceScaleById.set(r.id, amt / docAmt);
+      } else {
+        invoiceScaleById.set(r.id, 1);
+      }
+    }
+    const saleInvoiceIds = saleInvoices.map(r => r.id);
 
     let topProducts: Array<{
       productId: string;
@@ -207,19 +220,27 @@ export const analyticsApi = {
     }> = [];
 
     if (saleInvoiceIds.length > 0) {
-      const { data: itemRows } = await supabase
-        .from('invoice_items')
-        .select('product_id, quantity, total')
-        .in('invoice_id', saleInvoiceIds);
+      const CHUNK = 200;
+      const itemBatches: Array<{ invoice_id: string; product_id: string | null; quantity: number | null; total: number | null }[]> = [];
+      for (let i = 0; i < saleInvoiceIds.length; i += CHUNK) {
+        const chunk = saleInvoiceIds.slice(i, i + CHUNK);
+        const { data: itemRows } = await supabase
+          .from('invoice_items')
+          .select('invoice_id, product_id, quantity, total')
+          .in('invoice_id', chunk);
+        if (itemRows && itemRows.length > 0) itemBatches.push(itemRows);
+      }
+      const allItemRows = itemBatches.flat();
 
-      if (itemRows && itemRows.length > 0) {
+      if (allItemRows.length > 0) {
         const prodMap = new Map<string, { quantity: number; revenue: number }>();
-        for (const it of itemRows) {
+        for (const it of allItemRows) {
           const pid = it.product_id;
           if (pid) {
+            const scale = invoiceScaleById.get(it.invoice_id) ?? 1;
             const entry = prodMap.get(pid) ?? { quantity: 0, revenue: 0 };
             entry.quantity += Number(it.quantity || 0);
-            entry.revenue += Number(it.total || 0);
+            entry.revenue += Number(it.total || 0) * scale;
             prodMap.set(pid, entry);
           }
         }

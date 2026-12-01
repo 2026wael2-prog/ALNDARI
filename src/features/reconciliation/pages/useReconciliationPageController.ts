@@ -122,6 +122,7 @@ const useAvailableCurrencies = (
 // eslint-disable-next-line max-lines-per-function -- حاوية حالة مسطحة سببُ طولها توسيع المُنسِّق لا تعقيد المنطق
 const useReconciliationFormState = (
   selectedDate: string,
+  branchId: string | null | undefined,
   summary: DailyDrawerSummary | undefined,
   rateRows: ReadonlyArray<{ currency_code: string; rate_to_base: number }>
 ): ReconciliationFormApi => {
@@ -163,7 +164,7 @@ const useReconciliationFormState = (
     setActiveCurrency(baseCurrency);
   }, [baseCurrency]);
 
-  // تصفير النموذج عند تغيير التاريخ لمنع بيانات اليوم السابق
+  // تصفير النموذج عند تغيير التاريخ أو الفرع لمنع تسرب بيانات فرع/يوم آخر
   useEffect(() => {
     setCashCountsByCurrency({});
     setManualCashTotal(0);
@@ -174,9 +175,9 @@ const useReconciliationFormState = (
     setFloatRetained(0);
     setVarianceReason('');
     setNotes('');
-    // baseCurrency غير مضافة عمداً: تغييرها يخص مزامنة اليومية لا تغيير التاريخ
+    // baseCurrency غير مضافة عمداً: تغييرها يخص مزامنة اليومية لا تغيير التاريخ/الفرع
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedDate]);
+  }, [selectedDate, branchId]);
 
   // مزامنة النموذج مع اليومية القائمة (أو تركه فارغاً ليوم جديد)
   useEffect(() => {
@@ -331,7 +332,7 @@ export const useReconciliationPageController = (): ReconciliationPageController 
   const { mutate: commitReconciliation, isPending: isCommitting } = useCommitDailyReconciliation();
   const { data: historyList, isLoading: isHistoryLoading } = useReconciliationHistory(30);
   const rateRows = useRateRows(summary?.cash_rates);
-  const form = useReconciliationFormState(selectedDate, summary, rateRows);
+  const form = useReconciliationFormState(selectedDate, branchId, summary, rateRows);
   const view = deriveReconciliationView(summary, form.values, user?.role);
   const handleCommit = useReconciliationCommit({
     companyId: user?.company_id,

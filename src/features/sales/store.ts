@@ -191,7 +191,7 @@ export const useSalesStore = create<SalesState>()(
         set(state => ({
           items:
             typeof idOrIndex === 'string'
-              ? state.items.filter(i => i.id !== idOrIndex)
+              ? state.items.filter(i => i.id !== idOrIndex && i.productId !== idOrIndex)
               : state.items.filter((_, i) => i !== idOrIndex),
         }));
         get().calculateTotals();

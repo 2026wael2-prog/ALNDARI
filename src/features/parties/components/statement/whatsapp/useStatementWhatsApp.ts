@@ -1,6 +1,7 @@
 import type React from 'react';
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { hasValidWhatsAppPhone } from '../../../../../core/utils/whatsapp';
+import { hasValidWhatsAppPhone, resolveWhatsAppPhone } from '../../../../../core/utils/whatsapp';
+import { messagingApi } from '../../../../notifications/messagingApi';
 import { useFeedbackStore } from '../../../../feedback/store';
 import { debtAiService } from '../../../../debts/services/debtAiService';
 import type { CompanyInfo, StatementEntry } from '../../../utils/statementExcelExporter';
@@ -46,6 +47,7 @@ export interface UseStatementWhatsAppResult {
   yerMovements: StatementMovement[];
   sarSummary: CurrencySummary | undefined;
   yerSummary: CurrencySummary | undefined;
+  whatsappGatewayEnabled: boolean;
   dateRangeText: string;
   bankInfoText: string | undefined;
   whatsappMessage: string;
@@ -71,13 +73,35 @@ export const useStatementWhatsApp = ({
 }: UseStatementWhatsAppParams): UseStatementWhatsAppResult => {
   const { showToast } = useFeedbackStore();
   const [activeTab, setActiveTab] = useState<'pdf' | 'excel' | 'image' | 'text'>('pdf');
-  const [phone, setPhone] = useState(party.phone ?? '');
+  const [phone, setPhone] = useState(() => resolveWhatsAppPhone(party.phone, party.name));
   const [copiedType, setCopiedType] = useState<'text' | 'image' | null>(null);
+  const [whatsappGatewayEnabled, setWhatsappGatewayEnabled] = useState(false);
   const gridImageRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (hasTextValue(party.phone)) setPhone(party.phone);
-  }, [party.phone]);
+    setPhone(resolveWhatsAppPhone(party.phone, party.name));
+  }, [party.id, party.phone, party.name]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!party.company_id) {
+      setWhatsappGatewayEnabled(false);
+      return;
+    }
+    void messagingApi
+      .getConfig(party.company_id)
+      .then(cfg => {
+        if (!cancelled) {
+          setWhatsappGatewayEnabled(Boolean(cfg?.whatsapp_enabled && cfg?.whatsapp_api_url));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setWhatsappGatewayEnabled(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [party.company_id]);
 
   const currencySummaries = useMemo(() => summarizeByCurrency(movements), [movements]);
   const sarMovements = useMemo(
@@ -155,10 +179,13 @@ export const useStatementWhatsApp = ({
 
   const mediaHandlers = useStatementMediaHandlers({
     company,
+    companyId: party.company_id,
+    partyId: party.id,
     partyName: party.name,
     partyType,
     phone,
     isValidPhone,
+    whatsappGatewayEnabled,
     startDate,
     endDate,
     statementEntries,
@@ -187,6 +214,7 @@ export const useStatementWhatsApp = ({
     isValidPhone,
     copiedType,
     gridImageRef,
+    whatsappGatewayEnabled,
     sarMovements,
     yerMovements,
     sarSummary,

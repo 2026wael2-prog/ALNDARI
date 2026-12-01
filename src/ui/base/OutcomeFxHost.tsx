@@ -3,6 +3,10 @@ import { useEffect, useRef, useState } from 'react';
 import './OutcomeFxHost.css';
 import { OUTCOME_FX_EVENT, type OutcomeFxDetail } from './outcomeFx';
 
+/** Total time the overlay stays on screen (4.6 s shown + 0.4 s fade out = 5 s). */
+export const OUTCOME_FX_VISIBLE_MS = 5000;
+const OUTCOME_FX_FADE_OUT_MS = 400;
+
 const COLORS = ['#F5B301', '#22D3EE', '#10B981', '#6366F1', '#F43F5E', '#FFFFFF'];
 
 const PIECES = Array.from({ length: 64 }, (_, i) => {
@@ -14,7 +18,7 @@ const PIECES = Array.from({ length: 64 }, (_, i) => {
     x: (left ? 1 : -1) * (120 + spread * 520),
     y: -(280 + ((i * 53) % 360)),
     r: ((i * 97) % 900) - 450,
-    d: (i % 16) * 0.035,
+    d: (i % 16) * 0.07,
   };
 });
 
@@ -109,14 +113,14 @@ const OutcomeFxHost: React.FC = () => {
       });
       setLeaving(false);
       setFx({ ...detail, id: Date.now() });
-      const life = detail.kind === 'success' ? 2600 : 2600;
+      const life = OUTCOME_FX_VISIBLE_MS - OUTCOME_FX_FADE_OUT_MS;
       timers.current = [
         window.setTimeout(() => {
           setLeaving(true);
         }, life),
         window.setTimeout(() => {
           setFx(null);
-        }, life + 400),
+        }, OUTCOME_FX_VISIBLE_MS),
       ];
     };
     window.addEventListener(OUTCOME_FX_EVENT, onFx);

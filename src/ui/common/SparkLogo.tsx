@@ -14,6 +14,24 @@ const PARTICLES = Array.from({ length: 10 }, (_, i) => {
   return { x: Math.cos(a) * r, y: Math.sin(a) * r, d: (i % 4) * 0.03 };
 });
 
+const Particles: React.FC<{ k: number }> = ({ k }) => (
+  <>
+    {PARTICLES.map((p, i) => (
+      <span
+        key={i}
+        className="spark-logo__p"
+        style={
+          {
+            '--x': `${String(p.x * k)}px`,
+            '--y': `${String(p.y * k)}px`,
+            '--d': `${String(p.d)}s`,
+          } as React.CSSProperties
+        }
+      />
+    ))}
+  </>
+);
+
 /** App mark. Emits a burst of sparks from the star flare on hover / tap / keyboard. */
 const SparkLogo: React.FC<SparkLogoProps> = ({ size = 40, className = '' }) => {
   const [burst, setBurst] = useState(0);
@@ -52,19 +70,7 @@ const SparkLogo: React.FC<SparkLogoProps> = ({ size = 40, className = '' }) => {
       <img className="spark-logo__img" src="/icons/spark-mark-96.png" alt="" draggable={false} />
       <span className="spark-logo__glow spark-logo__glow--idle" />
       <span className="spark-logo__glow" />
-      {PARTICLES.map((p, i) => (
-        <span
-          key={i}
-          className="spark-logo__p"
-          style={
-            {
-              '--x': `${String(p.x * k)}px`,
-              '--y': `${String(p.y * k)}px`,
-              '--d': `${String(p.d)}s`,
-            } as React.CSSProperties
-          }
-        />
-      ))}
+      <Particles k={k} />
     </span>
   );
 };

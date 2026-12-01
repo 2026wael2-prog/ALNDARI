@@ -125,6 +125,14 @@ export const ALNADARY_PRINT_CSS = `
     print-color-adjust: exact;
   }
 
+  .alnadary-header-branch {
+    margin-top: 2px;
+    font-size: 12px;
+    font-weight: 900;
+    color: #000;
+    line-height: 1.3;
+  }
+
   .alnadary-header-docmeta {
     margin-top: 2px;
     font-size: 11px;

@@ -15,6 +15,7 @@ import { VendorComparisonModal } from '../components/VendorComparisonModal';
 import { QuotationHistoryModal } from '../components/QuotationHistoryModal';
 import type { VendorProductItem, VendorRFQ, VendorQuotation, QuotationItemDraft } from '../types';
 
+import { DEFAULT_COMPANY_NAME_EN } from '@/core/branding';
 export const SupplierPortalPage: React.FC = () => {
   const user = useAuthStore(state => state.user);
   const companyId = user?.company_id || '';
@@ -170,7 +171,7 @@ export const SupplierPortalPage: React.FC = () => {
     showToast('جاري تصدير كتالوج الأصناف إلى Excel...', 'info');
     try {
       await exportProductCatalogToExcel({
-        companyName: user?.company_name || 'Al-Jaafari Smart ERP',
+        companyName: user?.company_name || DEFAULT_COMPANY_NAME_EN,
         currency: 'SAR',
         products,
       });
@@ -299,7 +300,7 @@ export const SupplierPortalPage: React.FC = () => {
         }}
         initialItems={quotationDraftItems}
         allProducts={products}
-        companyName={user?.company_name || 'Al-Jaafari Smart ERP'}
+        companyName={user?.company_name || DEFAULT_COMPANY_NAME_EN}
         supplierName={user?.name || user?.full_name || 'المورد المعتمد'}
         {...(activeQuotationId ? { existingQuotationId: activeQuotationId } : {})}
         onSubmitQuotation={handleSubmitQuotation}

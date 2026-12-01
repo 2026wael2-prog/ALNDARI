@@ -11,6 +11,7 @@ import {
   type StatementExportOptions,
 } from './statementExcelTheme';
 
+import { DEFAULT_COMPANY_NAME_AR } from '@/core/branding';
 /**
  * Builds the Consolidated Multi-Currency Summary Sheet.
  */
@@ -29,7 +30,7 @@ export const buildMultiCurrencySummarySheet = async (
       ? `الفترة من: ${options.dateFrom} إلى: ${options.dateTo}`
       : `حتى تاريخ: ${todayFormatted}`;
 
-  rows.push([company.name_ar || 'منظومة الجعفري المحاسبية']);
+  rows.push([company.name_ar || DEFAULT_COMPANY_NAME_AR]);
   rows.push(['ملخص كشف الحساب الموحد متعدد العملات | CONSOLIDATED STATEMENT SUMMARY']);
   rows.push([buildCompanyInfoLine(company)]);
   rows.push([]);

@@ -82,7 +82,7 @@ export const StandaloneWidgetHeader: React.FC<{
       <div>
         <div className="flex items-center gap-2">
           <h1 className="text-xs font-black tracking-tight text-slate-800 dark:text-white">
-            الزهراء ERP
+            الجعفري ERP
           </h1>
           <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
             خدمة العملاء والتحصيل

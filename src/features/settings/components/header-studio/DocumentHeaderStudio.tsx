@@ -18,6 +18,7 @@ import { DetailsTab } from './tabs/DetailsTab';
 import { WhatsappTab } from './tabs/WhatsappTab';
 import type { PreviewTab, StudioActiveTab } from './constants';
 
+import { DEFAULT_COMPANY_NAME_AR } from '@/core/branding';
 export const DocumentHeaderStudio: React.FC = () => {
   const currentHeaderConfig = useDocumentHeaderSettings();
   const { setDocumentHeader, applyHeaderTemplateToAll } = useSettingsStore();
@@ -92,7 +93,7 @@ export const DocumentHeaderStudio: React.FC = () => {
   };
 
   const resolvedCompany = {
-    name: company?.name_ar || 'مؤسسة الجعفري للتجارة والخدمات',
+    name: company?.name_ar || DEFAULT_COMPANY_NAME_AR,
     logo_url: company?.logo_url ?? undefined,
     phone: company?.phone || '00966500000000',
     email: 'info@alzhra-erp.com',

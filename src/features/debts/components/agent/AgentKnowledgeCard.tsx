@@ -9,7 +9,7 @@ interface Props {
 }
 
 const DEFAULT_SIGNATURE_PLACEHOLDER = `حسابات التحويل المعتمدة:
-• بنك الكريمي (حساب مميز): 300XXXXX - باسم: مؤسسة الجعفري
+• بنك الكريمي (حساب مميز): 300XXXXX - باسم: النظاري
 • بنك التضامن: 123XXXXX
 • محفظة جوالي / كاش: 77XXXXXXX
 يرجى إرسال إشعار التحويل بعد السداد لتحديث كشف الحساب فوراً.`;
@@ -65,7 +65,7 @@ export const AgentKnowledgeCard: React.FC<Props> = ({ config, isSaving, onSave }
           <span className="text-xs text-[var(--app-text-muted)]">إدراج سريع:</span>
           <button
             type="button"
-            onClick={() => handleInsertPreset('• بنك الكريمي (حساب مميز): 300XXXXXX - باسم: مؤسسة الجعفري')}
+            onClick={() => handleInsertPreset('• بنك الكريمي (حساب مميز): 300XXXXXX - باسم: النظاري')}
             className="inline-flex items-center gap-1 rounded-lg border border-[var(--app-border)] bg-[var(--app-bg)] px-2.5 py-1 text-xs font-medium text-[var(--app-text)] hover:border-emerald-500/50 hover:bg-emerald-500/5"
           >
             <Building2 size={12} className="text-emerald-500" />
@@ -73,7 +73,7 @@ export const AgentKnowledgeCard: React.FC<Props> = ({ config, isSaving, onSave }
           </button>
           <button
             type="button"
-            onClick={() => handleInsertPreset('• بنك التضامن: رقم الحساب (123XXXXXX) - باسم: مؤسسة الجعفري')}
+            onClick={() => handleInsertPreset('• بنك التضامن: رقم الحساب (123XXXXXX) - باسم: النظاري')}
             className="inline-flex items-center gap-1 rounded-lg border border-[var(--app-border)] bg-[var(--app-bg)] px-2.5 py-1 text-xs font-medium text-[var(--app-text)] hover:border-blue-500/50 hover:bg-blue-500/5"
           >
             <Building2 size={12} className="text-blue-500" />

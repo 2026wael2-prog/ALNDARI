@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, Copy, Pencil, RotateCcw } from 'lucide-react';
+import { Check, Copy, ImageOff, Pencil, RotateCcw } from 'lucide-react';
 import { cn } from '../../../core/utils';
 import type { InspectedEntityData, InspectorRowReturnAction } from '../types';
 import { ENTITY_TYPE_LABEL, TONE_BADGE, TONE_TEXT } from './inspectorMeta';
@@ -97,7 +97,28 @@ export const InspectorHeaderCard: React.FC<InspectorHeaderCardProps> = ({
       </div>
     </div>
 
-    <div className="grid grid-cols-4 divide-x divide-x-reverse divide-[var(--app-border)]">
+    <div className="flex items-stretch">
+      {data.type === 'product' && (
+        <div
+          data-testid="inspector-product-image"
+          className="flex w-24 shrink-0 items-center justify-center border-l border-[var(--app-border)] bg-[var(--app-bg)] p-1.5 sm:w-32"
+        >
+          {(data.product?.image_url ?? '') !== '' ? (
+            <img
+              src={data.product?.image_url ?? ''}
+              alt={data.title}
+              loading="lazy"
+              className="max-h-28 w-full rounded-md object-contain"
+            />
+          ) : (
+            <div className="flex flex-col items-center gap-1 text-[var(--app-text-secondary)]">
+              <ImageOff size={26} strokeWidth={1.5} />
+              <span className="text-[10px] font-bold">لا توجد صورة</span>
+            </div>
+          )}
+        </div>
+      )}
+    <div className="grid min-w-0 flex-1 grid-cols-4 divide-x divide-x-reverse divide-[var(--app-border)]">
       {data.kpis.map((kpi, idx) => (
         <div
           key={idx}
@@ -122,6 +143,7 @@ export const InspectorHeaderCard: React.FC<InspectorHeaderCardProps> = ({
           )}
         </div>
       ))}
+    </div>
     </div>
   </div>
 );

@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { FileText, Loader2, RotateCcw, CheckCircle, AlertTriangle } from 'lucide-react';
 import { useReactToPrint } from 'react-to-print';
+import { usePrintWithStamp } from '@/ui/print/usePrintWithStamp';
 import Modal from '@/ui/base/Modal';
 import PrintableInvoice from '../PrintableInvoice';
 import { useInvoiceDetails, useCreateSalesReturn } from '../../hooks/index';
@@ -42,10 +43,11 @@ const InvoiceDetailsModal: React.FC<Props> = ({ invoiceId, onClose, onReturn }) 
   const issuedByName = user?.full_name || user?.email || 'غير محدد';
   const directPrintRef = useRef<HTMLDivElement>(null);
 
-  const handlePrint = useReactToPrint({
+  const rawPrint = useReactToPrint({
     contentRef: directPrintRef,
     documentTitle: `فاتورة_${invoice?.invoice_number || ''}`,
   });
+  const handlePrint = usePrintWithStamp(rawPrint);
 
   const {
     printRef,

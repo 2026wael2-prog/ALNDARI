@@ -18,6 +18,7 @@ import type { InvoiceDetailItem } from '../../api';
 import { useCompany } from '@/features/settings/hooks';
 import PrintableInvoice from '../PrintableInvoice';
 import { useReactToPrint } from 'react-to-print';
+import { usePrintWithStamp } from '@/ui/print/usePrintWithStamp';
 import { useSalesStore, type SalesCartItem } from '../../store';
 import { useFeedbackStore } from '@/features/feedback/store';
 import { formatCurrency, getDisplayItemName } from '@/core/utils';
@@ -62,10 +63,11 @@ export const PreviousInvoiceView: React.FC<PreviousInvoiceViewProps> = ({
   }, [invoiceId, onEditingChange]);
 
   const printRef = useRef<HTMLDivElement>(null);
-  const handlePrint = useReactToPrint({
+  const rawPrint = useReactToPrint({
     contentRef: printRef,
     documentTitle: `فاتورة_${invoice?.invoice_number ?? 'معاينة'}`,
   });
+  const handlePrint = usePrintWithStamp(rawPrint);
 
   const handleCopyItemsToCart = (): void => {
     if (!invoice || !invoice.invoice_items || invoice.invoice_items.length === 0) {

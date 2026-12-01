@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { useReactToPrint } from 'react-to-print';
+import { usePrintWithStamp } from '@/ui/print/usePrintWithStamp';
 import { Save, Printer, AlertTriangle } from 'lucide-react';
 import { usePurchaseStore } from '../store';
 import { useCreatePurchase } from '../hooks';
@@ -56,10 +57,11 @@ const CreatePurchaseModal: React.FC<Props> = ({ onSuccess }) => {
   const [showConfirmModal, setShowConfirmModal] = useState(false);
 
   const printRef = useRef<HTMLDivElement>(null);
-  const handlePrint = useReactToPrint({
+  const rawPrint = useReactToPrint({
     contentRef: printRef,
     documentTitle: 'مسودة_فاتورة_مشتريات',
   });
+  const handlePrint = usePrintWithStamp(rawPrint);
 
   useEffect(() => {
     initializeItems(6);

@@ -4,15 +4,16 @@ import { queryClient } from '@/lib/queryClient';
 import { usePrintTemplateStore } from '@/ui/print/printTemplateStore';
 
 export const ALNADARY_DEFAULT_LOGO = '/assets/alnadary-print-logo.svg';
-export const ALNADARY_DEFAULT_NAME = 'النظــــاري';
-export const ALNADARY_DEFAULT_PLAIN_NAME = 'النظاري لبيع قطع غيار السيارات';
+export const ALNADARY_DEFAULT_NAME = 'مستودع النظاري التجاري';
+export const ALNADARY_DEFAULT_OWNER = 'لصاحبها/ محمد النظاري';
+export const ALNADARY_DEFAULT_PLAIN_NAME = 'مستودع النظاري التجاري لبيع قطع غيار السيارات';
 export const ALNADARY_DEFAULT_TAGLINE: readonly string[] = [
-  'لبيع قطع غيار السيارات بجميع أنواعها',
-  'وبيع جميع أنواع الفريمات والمكملات',
-  'والزيوت والإطارات والبطاريات',
+  'بيع قطع غيار السيارات بجميع أنواعها',
+  'فريمات - شكمانات - بطاريات',
+  'زيوت - كفرات',
 ];
-export const ALNADARY_DEFAULT_ADDRESS = 'الجمهورية اليمنية - المهرة - الغيظة - خلف مطعم قطر';
-export const ALNADARY_DEFAULT_PHONE = 'هاتف : 05610263 - جوال : 712165706 - 770319249';
+export const ALNADARY_DEFAULT_ADDRESS = 'الجمهورية اليمنية - المهرة - الغيضة\nالسوق جوار مدرسة الشعب';
+export const ALNADARY_DEFAULT_PHONE = 'تلفون: 614564  وتساب : 713896067\nمحمد النظاري جوال: 771149768';
 
 export interface AlNadaryIdentityOverride {
   nameAr?: string | null | undefined;
@@ -151,12 +152,15 @@ export function resolveAlNadaryIdentity(
         : ALNADARY_DEFAULT_TAGLINE;
 
   const rawOverrideTitle = cleanStr(override?.nameAr);
+  const tplTitle = cleanStr(tpl.companyTitle);
+  const effectiveTplTitle = tplTitle && tplTitle !== 'النظــــاري' ? tplTitle : '';
   const companyTitle =
     (rawOverrideTitle &&
     rawOverrideTitle !== 'اسم المنشأة التجارية' &&
-    rawOverrideTitle !== 'اسم الشركة'
+    rawOverrideTitle !== 'اسم الشركة' &&
+    rawOverrideTitle !== 'النظــــاري'
       ? rawOverrideTitle
-      : cleanStr(tpl.companyTitle)) || ALNADARY_DEFAULT_NAME;
+      : effectiveTplTitle) || ALNADARY_DEFAULT_NAME;
 
   return {
     companyTitle,

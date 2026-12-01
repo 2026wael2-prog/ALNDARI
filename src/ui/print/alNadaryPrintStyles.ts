@@ -32,12 +32,22 @@ export const ALNADARY_PRINT_CSS = `
     color: #000000;
   }
 
-  /* ── 1. الهيدر الموحد ثلاثي الأعمدة (كامل العرض، متوازن وراقي، متوافق 100% مع الطباعة و html2canvas) ── */
+  /* ── 1. الهيدر الموحد ثلاثي الأعمدة المؤطّر (مطابق لهوية مستودع النظاري التجاري) ── */
+  .alnadary-letterhead-card {
+    border: 1.8px solid #000000;
+    border-radius: 14px;
+    padding: 8px 14px;
+    margin-bottom: 8px;
+    background-color: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
   .alnadary-header-grid {
     display: table !important;
     width: 100% !important;
     table-layout: fixed !important;
-    padding: 4px 0 8px 0;
+    padding: 0;
     box-sizing: border-box;
     border-collapse: collapse;
   }
@@ -45,17 +55,16 @@ export const ALNADARY_PRINT_CSS = `
   .alnadary-header-right {
     display: table-cell !important;
     vertical-align: middle !important;
-    width: 37% !important;
+    width: 39% !important;
     text-align: center;
     padding-inline-end: 6px;
     box-sizing: border-box;
   }
 
   .alnadary-company-title {
-    font-family: 'AlNadaryTitle', 'Lalezar', 'Cairo', 'Tajawal', sans-serif !important;
-    font-synthesis: none;
-    font-size: 48px;
-    font-weight: 400;
+    font-family: 'Cairo', 'Tajawal', 'Segoe UI', Tahoma, Arial, sans-serif !important;
+    font-size: 20px;
+    font-weight: 900;
     color: #000000 !important;
     letter-spacing: normal !important;
     line-height: 1.25;
@@ -65,30 +74,38 @@ export const ALNADARY_PRINT_CSS = `
 
   .alnadary-tagline {
     margin: 0;
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 800;
-    color: #b91c1c !important;
+    color: #991b1b !important;
     line-height: 1.45;
   }
 
   .alnadary-tagline-line {
     display: block;
-    color: #b91c1c !important;
+    color: #991b1b !important;
+  }
+
+  .alnadary-owner-line {
+    margin-top: 3px;
+    font-size: 11px;
+    font-weight: 900;
+    color: #000000 !important;
+    line-height: 1.35;
   }
 
   .alnadary-header-center {
     display: table-cell !important;
     vertical-align: middle !important;
-    width: 26% !important;
+    width: 22% !important;
     text-align: center;
     padding: 0 4px;
     box-sizing: border-box;
   }
 
   .alnadary-logo-img {
-    height: 84px;
+    height: 86px;
     width: auto;
-    max-width: 110px;
+    max-width: 112px;
     object-fit: contain;
     display: block;
     margin: 0 auto;
@@ -97,18 +114,24 @@ export const ALNADARY_PRINT_CSS = `
   .alnadary-header-left {
     display: table-cell !important;
     vertical-align: middle !important;
-    width: 37% !important;
+    width: 39% !important;
     text-align: center;
     padding-inline-start: 6px;
     box-sizing: border-box;
   }
 
   .alnadary-address-block {
-    font-size: 11.5px;
-    font-weight: 700;
+    font-size: 11px;
+    font-weight: 800;
     color: #000000 !important;
-    line-height: 1.55;
-    margin-bottom: 4px;
+    line-height: 1.6;
+  }
+
+  .alnadary-phone-line {
+    font-size: 11px;
+    font-weight: 800;
+    color: #000000 !important;
+    direction: rtl;
   }
 
   .alnadary-date-row {

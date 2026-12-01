@@ -3,6 +3,7 @@ import { SlidersHorizontal } from 'lucide-react';
 import {
   ALNADARY_DEFAULT_ADDRESS,
   ALNADARY_DEFAULT_LOGO,
+  ALNADARY_DEFAULT_OWNER,
   ALNADARY_DEFAULT_PHONE,
   ALNADARY_DEFAULT_TAGLINE,
   resolveAlNadaryIdentity,
@@ -57,8 +58,6 @@ export {
  * الهيدر الموحد الرسمي لشركة النظاري لقطع غيار السيارات.
  * يتكيّف تلقائياً مع اسم الفرع وأرقامه وعنوانه مع الحفاظ التام على نفس القالب والشعار.
  */
-const PRINT_TITLE = 'النظــــاري';
-
 export const AlNadaryPrintHeader: React.FC<AlNadaryPrintHeaderProps> = ({
   documentTitle,
   documentDate,
@@ -85,6 +84,8 @@ export const AlNadaryPrintHeader: React.FC<AlNadaryPrintHeaderProps> = ({
   const branchLabel = rawBranch ? (rawBranch.startsWith('فرع') ? rawBranch : `فرع ${rawBranch}`) : '';
 
   const formattedDate = documentDate ? documentDate.replace(/-/g, '/') : '';
+  const addressLines = identity.address.split(/\n+/).map(s => s.trim()).filter(Boolean);
+  const phoneLines = identity.phone.split(/\n+/).map(s => s.trim()).filter(Boolean);
 
   return (
     <div role="banner" className="alnadary-header-wrapper relative">
@@ -93,7 +94,7 @@ export const AlNadaryPrintHeader: React.FC<AlNadaryPrintHeaderProps> = ({
         <button
           type="button"
           onClick={() => setEditorOpen(true)}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white/95 px-2 py-0.5 text-[10px] font-bold text-slate-700 shadow-xs transition-colors hover:bg-slate-100 hover:text-slate-950 absolute left-0 top-0 z-10 py-1 md:text-[11px]"
+          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white/95 px-2 py-0.5 text-[10px] font-bold text-slate-700 shadow-xs transition-colors hover:bg-slate-100 hover:text-slate-950 absolute left-2 top-2 z-10 py-1 md:text-[11px]"
           title="تعديل وتخصيص الترويسة والقالب"
         >
           <SlidersHorizontal size={11} />
@@ -101,12 +102,12 @@ export const AlNadaryPrintHeader: React.FC<AlNadaryPrintHeaderProps> = ({
         </button>
       </div>
 
-      {/* الصف العلوي ثلاثي الأعمدة: يمين (الاسم + الأحمر) | منتصف (الشعار) | يسار (العنوان + الهاتف + التاريخ) */}
+      {/* الترويسة الرسمية المؤطّرة المطابقة لهوية مستودع النظاري التجاري */}
       {!hideLetterhead && (
-        <>
+        <div className="alnadary-letterhead-card">
           <div className="alnadary-header-grid">
             <div className="alnadary-header-right">
-              <h1 className="alnadary-company-title">{PRINT_TITLE}</h1>
+              <h1 className="alnadary-company-title">{identity.companyTitle}</h1>
               <p className="alnadary-tagline">
                 {identity.taglineLines.map((line, idx) => (
                   <span key={idx} className="alnadary-tagline-line">
@@ -114,6 +115,7 @@ export const AlNadaryPrintHeader: React.FC<AlNadaryPrintHeaderProps> = ({
                   </span>
                 ))}
               </p>
+              <div className="alnadary-owner-line">{ALNADARY_DEFAULT_OWNER}</div>
             </div>
 
             <div className="alnadary-header-center">
@@ -139,28 +141,18 @@ export const AlNadaryPrintHeader: React.FC<AlNadaryPrintHeaderProps> = ({
 
             <div className="alnadary-header-left">
               <div className="alnadary-address-block">
-                <div>{identity.address}</div>
-                <div>{identity.phone}</div>
+                {addressLines.map((line, idx) => (
+                  <div key={`addr-${idx}`}>{line}</div>
+                ))}
+                {phoneLines.map((line, idx) => (
+                  <div key={`phone-${idx}`} className="alnadary-phone-line">
+                    {line}
+                  </div>
+                ))}
               </div>
-              {!hideLetterhead && (documentNumber || formattedDate) && (
-                <div className="alnadary-header-docmeta">
-                  {documentNumber && (
-                    <div>
-                      <span>{documentNumberLabel} :</span> <span dir="ltr">{documentNumber}</span>
-                    </div>
-                  )}
-                  {formattedDate && (
-                    <div>
-                      <span>التاريخ :</span> <span dir="ltr">{formattedDate}</span>
-                    </div>
-                  )}
-                </div>
-              )}
             </div>
           </div>
-
-          <hr className="alnadary-solid-divider" />
-        </>
+        </div>
       )}
 
       <PrintTemplateEditorModal isOpen={editorOpen} onClose={() => setEditorOpen(false)} />
@@ -170,7 +162,7 @@ export const AlNadaryPrintHeader: React.FC<AlNadaryPrintHeaderProps> = ({
         <div className="alnadary-doc-title">{documentTitle}</div>
       </div>
 
-      {/* بيانات العميل / المورد والرقم وطريقة الدفع */}
+      {/* بيانات العميل / المورد والرقم والتاريخ وطريقة الدفع */}
       <div className="alnadary-meta-grid">
         <div className="alnadary-meta-col-right" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
           {rightMeta.map((field, idx) => (
@@ -184,19 +176,19 @@ export const AlNadaryPrintHeader: React.FC<AlNadaryPrintHeaderProps> = ({
         </div>
 
         <div className="alnadary-meta-col-left" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          {hideLetterhead && formattedDate && (
-            <div className="alnadary-meta-item">
-              <span className="alnadary-meta-label">التاريخ :</span>
-              <span className="alnadary-meta-value" dir="ltr">
-                {formattedDate}
-              </span>
-            </div>
-          )}
-          {hideLetterhead && documentNumber && (
+          {documentNumber && (
             <div className="alnadary-meta-item">
               <span className="alnadary-meta-label">{documentNumberLabel} :</span>
               <span className="alnadary-meta-value" dir="ltr">
                 {documentNumber}
+              </span>
+            </div>
+          )}
+          {formattedDate && (
+            <div className="alnadary-meta-item">
+              <span className="alnadary-meta-label">التاريخ :</span>
+              <span className="alnadary-meta-value" dir="ltr">
+                {formattedDate}
               </span>
             </div>
           )}

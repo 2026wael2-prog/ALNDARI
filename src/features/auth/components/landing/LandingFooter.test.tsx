@@ -42,7 +42,7 @@ describe('LandingFooter', () => {
     );
     expect(screen.getByRole('link', { name: 'زيارة الموقع التعريفي' })).toHaveAttribute(
       'href',
-      'https://aljaafari-alzhra.vercel.app'
+      'https://alndari.vercel.app'
     );
   });
 });

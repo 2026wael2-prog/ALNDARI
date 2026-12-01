@@ -57,7 +57,7 @@ const LandingFooter: React.FC<LandingFooterProps> = ({
                 {
                   icon: Globe,
                   label: 'زيارة الموقع التعريفي',
-                  href: 'https://aljaafari-alzhra.vercel.app',
+                  href: 'https://alndari.vercel.app',
                   external: true,
                 },
                 {

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { PrintStampToggle } from '@/ui/print/PrintStampToggle';
 import { useReactToPrint } from 'react-to-print';
-import { usePrintWithStamp } from '@/ui/print/usePrintWithStamp';
 import type { Bond } from '../types';
 import { cn } from '../../../core/utils';
 import { useCompany } from '../../settings/hooks';
@@ -143,11 +143,10 @@ export const BondVoucherModal: React.FC<BondVoucherModalProps> = ({
     };
   }, [isOpen, bond, companyId]);
 
-  const rawPrint = useReactToPrint({
+  const handlePrint = useReactToPrint({
     contentRef: printRef,
     documentTitle: `سند_${bond?.payment_number || 'مالي'}`,
   });
-  const handlePrint = usePrintWithStamp(rawPrint);
 
   useEffect(() => {
     if (!isOpen || !bond || !autoPrint) {
@@ -190,7 +189,7 @@ export const BondVoucherModal: React.FC<BondVoucherModalProps> = ({
 
   const meta = deriveBondVoucherMeta(bond);
 
-  const handleExportPdf = usePrintWithStamp(async () => {
+  const handleExportPdf = async () => {
     setIsExportingPdf(true);
     await new Promise(resolve => setTimeout(resolve, 60));
     try {
@@ -207,7 +206,7 @@ export const BondVoucherModal: React.FC<BondVoucherModalProps> = ({
     } finally {
       setIsExportingPdf(false);
     }
-  });
+  };
 
   const handleExportExcel = async () => {
     try {
@@ -286,6 +285,10 @@ export const BondVoucherModal: React.FC<BondVoucherModalProps> = ({
                 voucherBalance={voucherBalance}
               />
             </div>
+          </div>
+
+          <div className="no-print flex justify-center border-t border-slate-200 bg-white px-2.5 pt-2 dark:border-slate-800 dark:bg-slate-900 sm:hidden">
+            <PrintStampToggle />
           </div>
 
           {/* Mobile Thumb-Friendly Bottom Action Bar */}

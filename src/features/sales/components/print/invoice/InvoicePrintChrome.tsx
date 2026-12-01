@@ -1,5 +1,4 @@
 import type { ReactElement } from 'react';
-import { askPrintStamp } from '@/ui/print/printStampStore';
 import { PrintToolbar } from '../PrintToolbar';
 import type { HeaderLayoutMode } from '../PrintDocumentHeader';
 import { buildInvoicePrintCss } from './invoicePrintStyles';
@@ -33,12 +32,11 @@ const InvoicePrintChrome = ({
       onChangeAccentColor={onAccentColorChange}
       showQrCode={showQrCode}
       onToggleQrCode={onToggleQrCode}
+      showStampToggle
       onPrint={
         onPrint ??
         (() => {
-          void askPrintStamp().then(ok => {
-            if (ok) window.print();
-          });
+          window.print();
         })
       }
       onExportPDF={onExportPDF}

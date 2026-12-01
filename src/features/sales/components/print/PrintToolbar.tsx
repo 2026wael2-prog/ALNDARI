@@ -1,4 +1,5 @@
 import React from 'react';
+import { PrintStampToggle } from '@/ui/print/PrintStampToggle';
 import { Printer, LayoutTemplate, Palette, QrCode, Download } from 'lucide-react';
 import type { HeaderLayoutMode } from './PrintDocumentHeader';
 
@@ -16,6 +17,8 @@ interface PrintToolbarProps {
   onPrint: () => void;
   onExportPDF?: (() => void) | undefined;
   isExporting?: boolean | undefined;
+  /** يعرض خيار «إضافة الختم» بجانب الطباعة (الفواتير فقط). */
+  showStampToggle?: boolean | undefined;
 }
 
 const ACCENT_COLORS = [
@@ -105,12 +108,15 @@ const ToolbarActions = ({
   onPrint,
   onExportPDF,
   isExporting,
+  showStampToggle,
 }: {
   onPrint: () => void;
   onExportPDF?: (() => void) | undefined;
   isExporting: boolean;
+  showStampToggle: boolean;
 }): React.ReactElement => (
   <div className="flex w-full items-center gap-1.5 sm:w-auto sm:gap-2">
+    {showStampToggle && <PrintStampToggle />}
     {onExportPDF !== undefined && (
       <button
         type="button"
@@ -143,6 +149,7 @@ export const PrintToolbar: React.FC<PrintToolbarProps> = ({
   onPrint,
   onExportPDF,
   isExporting = false,
+  showStampToggle = false,
 }) => (
   <aside
     aria-label="خيارات وأدوات الطباعة"
@@ -162,6 +169,7 @@ export const PrintToolbar: React.FC<PrintToolbarProps> = ({
       onPrint={onPrint}
       {...(onExportPDF !== undefined ? { onExportPDF } : {})}
       isExporting={isExporting}
+      showStampToggle={showStampToggle}
     />
   </aside>
 );

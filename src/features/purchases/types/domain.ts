@@ -1,6 +1,6 @@
 /**
  * Purchases Feature - Domain Types
- * Al-Jaafari Smart ERP
+ * Spark
  */
 
 import type { Database } from '../../../core/database.types';

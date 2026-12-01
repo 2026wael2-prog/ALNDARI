@@ -234,7 +234,7 @@ export function formatPartsForWhatsApp(vehicle: VehicleInfo, parts: ExcelGridPar
 
   lines.push(`━━━━━━━━━━━━━━━━━━`);
   lines.push(`📦 *إجمالي القطع:* ${String(parts.length)}`);
-  lines.push(`🏢 *نظام الجعفري لقطع الغيار*`);
+  lines.push(`🏢 *نظام سبارك لقطع الغيار*`);
 
   return lines.join('\n');
 }

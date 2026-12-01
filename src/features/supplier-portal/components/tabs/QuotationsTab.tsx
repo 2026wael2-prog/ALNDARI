@@ -16,7 +16,7 @@ export const QuotationsTab: React.FC<QuotationsTabProps> = ({
 }) => {
   const handleShareWhatsApp = (quote: VendorQuotation) => {
     const lines = [
-      `*عرض سعر من الجعفري ERP*`,
+      `*عرض سعر من سبارك ERP*`,
       `رقم العرض: ${quote.quotation_number}`,
       `المورد: ${quote.supplier_name}`,
       `المراجعة: #${quote.current_revision_number}`,

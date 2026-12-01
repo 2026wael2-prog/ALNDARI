@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * Global window extensions for Al-Jaafari ERP
+ * Global window extensions for Spark ERP
  * Used to prevent duplicate realtime channel subscriptions
  * during React StrictMode double-mounting and HMR.
  */

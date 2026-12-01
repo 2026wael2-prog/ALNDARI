@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════
-// 🎨 Theme Presets — Al-Jaafari Smart ERP
+// 🎨 Theme Presets — Spark
 // ═══════════════════════════════════════════════════════════════
 // Modular presets exported from ./presets/
 // Preserves exact types, categories and runtime compatibility.

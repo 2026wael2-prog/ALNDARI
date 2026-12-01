@@ -156,7 +156,7 @@ export const MENU_ITEMS: MenuItem[] = [
   },
 ];
 
-export const APP_NAME = 'Alzhra Smart';
+export const APP_NAME = 'Spark';
 export const APP_VERSION = '1.0.0';
 export const APP_DESCRIPTION = 'نظام متكامل لإدارة الأعمال';
 

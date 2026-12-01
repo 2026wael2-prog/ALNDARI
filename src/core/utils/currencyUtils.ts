@@ -1,5 +1,5 @@
 /**
- * Currency Utilities for Al-Jaafari Smart ERP
+ * Currency Utilities for Spark
  * Unified currency conversion and formatting functions
  */
 

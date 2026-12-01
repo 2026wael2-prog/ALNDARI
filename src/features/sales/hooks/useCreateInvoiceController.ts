@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { playInvoiceFx } from '@/ui/base/outcomeFx';
 import { useQueryClient } from '@tanstack/react-query';
 import { useReactToPrint } from 'react-to-print';
+import { usePrintWithStamp } from '@/ui/print/usePrintWithStamp';
 import { useSalesStore } from '../store';
 import { useCreateInvoice, useNextInvoiceNumber } from './index';
 import { salesQuotationsApi } from '../api';
@@ -136,10 +137,11 @@ export const useCreateInvoiceController = (onSuccess: () => void) => {
   ]);
 
   const printRef = useRef<HTMLDivElement>(null);
-  const handlePrint = useReactToPrint({
+  const rawPrint = useReactToPrint({
     contentRef: printRef,
     documentTitle: `فاتورة_${lastSavedInvoiceNumber ?? nextInvoiceNumber ?? 'مسودة'}`,
   });
+  const handlePrint = usePrintWithStamp(rawPrint);
 
   const isInitialized = useRef(false);
 

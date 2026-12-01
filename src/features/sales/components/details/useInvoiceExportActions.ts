@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { exportToPDF, generatePDFBlob } from '@/core/utils/pdfExporter';
+import { askPrintStamp } from '@/ui/print/printStampStore';
 import { exportInvoiceToExcel } from '@/core/utils/invoiceExcelExporter';
 import { formatCurrency, getDisplayItemName } from '@/core/utils';
 import { buildWhatsappHeader } from '@/core/utils/whatsappHeader';
@@ -80,6 +81,7 @@ export const useInvoiceExportActions = (
   }, []);
 
   const handleExportPDF = useCallback(async () => {
+    if (!(await askPrintStamp())) return;
     setIsExporting(true);
     // Allow React to commit the PdfCaptureHost to the DOM before measuring
     await new Promise(resolve => setTimeout(resolve, 50));

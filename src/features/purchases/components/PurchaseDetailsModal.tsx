@@ -4,6 +4,7 @@ import Modal from '@/ui/base/Modal';
 import { usePurchaseDetails } from '../hooks';
 import { cn, formatCurrency } from '../../../core/utils';
 import { useReactToPrint } from 'react-to-print';
+import { usePrintWithStamp } from '@/ui/print/usePrintWithStamp';
 import { useAuth } from '../../../features/auth';
 import { useFeedbackStore } from '../../../features/feedback/store';
 import { useCompany } from '../../settings/hooks';
@@ -50,10 +51,11 @@ export const PurchaseDetailsModal: React.FC<PurchaseDetailsModalProps> = ({
   const directPrintRef = useRef<HTMLDivElement>(null);
   const pdfCaptureRef = useRef<HTMLDivElement>(null);
 
-  const handlePrint = useReactToPrint({
+  const rawPrint = useReactToPrint({
     contentRef: directPrintRef,
     documentTitle: `فاتورة_مشتريات_${invoice?.invoice_number ?? ''}`,
   });
+  const handlePrint = usePrintWithStamp(rawPrint);
 
   const companyName =
     (company as { name_ar?: string; name?: string })?.name_ar ||
@@ -74,7 +76,7 @@ export const PurchaseDetailsModal: React.FC<PurchaseDetailsModalProps> = ({
     showToast('تم نسخ رمز الصنف', 'info');
   };
 
-  const handleExportPDF = async () => {
+  const handleExportPDF = usePrintWithStamp(async () => {
     setIsExporting(true);
     await new Promise(resolve => setTimeout(resolve, 50));
     if (!pdfCaptureRef.current || !invoice) {
@@ -93,7 +95,7 @@ export const PurchaseDetailsModal: React.FC<PurchaseDetailsModalProps> = ({
     } finally {
       setIsExporting(false);
     }
-  };
+  });
 
   const resolveExcelTotals = (inv: PurchaseDetailInvoice) => {
     const raw = inv as unknown as Record<string, unknown>;

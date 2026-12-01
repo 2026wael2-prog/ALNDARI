@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useReactToPrint } from 'react-to-print';
+import { usePrintWithStamp } from '@/ui/print/usePrintWithStamp';
 import type { Bond } from '../types';
 import { cn } from '../../../core/utils';
 import { useCompany } from '../../settings/hooks';
@@ -142,10 +143,11 @@ export const BondVoucherModal: React.FC<BondVoucherModalProps> = ({
     };
   }, [isOpen, bond, companyId]);
 
-  const handlePrint = useReactToPrint({
+  const rawPrint = useReactToPrint({
     contentRef: printRef,
     documentTitle: `سند_${bond?.payment_number || 'مالي'}`,
   });
+  const handlePrint = usePrintWithStamp(rawPrint);
 
   useEffect(() => {
     if (!isOpen || !bond || !autoPrint) {
@@ -188,7 +190,7 @@ export const BondVoucherModal: React.FC<BondVoucherModalProps> = ({
 
   const meta = deriveBondVoucherMeta(bond);
 
-  const handleExportPdf = async () => {
+  const handleExportPdf = usePrintWithStamp(async () => {
     setIsExportingPdf(true);
     await new Promise(resolve => setTimeout(resolve, 60));
     try {
@@ -205,7 +207,7 @@ export const BondVoucherModal: React.FC<BondVoucherModalProps> = ({
     } finally {
       setIsExportingPdf(false);
     }
-  };
+  });
 
   const handleExportExcel = async () => {
     try {

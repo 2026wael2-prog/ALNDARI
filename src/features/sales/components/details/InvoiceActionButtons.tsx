@@ -2,6 +2,7 @@ import React from 'react';
 import { Download, FileSpreadsheet, RotateCcw, Loader2, Share2, X, Printer, Edit } from 'lucide-react';
 import type { InvoiceWithDetails } from '../../api';
 import { PrintStampToggle } from '@/ui/print/PrintStampToggle';
+import { askPrintStamp } from '@/ui/print/printStampStore';
 
 interface InvoiceActionButtonsProps {
   invoice: InvoiceWithDetails | null | undefined;
@@ -29,7 +30,9 @@ const ExportGroup: React.FC<ExportGroupProps> = ({
   onExportPDF,
   onExportExcel,
   onPrint = () => {
-    window.print();
+    void askPrintStamp().then(ok => {
+      if (ok) window.print();
+    });
   },
   onShare,
   isExporting,

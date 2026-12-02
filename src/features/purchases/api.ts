@@ -227,7 +227,7 @@ export const purchasesApi = {
       .from('invoices')
       .select(
         `
-      *, party:party_id(*), invoice_items(*, product:products(name_ar, sku))
+      *, party:party_id(*), invoice_items(*, product:products(id, name_ar, sku, part_number))
     `
       )
       .eq('id', purchaseId);
@@ -238,6 +238,56 @@ export const purchasesApi = {
 
     const { data, error } = await query.single();
     return { data, error };
+  },
+
+  updatePurchaseInvoice: async (payload: {
+    invoiceId: string;
+    partyId: string | null;
+    items: Array<{
+      productId: string;
+      quantity: number;
+      unitPrice: number;
+      discount?: number | undefined;
+      taxRate?: number | undefined;
+      warehouseId?: string | undefined;
+    }>;
+    paymentMethod: 'cash' | 'credit';
+    treasuryAccountId?: string | undefined;
+    issueDate?: string | undefined;
+    dueDate?: string | undefined;
+    notes?: string | undefined;
+    currency?: string | undefined;
+    exchangeRate?: number | undefined;
+    paidAmount?: number | undefined;
+    branchId?: string | undefined;
+  }) => {
+    const rpcItems = payload.items.map(item => ({
+      product_id: item.productId,
+      quantity: item.quantity,
+      unit_price: item.unitPrice,
+      cost_price: item.unitPrice,
+      discount_amount: item.discount ?? 0,
+      tax_rate: item.taxRate ?? 0,
+      ...(item.warehouseId ? { warehouse_id: item.warehouseId } : {}),
+    }));
+
+    const { data, error } = await (supabase.rpc as Function)('update_purchase_invoice_v2', {
+      p_invoice_id: payload.invoiceId,
+      p_party_id: payload.partyId,
+      p_invoice_date: payload.issueDate || new Date().toISOString().slice(0, 10),
+      p_due_date: payload.dueDate || null,
+      p_items: rpcItems,
+      p_payment_type: payload.paymentMethod,
+      p_notes: payload.notes || null,
+      p_currency_code: payload.currency || 'SAR',
+      p_exchange_rate: payload.currency === 'SAR' ? 1 : (payload.exchangeRate ?? 1),
+      p_branch_id: payload.branchId || null,
+      p_payment_account_id: payload.treasuryAccountId || null,
+      p_paid_amount: payload.paidAmount ?? null,
+    });
+
+    if (error) throw asError(parseError(error));
+    return data;
   },
 
   createPurchaseRPC: async (companyId: string, userId: string, data: CreatePurchaseDTO) => {

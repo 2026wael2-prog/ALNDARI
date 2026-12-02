@@ -10,6 +10,7 @@ interface PaymentAccountOption {
 }
 
 interface EditInvoiceMetaBarProps {
+  mode?: 'sale' | 'purchase';
   partyId: string | null;
   customerName: string;
   onSelectParty: (id: string | null, name: string) => void;
@@ -29,6 +30,7 @@ interface EditInvoiceMetaBarProps {
 }
 
 export const EditInvoiceMetaBar: React.FC<EditInvoiceMetaBarProps> = ({
+  mode = 'sale',
   partyId,
   customerName,
   onSelectParty,
@@ -46,16 +48,17 @@ export const EditInvoiceMetaBar: React.FC<EditInvoiceMetaBarProps> = ({
   onExchangeRateChange,
   onCurrencyChange,
 }) => {
+  const isPurchase = mode === 'purchase';
   const [partySearchQuery, setPartySearchQuery] = useState('');
   const [isPartyDropdownOpen, setIsPartyDropdownOpen] = useState(false);
   const { data: filteredParties } = useParties('all', partySearchQuery);
 
   return (
     <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-[var(--app-border)] bg-[var(--app-bg)] p-2.5 sm:gap-3 sm:p-3.5 lg:grid-cols-4">
-      {/* Customer Selector */}
+      {/* Customer / Supplier Selector */}
       <div className="relative">
         <label className="mb-1 block text-xs font-bold text-[var(--app-text-secondary)]">
-          العميل / الطرف
+          {isPurchase ? 'المورد / الطرف' : 'العميل / الطرف'}
         </label>
         <div
           onClick={() => setIsPartyDropdownOpen(!isPartyDropdownOpen)}
@@ -63,7 +66,9 @@ export const EditInvoiceMetaBar: React.FC<EditInvoiceMetaBarProps> = ({
         >
           <div className="flex items-center gap-2 truncate">
             <User size={14} className="shrink-0 text-blue-600 dark:text-blue-400" />
-            <span className="truncate">{customerName || 'عميل نقدي'}</span>
+            <span className="truncate">
+              {customerName || (isPurchase ? 'مورد نقدي' : 'عميل نقدي')}
+            </span>
           </div>
           <Search size={14} className="text-[var(--app-text-secondary)]" />
         </div>
@@ -72,7 +77,7 @@ export const EditInvoiceMetaBar: React.FC<EditInvoiceMetaBarProps> = ({
           <div className="absolute right-0 top-full z-50 mt-1 w-72 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-2 shadow-2xl">
             <input
               type="text"
-              placeholder="ابحث عن العميل..."
+              placeholder={isPurchase ? 'ابحث عن المورد...' : 'ابحث عن العميل...'}
               value={partySearchQuery}
               onChange={e => setPartySearchQuery(e.target.value)}
               className="mb-2 w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-bg)] px-2.5 py-1.5 text-xs text-[var(--app-text)] focus:border-blue-500 focus:outline-none"
@@ -82,7 +87,7 @@ export const EditInvoiceMetaBar: React.FC<EditInvoiceMetaBarProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  onSelectParty(null, 'عميل نقدي');
+                  onSelectParty(null, isPurchase ? 'مورد نقدي' : 'عميل نقدي');
                   setIsPartyDropdownOpen(false);
                 }}
                 className={cn(
@@ -92,7 +97,7 @@ export const EditInvoiceMetaBar: React.FC<EditInvoiceMetaBarProps> = ({
                     : 'text-[var(--app-text)] hover:bg-[var(--app-surface-hover)]'
                 )}
               >
-                <span>عميل نقدي (بدون حساب)</span>
+                <span>{isPurchase ? 'مورد نقدي (بدون حساب)' : 'عميل نقدي (بدون حساب)'}</span>
                 {partyId === null && <Check size={14} />}
               </button>
               {(filteredParties || []).map(party => (

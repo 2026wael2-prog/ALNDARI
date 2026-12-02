@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { ArrowLeftRight, Calendar, Eye, Package, Printer, Trash2, User } from 'lucide-react';
+import { ArrowLeftRight, Calendar, Edit, Eye, FileSpreadsheet, Package, Printer, Trash2, User } from 'lucide-react';
 import type { PurchaseTableRow } from './PurchasesTable';
 import { cn, formatCurrency } from '../../../core/utils';
 
@@ -7,6 +7,8 @@ interface PurchasesCardsGridProps {
   data: PurchaseTableRow[];
   isDeleting: boolean;
   onView: (id: string) => void;
+  onEdit?: ((id: string) => void) | undefined;
+  onShareExcel?: ((e: React.MouseEvent, row: PurchaseTableRow) => void) | undefined;
   onDelete: (id: string) => void;
   getSupplierName: (row: PurchaseTableRow) => string;
   getDocumentAmount: (row: PurchaseTableRow) => number;
@@ -103,8 +105,10 @@ const PurchaseCardFooter: FC<{
   row: PurchaseTableRow;
   isDeleting: boolean;
   onView: (id: string) => void;
+  onEdit?: ((id: string) => void) | undefined;
+  onShareExcel?: ((e: React.MouseEvent, row: PurchaseTableRow) => void) | undefined;
   onDelete: (id: string) => void;
-}> = ({ row, isDeleting, onView, onDelete }) => (
+}> = ({ row, isDeleting, onView, onEdit, onShareExcel, onDelete }) => (
   <div
     className="flex items-center justify-between gap-1 border-t border-[var(--app-border)]/70 bg-slate-50/70 px-1.5 py-1.5 dark:bg-slate-900/50 sm:px-3"
     onClick={e => { e.stopPropagation(); }}
@@ -114,6 +118,26 @@ const PurchaseCardFooter: FC<{
       {row.issue_date}
     </span>
     <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+      {onShareExcel && (
+        <button
+          type="button"
+          onClick={e => { onShareExcel(e, row); }}
+          title="تصدير / مشاركة Excel"
+          className="hidden rounded-md p-1 text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 sm:inline-flex"
+        >
+          <FileSpreadsheet size={13} />
+        </button>
+      )}
+      {onEdit && row.type === 'purchase' && row.status !== 'void' && row.status !== 'cancelled' && (
+        <button
+          type="button"
+          onClick={() => { onEdit(row.id); }}
+          title="تعديل الفاتورة"
+          className="rounded-md p-1 text-amber-600 hover:bg-amber-50 dark:text-amber-400"
+        >
+          <Edit size={12} />
+        </button>
+      )}
       <button type="button" onClick={() => { onView(row.id); }} title="طباعة / معاينة" className="hidden rounded-md p-1 text-slate-600 hover:bg-blue-50 hover:text-blue-600 dark:text-slate-300 sm:inline-flex">
         <Printer size={13} />
       </button>
@@ -141,13 +165,15 @@ const PurchaseCard: FC<{
   row: PurchaseTableRow;
   isDeleting: boolean;
   onView: (id: string) => void;
+  onEdit?: ((id: string) => void) | undefined;
+  onShareExcel?: ((e: React.MouseEvent, row: PurchaseTableRow) => void) | undefined;
   onDelete: (id: string) => void;
   supplierName: string;
   docAmount: number;
   baseAmount: number;
   isForeign: boolean;
   statusMeta: { label: string; badgeCls: string };
-}> = ({ row, isDeleting, onView, onDelete, supplierName, docAmount, baseAmount, isForeign, statusMeta }) => {
+}> = ({ row, isDeleting, onView, onEdit, onShareExcel, onDelete, supplierName, docAmount, baseAmount, isForeign, statusMeta }) => {
   const tone = getPurchaseTone(row);
   return (
     <div
@@ -175,7 +201,14 @@ const PurchaseCard: FC<{
         isForeign={isForeign}
         statusMeta={statusMeta}
       />
-      <PurchaseCardFooter row={row} isDeleting={isDeleting} onView={onView} onDelete={onDelete} />
+      <PurchaseCardFooter
+        row={row}
+        isDeleting={isDeleting}
+        onView={onView}
+        onEdit={onEdit}
+        onShareExcel={onShareExcel}
+        onDelete={onDelete}
+      />
     </div>
   );
 };
@@ -184,6 +217,8 @@ export const PurchasesCardsGrid: FC<PurchasesCardsGridProps> = ({
   data,
   isDeleting,
   onView,
+  onEdit,
+  onShareExcel,
   onDelete,
   getSupplierName,
   getDocumentAmount,
@@ -198,6 +233,8 @@ export const PurchasesCardsGrid: FC<PurchasesCardsGridProps> = ({
         row={row}
         isDeleting={isDeleting}
         onView={onView}
+        onEdit={onEdit}
+        onShareExcel={onShareExcel}
         onDelete={onDelete}
         supplierName={getSupplierName(row)}
         docAmount={getDocumentAmount(row)}

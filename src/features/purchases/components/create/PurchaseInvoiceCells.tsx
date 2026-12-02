@@ -7,6 +7,7 @@ import { CalculatorInput } from '@/ui/common/CalculatorInput';
 interface ProductCellProps {
   item: PurchaseInvoiceItem;
   index: number;
+  duplicateCount?: number | undefined;
   onOpenSearch: (index: number, query?: string) => void;
   onKeyDown: (
     event: React.KeyboardEvent<HTMLInputElement>,
@@ -18,11 +19,12 @@ interface ProductCellProps {
 export const PurchaseProductCell: React.FC<ProductCellProps> = ({
   item,
   index,
+  duplicateCount = 0,
   onOpenSearch,
   onKeyDown,
 }) => (
   <td className="border-l p-0 dark:border-slate-800">
-    <div className="group/cell flex items-center px-2.5 max-md:px-1">
+    <div className="group/cell flex items-center gap-1.5 px-2.5 max-md:px-1">
       <input
         type="text"
         value={item.name}
@@ -35,12 +37,20 @@ export const PurchaseProductCell: React.FC<ProductCellProps> = ({
           onOpenSearch(index, item.name || '');
         }}
         readOnly
-        className="flex-1 cursor-pointer bg-transparent py-2.5 text-right text-sm font-bold text-blue-900 outline-none placeholder:text-blue-300 dark:text-slate-100 dark:placeholder:text-slate-600 max-md:py-1.5"
+        className="min-w-0 flex-1 cursor-pointer bg-transparent py-2.5 text-right text-sm font-bold text-blue-900 outline-none placeholder:text-blue-300 dark:text-slate-100 dark:placeholder:text-slate-600 max-md:py-1.5"
         placeholder="اختر صنفاً..."
       />
+      {duplicateCount > 1 && (
+        <span
+          title={`هذا الصنف مكرر ${duplicateCount} مرات في نفس الفاتورة`}
+          className="shrink-0 rounded-md border border-amber-400/70 bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] font-black text-amber-800 dark:border-amber-600/60 dark:bg-amber-900/50 dark:text-amber-300"
+        >
+          مكرر ×{duplicateCount}
+        </span>
+      )}
       <Search
         size={14}
-        className="text-blue-400 opacity-0 transition-opacity group-hover/cell:opacity-100 max-md:opacity-100"
+        className="shrink-0 text-blue-400 opacity-0 transition-opacity group-hover/cell:opacity-100 max-md:opacity-100"
       />
     </div>
   </td>

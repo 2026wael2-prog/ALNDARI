@@ -24,10 +24,25 @@ export const findMatchingAccount = (
   const norm = (currency || 'SAR').toUpperCase();
   const terms =
     norm === 'SAR'
-      ? ['SAR', 'سعودي', 'ريال سعودي']
+      ? ['سعودي', 'ريال سعودي', 'SAR']
       : norm === 'YER'
-        ? ['YER', 'يمني', 'ريال يمني']
+        ? ['يمني', 'ريال يمني', 'YER']
         : [norm];
+
+  // 1. الأولوية الأولى: الصندوق النقدي المطابق للعملة (مثل: الصندوق السعودي)
+  const exactCashbox = accounts.find(account => {
+    const accCurr = (account.currency_code ?? '').toUpperCase();
+    const searchable = `${account.name_ar} ${account.code ?? ''}`.toLowerCase();
+    const isCashbox =
+      searchable.includes('صندوق') || (account.code ?? '').startsWith('101');
+    const matchesCurrency =
+      (accCurr !== '' && accCurr === norm) ||
+      terms.some(term => searchable.includes(term.toLowerCase()));
+    return isCashbox && matchesCurrency;
+  });
+  if (exactCashbox) return exactCashbox;
+
+  // 2. الأولوية الثانية: أي حساب دفع مطابق للعملة
   return accounts.find(account => {
     const accCurr = (account.currency_code ?? '').toUpperCase();
     const currencyMatches = accCurr !== '' && accCurr === norm;

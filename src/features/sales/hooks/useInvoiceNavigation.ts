@@ -26,7 +26,9 @@ export interface UseInvoiceNavigationResult {
   exitViewingMode: () => void;
 }
 
-export const useInvoiceNavigation = (): UseInvoiceNavigationResult => {
+export const useInvoiceNavigation = (
+  invoiceType: 'sale' | 'purchase' = 'sale'
+): UseInvoiceNavigationResult => {
   const { user } = useAuthStore();
   const companyId = user?.company_id ?? '';
   const { branchId } = useBranchFilter();
@@ -37,10 +39,10 @@ export const useInvoiceNavigation = (): UseInvoiceNavigationResult => {
 
   // 1. جلب أول وآخر فاتورة في النظام / الفرع (Boundaries)
   const { data: boundaries, isLoading: isBoundariesLoading } = useQuery({
-    queryKey: ['invoice_nav_boundaries', companyId, branchId],
+    queryKey: ['invoice_nav_boundaries', invoiceType, companyId, branchId],
     queryFn: async (): Promise<{ first: InvoiceNavSummary | null; last: InvoiceNavSummary | null }> => {
       if (!companyId) return { first: null, last: null };
-      return salesApi.getInvoiceNavigatorBoundaries(companyId, branchId);
+      return salesApi.getInvoiceNavigatorBoundaries(companyId, branchId, invoiceType);
     },
     enabled: Boolean(companyId),
     staleTime: 1000 * 30,
@@ -54,12 +56,12 @@ export const useInvoiceNavigation = (): UseInvoiceNavigationResult => {
   const currentId = currentViewingInvoice?.id;
 
   const { data: adjacent, isLoading: isAdjacentLoading } = useQuery({
-    queryKey: ['invoice_nav_adjacent', companyId, branchId, currentCreatedAt, currentId],
+    queryKey: ['invoice_nav_adjacent', invoiceType, companyId, branchId, currentCreatedAt, currentId],
     queryFn: async (): Promise<{ prev: InvoiceNavSummary | null; next: InvoiceNavSummary | null }> => {
       if (!companyId || !currentCreatedAt || !currentId) {
         return { prev: null, next: null };
       }
-      return salesApi.getAdjacentInvoices(companyId, currentCreatedAt, currentId, branchId);
+      return salesApi.getAdjacentInvoices(companyId, currentCreatedAt, currentId, branchId, invoiceType);
     },
     enabled: Boolean(companyId && currentCreatedAt && currentId),
     staleTime: 1000 * 30,
@@ -116,7 +118,12 @@ export const useInvoiceNavigation = (): UseInvoiceNavigationResult => {
 
       setIsSearching(true);
       try {
-        const found = await salesApi.searchInvoiceForNavigation(companyId, clean, branchId);
+        const found = await salesApi.searchInvoiceForNavigation(
+          companyId,
+          clean,
+          branchId,
+          invoiceType
+        );
         if (found) {
           setCurrentViewingInvoice(found);
           showToast(`تم الانتقال إلى الفاتورة #${found.invoice_number}`, 'success');

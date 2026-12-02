@@ -121,6 +121,7 @@ export const PurchaseTableHeader: React.FC<TableHeaderProps> = ({
 
 interface TableBodyProps {
   items: PurchaseInvoiceItem[];
+  duplicateCounts?: Map<string, number> | undefined;
   showDiscount: boolean;
   onOpenSearch: (index: number, query?: string) => void;
   onKeyDown: (
@@ -133,6 +134,7 @@ interface TableBodyProps {
 }
 export const PurchaseTableBody: React.FC<TableBodyProps> = ({
   items,
+  duplicateCounts,
   showDiscount,
   onOpenSearch,
   onKeyDown,
@@ -140,10 +142,18 @@ export const PurchaseTableBody: React.FC<TableBodyProps> = ({
   onRemove,
 }) => (
   <tbody className="divide-y dark:divide-slate-800">
-    {items.map((item, index) => (
+    {items.map((item, index) => {
+      const dupCount = item.productId ? (duplicateCounts?.get(item.productId) ?? 0) : 0;
+      const isDuplicate = dupCount > 1;
+      return (
       <tr
         key={item.id}
-        className="group h-11 transition-colors hover:bg-blue-50 dark:hover:bg-blue-900/5 max-md:h-8"
+        className={cn(
+          'group h-11 transition-colors max-md:h-8',
+          isDuplicate
+            ? 'bg-amber-50/90 hover:bg-amber-100/80 dark:bg-amber-950/30 dark:hover:bg-amber-950/50'
+            : 'hover:bg-blue-50 dark:hover:bg-blue-900/5'
+        )}
       >
         <td className="border-l p-2 text-center font-mono text-xs font-bold text-blue-300 dark:border-slate-800 max-md:hidden max-md:p-1">
           {index + 1}
@@ -151,6 +161,7 @@ export const PurchaseTableBody: React.FC<TableBodyProps> = ({
         <PurchaseProductCell
           item={item}
           index={index}
+          duplicateCount={dupCount}
           onOpenSearch={onOpenSearch}
           onKeyDown={onKeyDown}
         />
@@ -201,7 +212,8 @@ export const PurchaseTableBody: React.FC<TableBodyProps> = ({
           }}
         />
       </tr>
-    ))}
+      );
+    })}
   </tbody>
 );
 

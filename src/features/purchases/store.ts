@@ -44,6 +44,7 @@ interface PurchaseState {
   setProductForRow: (index: number, product: Product) => void;
   addItem: () => void;
   removeItem: (index: number) => void;
+  mergeDuplicateItems: () => number;
   calculateTotals: () => void;
   setSupplier: (supplier: SupplierRef | null) => void;
   setMetadata: (field: string, value: string | number) => void;
@@ -55,7 +56,13 @@ type PurchaseStoreSet = StoreApi<PurchaseState>['setState'];
 type PurchaseStoreGet = StoreApi<PurchaseState>['getState'];
 type PurchaseActions = Pick<
   PurchaseState,
-  'initializeItems' | 'bulkLoadItems' | 'updateItem' | 'setProductForRow' | 'addItem' | 'removeItem'
+  | 'initializeItems'
+  | 'bulkLoadItems'
+  | 'updateItem'
+  | 'setProductForRow'
+  | 'addItem'
+  | 'removeItem'
+  | 'mergeDuplicateItems'
 >;
 type PurchaseCalculationActions = Pick<PurchaseState, 'calculateTotals'>;
 type PurchaseMetadataActions = Pick<
@@ -125,7 +132,7 @@ const updateInvoiceItem = (
 
 type PurchaseItemActions = Pick<
   PurchaseActions,
-  'initializeItems' | 'bulkLoadItems' | 'updateItem'
+  'initializeItems' | 'bulkLoadItems' | 'updateItem' | 'mergeDuplicateItems'
 >;
 
 const createItemActions = (set: PurchaseStoreSet, get: PurchaseStoreGet): PurchaseItemActions => ({
@@ -146,6 +153,45 @@ const createItemActions = (set: PurchaseStoreSet, get: PurchaseStoreGet): Purcha
       ),
     }));
     get().calculateTotals();
+  },
+  mergeDuplicateItems: () => {
+    const current = get().items;
+    const mergedMap = new Map<string, PurchaseInvoiceItem>();
+    const order: PurchaseInvoiceItem[] = [];
+    let mergedCount = 0;
+
+    for (const item of current) {
+      if (!item.productId) continue;
+      const existing = mergedMap.get(item.productId);
+      if (existing) {
+        const totalQty = (existing.quantity || 0) + (item.quantity || 0);
+        const weightedCost =
+          totalQty > 0
+            ? Number(
+                (
+                  ((existing.quantity || 0) * (existing.costPrice || 0) +
+                    (item.quantity || 0) * (item.costPrice || 0)) /
+                  totalQty
+                ).toFixed(4)
+              )
+            : existing.costPrice;
+        existing.quantity = totalQty;
+        existing.costPrice = weightedCost;
+        existing.discount = Number(((existing.discount || 0) + (item.discount || 0)).toFixed(2));
+        mergedCount += 1;
+      } else {
+        const copy = { ...item };
+        mergedMap.set(item.productId, copy);
+        order.push(copy);
+      }
+    }
+
+    if (mergedCount === 0) return 0;
+
+    while (order.length < 6) order.push(createNewItem());
+    set({ items: order });
+    get().calculateTotals();
+    return mergedCount;
   },
 });
 

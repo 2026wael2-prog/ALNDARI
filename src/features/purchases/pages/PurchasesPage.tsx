@@ -15,6 +15,7 @@ import { usePurchases } from '../hooks';
 
 const PurchaseDetailsModal = lazy(() => import('../components/PurchaseDetailsModal'));
 const CreatePaymentModal = lazy(() => import('../components/CreatePaymentModal'));
+const EditInvoiceModal = lazy(() => import('../../sales/components/edit/EditInvoiceModal'));
 const AuditModal = lazy(() =>
   import('../../accounting/components/AuditModal').then(m => ({ default: m.AuditModal }))
 );
@@ -88,6 +89,7 @@ const PurchasesPage: React.FC = () => {
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [isAuditOpen, setIsAuditOpen] = useState(false);
   const [viewInvoiceId, setViewInvoiceId] = useState<string | null>(null);
+  const [editingInvoiceId, setEditingInvoiceId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [datePreset, setDatePreset] = useState<DatePreset>('this_month');
@@ -103,8 +105,13 @@ const PurchasesPage: React.FC = () => {
   const [sortBy, setSortBy] = useState<'date' | 'total' | 'number'>('date');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [limit, setLimit] = useState(50);
+  const [page, setPage] = useState(0);
   const { t } = useTranslation();
   const { user } = useAuthStore();
+
+  useEffect(() => {
+    setPage(0);
+  }, [debouncedSearch, dateFrom, dateTo, statusFilter, paymentMethodFilter, activeTab, limit]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -123,10 +130,11 @@ const PurchasesPage: React.FC = () => {
       status: statusFilter !== 'all' ? statusFilter : undefined,
       paymentMethod: paymentMethodFilter !== 'all' ? paymentMethodFilter : undefined,
       type: activeTab === 'returns' ? 'purchase_return' : 'purchase',
+      page,
       limit,
       enabled: activeTab === 'list' || activeTab === 'returns',
     }),
-    [debouncedSearch, dateFrom, dateTo, statusFilter, paymentMethodFilter, activeTab, limit]
+    [debouncedSearch, dateFrom, dateTo, statusFilter, paymentMethodFilter, activeTab, page, limit]
   );
 
   const { data: allPurchases = [], isLoading, isError, refetch } = usePurchases(searchParams);
@@ -319,8 +327,11 @@ const PurchasesPage: React.FC = () => {
               }}
               limit={limit}
               onLimitChange={setLimit}
+              page={page}
+              onPageChange={setPage}
               onResetFilters={handleResetFilters}
               setViewInvoiceId={setViewInvoiceId}
+              onEditInvoice={setEditingInvoiceId}
               setActiveTab={setActiveTab}
               handleSmartImportConfirm={handleSmartImportConfirm}
             />
@@ -333,6 +344,20 @@ const PurchasesPage: React.FC = () => {
             invoiceId={viewInvoiceId}
             onClose={() => {
               setViewInvoiceId(null);
+            }}
+          />
+        )}
+        {editingInvoiceId && (
+          <EditInvoiceModal
+            invoiceId={editingInvoiceId}
+            mode="purchase"
+            isOpen={true}
+            onClose={() => {
+              setEditingInvoiceId(null);
+            }}
+            onSuccess={() => {
+              setEditingInvoiceId(null);
+              void refetch();
             }}
           />
         )}

@@ -23,6 +23,7 @@ import type { InvoiceStatus } from '../../types';
 import { formatCurrency } from '@/core/utils';
 
 interface InvoiceNavigatorBarProps {
+  mode?: 'sale' | 'purchase';
   navigation: UseInvoiceNavigationResult;
   defaultNextNumber?: string | undefined;
   onNewInvoiceClick?: () => void;
@@ -41,6 +42,7 @@ interface InvoiceNavigatorBarProps {
 }
 
 export const InvoiceNavigatorBar: React.FC<InvoiceNavigatorBarProps> = ({
+  mode = 'sale',
   navigation,
   defaultNextNumber,
   onNewInvoiceClick,
@@ -57,6 +59,7 @@ export const InvoiceNavigatorBar: React.FC<InvoiceNavigatorBarProps> = ({
   onCancelEditPrevious,
   onSaveEditPrevious,
 }) => {
+  const isPurchase = mode === 'purchase';
   const {
     currentViewingInvoice,
     canGoFirst,
@@ -184,7 +187,7 @@ export const InvoiceNavigatorBar: React.FC<InvoiceNavigatorBarProps> = ({
           <button
             type="button"
             onClick={handleNewInvoice}
-            title="فتح فاتورة مبيعات جديدة بيضاء"
+            title={isPurchase ? 'فتح فاتورة مشتريات جديدة بيضاء' : 'فتح فاتورة مبيعات جديدة بيضاء'}
             className="flex h-8 items-center gap-1 rounded-xl border border-emerald-600/30 bg-emerald-50 px-2 font-medium text-emerald-800 shadow-sm transition-all hover:bg-emerald-100 hover:text-emerald-900 active:scale-95 dark:border-emerald-500/40 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-900/60 sm:gap-1.5 sm:px-3 md:h-9"
           >
             <FilePlus2 size={15} className="text-emerald-600 dark:text-emerald-400" />
@@ -217,7 +220,7 @@ export const InvoiceNavigatorBar: React.FC<InvoiceNavigatorBarProps> = ({
                     : 'bg-amber-200/60 text-amber-900 dark:bg-amber-900/60 dark:text-amber-300'
                 }`}
               >
-                {currentViewingInvoice?.party_name ?? 'عميل نقدي'}
+                {currentViewingInvoice?.party_name ?? (isPurchase ? 'مورد عام' : 'عميل نقدي')}
               </span>
             </div>
           ) : (

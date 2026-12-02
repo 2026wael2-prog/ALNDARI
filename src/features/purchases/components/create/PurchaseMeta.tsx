@@ -65,9 +65,9 @@ const PurchaseMeta: React.FC = () => {
     }
 
     if (rateRows.length > 0) ratesLoaded.current = true;
-    const isCashboxValid = Boolean(
-      cashboxId && paymentAccounts.some(acc => acc.id === cashboxId)
-    );
+    const selectedAcc = paymentAccounts.find(acc => acc.id === cashboxId);
+    const selectedAccCurrency = (selectedAcc?.currency_code ?? '').toUpperCase();
+    const isCashboxValid = Boolean(selectedAcc) && (selectedAccCurrency === '' || selectedAccCurrency === currency.toUpperCase());
     if ((currencyChanged || !isCashboxValid) && paymentAccounts.length > 0) {
       const matchingAccount = findMatchingAccount(paymentAccounts, currency);
       setMetadata(

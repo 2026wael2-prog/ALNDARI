@@ -3,7 +3,6 @@ import { SlidersHorizontal } from 'lucide-react';
 import {
   ALNADARY_DEFAULT_ADDRESS,
   ALNADARY_DEFAULT_LOGO,
-  ALNADARY_DEFAULT_OWNER,
   ALNADARY_DEFAULT_PHONE,
   ALNADARY_DEFAULT_TAGLINE,
   resolveAlNadaryIdentity,
@@ -115,7 +114,6 @@ export const AlNadaryPrintHeader: React.FC<AlNadaryPrintHeaderProps> = ({
                   </span>
                 ))}
               </p>
-              <div className="alnadary-owner-line">{ALNADARY_DEFAULT_OWNER}</div>
             </div>
 
             <div className="alnadary-header-center">

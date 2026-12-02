@@ -1,12 +1,14 @@
 import React from 'react';
 import { PrintStampToggle } from '@/ui/print/PrintStampToggle';
-import { RotateCcw, Printer, Download, Share2 } from 'lucide-react';
+import { RotateCcw, Printer, Download, Share2, Edit } from 'lucide-react';
 
 interface InvoiceActionToolbarProps {
   invoiceExists: boolean;
   isReturn: boolean;
+  isVoid?: boolean;
   isLoading: boolean;
   isExporting: boolean;
+  onEditClick?: (() => void) | undefined;
   onReturnClick: () => void;
   onPrint: () => void;
   onExportPDF: () => void;
@@ -93,8 +95,10 @@ const ExportButtonsGroup: React.FC<ExportButtonsProps> = ({
 export const InvoiceActionToolbar: React.FC<InvoiceActionToolbarProps> = ({
   invoiceExists,
   isReturn,
+  isVoid = false,
   isLoading,
   isExporting,
+  onEditClick,
   onReturnClick,
   onPrint,
   onExportPDF,
@@ -105,6 +109,16 @@ export const InvoiceActionToolbar: React.FC<InvoiceActionToolbarProps> = ({
   return (
     <div className="flex w-full flex-wrap items-center justify-between gap-2">
       <div className="flex items-center gap-1.5">
+        {invoiceExists && !isReturn && !isVoid && onEditClick && (
+          <button
+            type="button"
+            onClick={onEditClick}
+            className="flex items-center gap-1.5 rounded-xl bg-amber-600 px-3 py-1.5 text-[11px] font-black text-white shadow-md shadow-amber-500/20 transition-all hover:bg-amber-700 active:scale-95 sm:px-4 sm:py-2.5 sm:text-xs"
+          >
+            <Edit size={13} />
+            <span>تعديل الفاتورة</span>
+          </button>
+        )}
         {invoiceExists && !isReturn && (
           <button
             type="button"

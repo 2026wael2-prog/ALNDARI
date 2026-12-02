@@ -318,6 +318,24 @@ export const useSupplierSearch = (query: string): ReturnType<typeof usePartySear
   return usePartySearch('supplier', query);
 };
 
+export const useUpdatePurchase = () => {
+  const queryClient = useQueryClient();
+  const { showToast } = useFeedbackStore();
+
+  return useMutation({
+    mutationFn: (payload: Parameters<typeof purchasesApi.updatePurchaseInvoice>[0]) =>
+      purchasesApi.updatePurchaseInvoice(payload),
+    onSuccess: (_data, variables) => {
+      showToast('تم تعديل فاتورة المشتريات وتسوية القيود والمخزون بنجاح', 'success');
+      void queryClient.invalidateQueries({ queryKey: ['purchase_details', variables.invoiceId] });
+      invalidateByPreset(queryClient, 'purchase');
+    },
+    onError: (error: unknown) => {
+      showToast(getErrorMessage(error, 'فشل تعديل فاتورة المشتريات'), 'error');
+    },
+  });
+};
+
 export const useDeletePurchase = (): UseMutationResult<string, unknown, string> => {
   const queryClient = useQueryClient();
   const { showToast } = useFeedbackStore();

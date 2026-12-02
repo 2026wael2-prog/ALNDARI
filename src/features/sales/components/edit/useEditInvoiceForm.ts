@@ -1,9 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useInvoiceDetails, useUpdateInvoice } from '../../hooks';
+import { usePurchaseDetails, useUpdatePurchase } from '../../../purchases/hooks';
 import { usePaymentAccounts } from '../../../accounting/hooks';
 import { useCurrencies } from '../../../settings/hooks';
 import { useAuthStore } from '../../../auth/store';
+import { useFeedbackStore } from '../../../feedback/store';
 import type { ProductSearchResult } from '../../hooks/useProductSearch';
+
+export type EditInvoiceMode = 'sale' | 'purchase';
 
 export interface EditItemRow {
   rowKey: string;
@@ -62,23 +66,28 @@ interface RawInvoiceDetail {
 
 export function useEditInvoiceForm(params: {
   invoiceId: string;
+  mode?: EditInvoiceMode;
   isOpen?: boolean;
   onClose: () => void;
   onSuccess?: (() => void) | undefined;
 }) {
-  const { invoiceId, isOpen = true, onClose, onSuccess } = params;
+  const { invoiceId, mode = 'sale', isOpen = true, onClose, onSuccess } = params;
+  const isPurchase = mode === 'purchase';
   const { user } = useAuthStore();
+  const { showToast } = useFeedbackStore();
   const companyId = user?.company_id || '';
   const hydratedInvoiceIdRef = useRef<string | null>(null);
 
-  const {
-    data: rawInvoice,
-    isLoading: invoiceLoading,
-    error: invoiceError,
-  } = useInvoiceDetails(invoiceId);
+  const salesQuery = useInvoiceDetails(isPurchase ? null : invoiceId);
+  const purchaseQuery = usePurchaseDetails(isPurchase ? invoiceId : null);
+  const rawInvoice = isPurchase ? purchaseQuery.data : salesQuery.data;
+  const invoiceLoading = isPurchase ? purchaseQuery.isLoading : salesQuery.isLoading;
+  const invoiceError = isPurchase ? purchaseQuery.error : salesQuery.error;
   const invoice = rawInvoice as RawInvoiceDetail | undefined;
 
-  const { mutate: updateInvoice, isPending: isUpdating } = useUpdateInvoice();
+  const salesUpdate = useUpdateInvoice();
+  const purchaseUpdate = useUpdatePurchase();
+  const isUpdating = isPurchase ? purchaseUpdate.isPending : salesUpdate.isPending;
   const { data: paymentAccounts } = usePaymentAccounts();
   const { rates } = useCurrencies();
 
@@ -115,7 +124,10 @@ export function useEditInvoiceForm(params: {
 
     setPartyId(invoice.party_id || null);
     setCustomerName(
-      invoice.party?.name || invoice.party_name || invoice.parties?.name || 'عميل نقدي'
+      invoice.party?.name ||
+        invoice.party_name ||
+        invoice.parties?.name ||
+        (isPurchase ? 'مورد عام' : 'عميل نقدي')
     );
     setPaymentMethod(invoice.payment_method === 'credit' ? 'credit' : 'cash');
     setPaymentAccountId(invoice.payment_account_id || '');
@@ -270,7 +282,7 @@ export function useEditInvoiceForm(params: {
   const handleRemoveItem = (index: number) => {
     const remainingValid = items.filter((item, i) => i !== index && Boolean(item.productId));
     if (remainingValid.length === 0 && items.length <= 1) {
-      alert('يجب أن تحتوي الفاتورة على صنف واحد على الأقل.');
+      showToast('يجب أن تحتوي الفاتورة على صنف واحد على الأقل.', 'error');
       return;
     }
     setItems(prev => prev.filter((_, i) => i !== index));
@@ -303,12 +315,16 @@ export function useEditInvoiceForm(params: {
       sku?: string | null;
       part_number?: string | null;
       sale_price?: number | string | null;
+      cost_price?: number | string | null;
+      purchase_price?: number | string | null;
     }
   ) => {
-    const baseSalePrice = Number(product.sale_price || 0);
+    const baseUnitPrice = isPurchase
+      ? Number(product.cost_price || product.purchase_price || product.sale_price || 0)
+      : Number(product.sale_price || 0);
     const effectiveRate = exchangeRateDisplay > 1 ? exchangeRateDisplay : defaultYerRate;
     const convertedPrice =
-      currencyCode === 'YER' ? Math.round(baseSalePrice * effectiveRate) : baseSalePrice;
+      currencyCode === 'YER' ? Math.round(baseUnitPrice * effectiveRate) : baseUnitPrice;
     const partNum = product.part_number || undefined;
     const prodName = product.name_ar || product.name || 'صنف';
 
@@ -371,10 +387,16 @@ export function useEditInvoiceForm(params: {
         handleReplaceItemProduct(emptyIndex, product);
         return;
       }
-      const baseSalePrice = Number(product.sale_price || 0);
+      const prodAny = product as ProductSearchResult & {
+        cost_price?: number | string | null;
+        purchase_price?: number | string | null;
+      };
+      const baseUnitPrice = isPurchase
+        ? Number(prodAny.cost_price || prodAny.purchase_price || prodAny.sale_price || 0)
+        : Number(prodAny.sale_price || 0);
       const effectiveRate = exchangeRateDisplay > 1 ? exchangeRateDisplay : defaultYerRate;
       const convertedPrice =
-        currencyCode === 'YER' ? Math.round(baseSalePrice * effectiveRate) : baseSalePrice;
+        currencyCode === 'YER' ? Math.round(baseUnitPrice * effectiveRate) : baseUnitPrice;
       setItems(prev => [
         ...prev,
         {
@@ -392,71 +414,88 @@ export function useEditInvoiceForm(params: {
     }
   };
 
+  const isHighImpactChange =
+    isCurrencyChanged ||
+    (invoice?.party_id || null) !== (partyId || null) ||
+    (invoice?.payment_method === 'credit' ? 'credit' : 'cash') !== paymentMethod;
+
   const handleSave = () => {
     if (validItems.length === 0) {
-      alert('لا يمكن حفظ فاتورة بدون أصناف.');
+      showToast('لا يمكن حفظ فاتورة بدون أصناف.', 'error');
       return;
     }
     if (validItems.some(i => !i.quantity || i.quantity <= 0)) {
-      alert('يجب أن تكون كمية كل صنف أكبر من صفر.');
+      showToast('يجب أن تكون كمية كل صنف أكبر من صفر.', 'error');
       return;
     }
     if (paymentMethod === 'credit' && !partyId) {
-      alert('يجب تحديد العميل للفاتورة الآجلة.');
+      showToast(
+        isPurchase ? 'يجب تحديد المورد لفاتورة المشتريات الآجلة.' : 'يجب تحديد العميل للفاتورة الآجلة.',
+        'error'
+      );
       return;
     }
-    setShowConfirm(true);
+    if (isHighImpactChange) {
+      setShowConfirm(true);
+    } else {
+      executeSave();
+    }
   };
 
   const executeSave = () => {
-    updateInvoice(
-      {
-        invoiceId,
-        partyId: partyId || null,
-        items: validItems.map(i => ({
-          productId: i.productId,
-          quantity: i.quantity,
-          unitPrice: i.unitPrice,
-          discount: showDiscount ? i.discount : 0,
-          taxRate: i.taxRate,
-          ...(i.warehouseId ? { warehouseId: i.warehouseId } : {}),
-        })),
-        paymentMethod,
-        treasuryAccountId: paymentAccountId || undefined,
-        issueDate: issueDate || undefined,
-        dueDate: dueDate || undefined,
-        notes: notes.trim() || undefined,
-        currency: currencyCode,
-        exchangeRate:
-          currencyCode === 'SAR'
-            ? 1
-            : exchangeRateDisplay > 1
-              ? exchangeRateDisplay
-              : defaultYerRate,
-        paidAmount:
-          paymentMethod === 'credit'
-            ? !isCurrencyChanged &&
-              invoice?.payment_method === 'credit' &&
-              Number(invoice?.advance_payment || 0) > 0
-              ? Math.round(
-                  (Number(invoice.advance_payment) / (Number(invoice?.exchange_rate) || 1)) * 100
-                ) / 100
-              : 0
-            : summary.total,
-        branchId: invoice?.branch_id || undefined,
+    const payload = {
+      invoiceId,
+      partyId: partyId || null,
+      items: validItems.map(i => ({
+        productId: i.productId,
+        quantity: i.quantity,
+        unitPrice: i.unitPrice,
+        discount: showDiscount ? i.discount : 0,
+        taxRate: i.taxRate,
+        ...(i.warehouseId ? { warehouseId: i.warehouseId } : {}),
+      })),
+      paymentMethod,
+      treasuryAccountId: paymentAccountId || undefined,
+      issueDate: issueDate || undefined,
+      dueDate: dueDate || undefined,
+      notes: notes.trim() || undefined,
+      currency: currencyCode,
+      exchangeRate:
+        currencyCode === 'SAR'
+          ? 1
+          : exchangeRateDisplay > 1
+            ? exchangeRateDisplay
+            : defaultYerRate,
+      paidAmount:
+        paymentMethod === 'credit'
+          ? !isCurrencyChanged &&
+            invoice?.payment_method === 'credit' &&
+            Number(invoice?.advance_payment || 0) > 0
+            ? Math.round(
+                (Number(invoice.advance_payment) / (Number(invoice?.exchange_rate) || 1)) * 100
+              ) / 100
+            : 0
+          : summary.total,
+      branchId: invoice?.branch_id || undefined,
+    };
+
+    const callbacks = {
+      onSuccess: () => {
+        hydratedInvoiceIdRef.current = null;
+        setShowConfirm(false);
+        onClose();
+        onSuccess?.();
       },
-      {
-        onSuccess: () => {
-          hydratedInvoiceIdRef.current = null;
-          setShowConfirm(false);
-          onClose();
-          onSuccess?.();
-        },
-        onError: () => {
-          setShowConfirm(false);
-        },
-      }
-    );
+      onError: () => {
+        setShowConfirm(false);
+      },
+    };
+
+    if (isPurchase) {
+      purchaseUpdate.mutate(payload, callbacks);
+    } else {
+      salesUpdate.mutate(payload, callbacks);
+    }
   };
 
   const effectiveYerRate = exchangeRateDisplay > 1 ? exchangeRateDisplay : defaultYerRate;

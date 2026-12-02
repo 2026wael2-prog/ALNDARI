@@ -27,6 +27,7 @@ const DEFAULT_COL_WIDTHS: Record<string, number> = {
 type GridField = 'name' | 'quantity' | 'price' | 'discount' | 'total';
 
 interface EditInvoiceItemsSectionProps {
+  mode?: 'sale' | 'purchase';
   companyId: string;
   currencyCode: string;
   exchangeRateDisplay?: number;
@@ -53,6 +54,7 @@ const loadInitialWidths = (): Record<string, number> => {
 };
 
 export const EditInvoiceItemsSection: React.FC<EditInvoiceItemsSectionProps> = ({
+  mode = 'sale',
   companyId,
   currencyCode,
   exchangeRateDisplay = 1,
@@ -68,6 +70,7 @@ export const EditInvoiceItemsSection: React.FC<EditInvoiceItemsSectionProps> = (
   onLineTotalChange,
   onRemoveItem,
 }) => {
+  const isPurchase = mode === 'purchase';
   const [productSearchTerm, setProductSearchTerm] = useState('');
   const [isProductSearchOpen, setIsProductSearchOpen] = useState(false);
   const [modalState, setModalState] = useState<{
@@ -467,7 +470,7 @@ export const EditInvoiceItemsSection: React.FC<EditInvoiceItemsSectionProps> = (
                   className="group relative border-b border-l p-2.5 text-center dark:border-slate-800"
                 >
                   <div className="flex items-center justify-center gap-1">
-                    <span>سعر الوحدة</span>
+                    <span>{isPurchase ? 'سعر التكلفة' : 'سعر الوحدة'}</span>
                     <span
                       className={cn(
                         'rounded px-1.5 py-0.5 text-[10px] font-black',

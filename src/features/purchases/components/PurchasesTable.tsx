@@ -1,8 +1,13 @@
-import React from 'react';
+import React, { useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import ExcelTable from '../../../ui/common/ExcelTable';
 import { formatCurrency } from '../../../core/utils';
-import { Eye, Trash2, ArrowLeftRight, Package } from 'lucide-react';
+import { Eye, Trash2, ArrowLeftRight, Package, Edit, FileSpreadsheet } from 'lucide-react';
 import { useDeletePurchase } from '../hooks';
+import { purchasesApi } from '../api';
+import { useAuthStore } from '../../auth/store';
+import { useFeedbackStore } from '../../feedback/store';
+import { useAccompanyingInfoStore } from '../../accompanying-info';
 import type { MatchedInvoiceItem } from '@/core/types/invoiceSearch';
 import { EntityInfoDot } from '../../entity-inspector';
 import { PurchasesCardsGrid } from './PurchasesCardsGrid';
@@ -22,11 +27,16 @@ export interface PurchaseTableRow {
   exchange_rate: number | null;
   matched_items?: MatchedInvoiceItem[];
   party_phone?: string | null;
+  total_matching_count?: number;
 }
 interface PurchasesTableProps {
   data: PurchaseTableRow[];
   isLoading: boolean;
   onView: (id: string) => void;
+  onEdit?: ((id: string) => void) | undefined;
+  page?: number | undefined;
+  limit?: number | undefined;
+  onPageChange?: ((page: number) => void) | undefined;
 }
 type DeletePurchase = (id: string) => void;
 
@@ -257,6 +267,9 @@ const statusColumn = {
 
 const actionColumn = (
   onView: (id: string) => void,
+  onEdit: ((id: string) => void) | undefined,
+  onShareExcel: (e: React.MouseEvent, row: PurchaseTableRow) => void,
+  onPrefetch: (id: string) => void,
   deletePurchase: DeletePurchase,
   isDeleting: boolean
 ): {
@@ -277,37 +290,72 @@ const actionColumn = (
         deletePurchase(row.id);
     };
     return (
-      <div className="flex items-center justify-center gap-2">
+      <div className="flex items-center justify-center gap-1">
         <button
+          type="button"
+          title="تنزيل / مشاركة Excel"
+          onClick={e => {
+            onShareExcel(e, row);
+          }}
+          className="rounded-lg p-1.5 text-emerald-600 transition-colors hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-900/20"
+        >
+          <FileSpreadsheet size={15} />
+        </button>
+        {onEdit && row.type === 'purchase' && row.status !== 'void' && row.status !== 'cancelled' && (
+          <button
+            type="button"
+            title="تعديل الفاتورة"
+            onClick={e => {
+              e.stopPropagation();
+              onEdit(row.id);
+            }}
+            className="rounded-lg p-1.5 text-amber-600 transition-colors hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-900/20"
+          >
+            <Edit size={15} />
+          </button>
+        )}
+        <button
+          type="button"
           title="عرض التفاصيل / طباعة"
-          onClick={() => {
+          onMouseEnter={() => {
+            onPrefetch(row.id);
+          }}
+          onClick={e => {
+            e.stopPropagation();
             onView(row.id);
           }}
-          className="rounded-lg p-1.5 text-blue-600 transition-colors"
+          className="rounded-lg p-1.5 text-blue-600 transition-colors hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-slate-800"
         >
-          <Eye size={18} />
+          <Eye size={15} />
         </button>
         <button
+          type="button"
           title="حذف الفاتورة"
           onClick={handleDelete}
           disabled={isDeleting}
           className="rounded-lg p-1.5 text-rose-500 transition-colors hover:bg-rose-50 disabled:opacity-40 dark:hover:bg-rose-900/20"
         >
-          <Trash2 size={18} />
+          <Trash2 size={15} />
         </button>
       </div>
     );
   },
-  width: '100px',
+  width: '135px',
   className: 'text-center',
 });
 
 const DesktopPurchaseTable = ({
   data,
   onView,
+  onEdit,
+  onShareExcel,
+  onPrefetch,
 }: {
   data: PurchaseTableRow[];
   onView: (id: string) => void;
+  onEdit?: ((id: string) => void) | undefined;
+  onShareExcel: (e: React.MouseEvent, row: PurchaseTableRow) => void;
+  onPrefetch: (id: string) => void;
 }): React.ReactElement => {
   const { mutate: deletePurchase, isPending: isDeleting } = useDeletePurchase();
   const columns = [
@@ -318,24 +366,124 @@ const DesktopPurchaseTable = ({
     paymentColumn,
     totalColumn,
     statusColumn,
-    actionColumn(onView, deletePurchase, isDeleting),
+    actionColumn(onView, onEdit, onShareExcel, onPrefetch, deletePurchase, isDeleting),
   ];
   return (
     <div className="flex min-h-[380px] flex-1 flex-col overflow-hidden rounded-2xl border border-gray-100 bg-[var(--app-surface)] shadow-sm dark:border-slate-800">
-      <ExcelTable columns={columns} data={data} colorTheme="blue" />
+      <ExcelTable
+        columns={columns}
+        data={data}
+        colorTheme="blue"
+        onRowDoubleClick={row => {
+          onView(row.id);
+        }}
+        onRowClick={row => {
+          onPrefetch(row.id);
+          const store = useAccompanyingInfoStore.getState();
+          if (store.isOpen) {
+            store.setTarget({
+              type: 'invoice',
+              id: row.id,
+              title: `فاتورة مشتريات ${row.invoice_number || row.id.slice(0, 8)}`,
+            });
+          }
+        }}
+      />
     </div>
   );
 };
 
-const PurchasesTable: React.FC<PurchasesTableProps> = ({ data, isLoading, onView }) => {
+const PurchasesTable: React.FC<PurchasesTableProps> = ({
+  data,
+  isLoading,
+  onView,
+  onEdit,
+  page = 0,
+  limit = 50,
+  onPageChange,
+}) => {
   const { mutate: deletePurchase, isPending: isDeleting } = useDeletePurchase();
   const [viewMode, setViewMode] = useResponsiveViewMode();
+  const queryClient = useQueryClient();
+  const { user } = useAuthStore();
+  const { showToast } = useFeedbackStore();
+
+  const handlePrefetch = useCallback(
+    (id: string) => {
+      void queryClient.prefetchQuery({
+        queryKey: ['purchase_details', id],
+        queryFn: async () => {
+          const { data: details, error } = await purchasesApi.getPurchaseDetails(
+            id,
+            user?.company_id
+          );
+          if (error) throw error;
+          return details;
+        },
+        staleTime: 1000 * 60 * 5,
+      });
+    },
+    [queryClient, user?.company_id]
+  );
+
+  const handleShareExcel = useCallback(
+    async (e: React.MouseEvent, row: PurchaseTableRow) => {
+      e.stopPropagation();
+      try {
+        const { generateInvoiceExcelBlob, exportInvoiceToExcel } =
+          await import('../../../core/utils/invoiceExcelExporter');
+        const { data: fullInvoice } = await purchasesApi.getPurchaseDetails(
+          row.id,
+          user?.company_id
+        );
+        const rawItems = ((fullInvoice as any)?.invoice_items ?? []) as Array<any>;
+        const mappedItems = rawItems.map(item => ({
+          name: item.product?.name_ar ?? item.description ?? 'صنف',
+          sku: item.product?.part_number ?? item.product?.sku ?? '',
+          quantity: Number(item.quantity ?? 0),
+          unitPrice: Number(item.unit_price ?? 0),
+          total: Number(item.total ?? 0),
+        }));
+        const docTotal = getDocumentAmount(row);
+        const excelData = {
+          companyName: '',
+          companyAddress: '',
+          taxNumber: '',
+          invoiceNumber: row.invoice_number || '',
+          issueDate: row.issue_date,
+          customerName: getSupplierName(row),
+          issuedBy: '',
+          items: mappedItems,
+          subtotal: docTotal,
+          totalAmount: docTotal,
+        };
+        const blob = await generateInvoiceExcelBlob(excelData);
+        const file = new File([blob], `فاتورة_مشتريات_${row.invoice_number || row.id}.xlsx`, {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: `فاتورة مشتريات ${row.invoice_number}` });
+        } else {
+          await exportInvoiceToExcel(excelData);
+          showToast('تم تنزيل ملف Excel بنجاح', 'success');
+        }
+      } catch {
+        showToast('فشل في مشاركة فاتورة المشتريات', 'error');
+      }
+    },
+    [showToast, user?.company_id]
+  );
+
   if (isLoading)
     return (
       <div className="animate-pulse p-12 text-center text-gray-500">
         جاري مزامنة سجلات التوريد...
       </div>
     );
+
+  const totalServer = data[0]?.total_matching_count ?? data.length;
+  const totalPages = Math.max(1, Math.ceil(totalServer / limit));
+
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-2.5 py-1.5 shadow-2xs">
@@ -349,6 +497,8 @@ const PurchasesTable: React.FC<PurchasesTableProps> = ({ data, isLoading, onView
           data={data}
           isDeleting={isDeleting}
           onView={onView}
+          onEdit={onEdit}
+          onShareExcel={handleShareExcel}
           onDelete={deletePurchase}
           getSupplierName={getSupplierName}
           getDocumentAmount={getDocumentAmount}
@@ -357,7 +507,39 @@ const PurchasesTable: React.FC<PurchasesTableProps> = ({ data, isLoading, onView
           getStatusMeta={getPurchaseStatusMeta}
         />
       ) : (
-        <DesktopPurchaseTable data={data} onView={onView} />
+        <DesktopPurchaseTable
+          data={data}
+          onView={onView}
+          onEdit={onEdit}
+          onShareExcel={handleShareExcel}
+          onPrefetch={handlePrefetch}
+        />
+      )}
+      {onPageChange && (totalPages > 1 || page > 0) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-hover)]/40 px-4 py-2 text-xs font-bold text-[var(--app-text-secondary)]">
+          <span>
+            عرض {page * limit + 1}–{page * limit + data.length} من أصل {totalServer} فاتورة (صفحة{' '}
+            {page + 1} من {totalPages})
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={page <= 0}
+              onClick={() => onPageChange(Math.max(0, page - 1))}
+              className="rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-1 text-xs font-bold text-[var(--app-text)] transition-colors hover:bg-blue-50 disabled:opacity-40 dark:hover:bg-blue-900/20"
+            >
+              السابق
+            </button>
+            <button
+              type="button"
+              disabled={page + 1 >= totalPages}
+              onClick={() => onPageChange(page + 1)}
+              className="rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-1 text-xs font-bold text-[var(--app-text)] transition-colors hover:bg-blue-50 disabled:opacity-40 dark:hover:bg-blue-900/20"
+            >
+              التالي
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

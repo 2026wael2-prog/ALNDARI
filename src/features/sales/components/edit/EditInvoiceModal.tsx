@@ -1,15 +1,16 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowRightLeft, CheckCircle2, Save, X } from 'lucide-react';
+import { ArrowRightLeft, CheckCircle2, Loader2, Save, X } from 'lucide-react';
 import { cn, formatCurrency } from '../../../../core/utils';
 import PageLoader from '../../../../ui/base/PageLoader';
-import { useEditInvoiceForm } from './useEditInvoiceForm';
+import { useEditInvoiceForm, type EditInvoiceMode } from './useEditInvoiceForm';
 import { EditInvoiceMetaBar } from './EditInvoiceMetaBar';
 import { EditInvoiceItemsSection } from './EditInvoiceItemsSection';
 import { EditInvoiceConfirmDialog } from './EditInvoiceConfirmDialog';
 
 interface EditInvoiceModalProps {
   invoiceId: string;
+  mode?: EditInvoiceMode;
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
@@ -17,11 +18,33 @@ interface EditInvoiceModalProps {
 
 export const EditInvoiceModal: React.FC<EditInvoiceModalProps> = ({
   invoiceId,
+  mode = 'sale',
   isOpen,
   onClose,
   onSuccess,
 }) => {
-  const form = useEditInvoiceForm({ invoiceId, isOpen, onClose, onSuccess });
+  const isPurchase = mode === 'purchase';
+  const form = useEditInvoiceForm({ invoiceId, mode, isOpen, onClose, onSuccess });
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        if (!form.isUpdating && !form.invoiceLoading && form.validItemsCount > 0) {
+          form.handleSave();
+        }
+      } else if (e.key === 'Escape') {
+        if (form.showConfirm) {
+          form.setShowConfirm(false);
+        } else if (!form.isUpdating) {
+          onClose();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, form, onClose]);
 
   if (!isOpen) return null;
 
@@ -40,7 +63,7 @@ export const EditInvoiceModal: React.FC<EditInvoiceModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-base font-black text-[var(--app-text)]">
-                  تعديل فاتورة مبيعات{' '}
+                  {isPurchase ? 'تعديل فاتورة مشتريات' : 'تعديل فاتورة مبيعات'}{' '}
                   {form.invoice?.invoice_number ? `#${form.invoice.invoice_number}` : ''}
                 </h2>
                 <span
@@ -55,7 +78,9 @@ export const EditInvoiceModal: React.FC<EditInvoiceModalProps> = ({
                 </span>
               </div>
               <p className="text-xs font-medium text-[var(--app-text-secondary)]">
-                تعديل الأصناف، الأسعار، العميل، طريقة الدفع مع تسوية القيود والمخزون تلقائياً
+                {isPurchase
+                  ? 'تعديل الأصناف، التكاليف، المورد، طريقة الدفع مع تسوية القيود والمخزون تلقائياً'
+                  : 'تعديل الأصناف، الأسعار، العميل، طريقة الدفع مع تسوية القيود والمخزون تلقائياً'}
               </p>
             </div>
           </div>
@@ -80,6 +105,7 @@ export const EditInvoiceModal: React.FC<EditInvoiceModalProps> = ({
         ) : (
           <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
             <EditInvoiceMetaBar
+              mode={mode}
               partyId={form.partyId}
               customerName={form.customerName}
               onSelectParty={(id, name) => {
@@ -102,6 +128,7 @@ export const EditInvoiceModal: React.FC<EditInvoiceModalProps> = ({
             />
 
             <EditInvoiceItemsSection
+              mode={mode}
               companyId={form.companyId}
               currencyCode={form.currencyCode}
               exchangeRateDisplay={form.effectiveYerRate}
@@ -203,34 +230,49 @@ export const EditInvoiceModal: React.FC<EditInvoiceModalProps> = ({
                 <span>المعالجة المحاسبية والمخزنية الآلية:</span>
               </div>
               <ul className="list-disc space-y-0.5 pr-6 text-[11px] font-medium">
-                <li>تسوية المخزون فورياً: إرجاع كميات الأصناف المحذوفة/المخفضة وخصم الأصناف الجديدة.</li>
-                <li>تحديث قيود اليومية للعميل، الخزينة، إيراد المبيعات، والضريبة لتطابق الإجمالي الجديد.</li>
-                <li>تحديث رصيد العميل وكشف الحساب تلقائياً دون أي تأثير جانبي أو تعارض.</li>
+                {isPurchase ? (
+                  <>
+                    <li>تسوية المخزون فورياً: عكس الكميات السابقة وإضافة الكميات والتكاليف الجديدة.</li>
+                    <li>إنشاء قيد عكسي للقيد السابق وترحيل قيد جديد للمورد والمخزون والخزينة.</li>
+                    <li>تحديث رصيد المورد وكشف الحساب تلقائياً دون أي تعارض.</li>
+                  </>
+                ) : (
+                  <>
+                    <li>تسوية المخزون فورياً: إرجاع كميات الأصناف المحذوفة/المخفضة وخصم الأصناف الجديدة.</li>
+                    <li>تحديث قيود اليومية للعميل، الخزينة، إيراد المبيعات، والضريبة لتطابق الإجمالي الجديد.</li>
+                    <li>تحديث رصيد العميل وكشف الحساب تلقائياً دون أي تأثير جانبي أو تعارض.</li>
+                  </>
+                )}
               </ul>
             </div>
           </div>
         )}
 
         {/* Footer */}
-        <div className="flex items-center justify-between border-t border-[var(--app-border)] bg-[var(--app-bg)] px-5 py-3">
+        <div className="flex items-center justify-between gap-2 border-t border-[var(--app-border)] bg-[var(--app-bg)] px-5 py-3">
           <button
             type="button"
             onClick={onClose}
             disabled={form.isUpdating}
             className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-4 py-2 text-xs font-bold text-[var(--app-text)] transition-colors hover:bg-[var(--app-surface-hover)]"
           >
-            إلغاء
+            إلغاء (Esc)
           </button>
 
-          <button
-            type="button"
-            onClick={form.handleSave}
-            disabled={form.isUpdating || form.invoiceLoading || form.validItemsCount === 0}
-            className="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-black text-white shadow-lg shadow-blue-500/20 transition-all hover:bg-blue-700 active:scale-95 disabled:opacity-50"
-          >
-            <Save size={15} />
-            <span>حفظ التعديلات واعتماد القيود</span>
-          </button>
+          <div className="flex items-center gap-3">
+            <span className="hidden font-mono text-xs font-black text-emerald-600 dark:text-emerald-400 sm:inline" dir="ltr">
+              {formatCurrency(form.summary.total, form.currencyCode)}
+            </span>
+            <button
+              type="button"
+              onClick={form.handleSave}
+              disabled={form.isUpdating || form.invoiceLoading || form.validItemsCount === 0}
+              className="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-black text-white shadow-lg shadow-blue-500/20 transition-all hover:bg-blue-700 active:scale-95 disabled:opacity-50"
+            >
+              {form.isUpdating ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
+              <span>{form.isUpdating ? 'جاري الحفظ...' : 'حفظ التعديلات (Ctrl+S)'}</span>
+            </button>
+          </div>
         </div>
 
         {form.showConfirm && (

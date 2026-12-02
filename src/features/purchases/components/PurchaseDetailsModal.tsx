@@ -21,6 +21,7 @@ import { InvoiceMetaCards, type PurchaseDetailInvoice } from './details/InvoiceM
 import { InvoiceItemsTable } from './details/InvoiceItemsTable';
 import { InvoiceActionToolbar } from './details/InvoiceActionToolbar';
 import { PdfCaptureHost } from '../../../core/components/PdfCaptureHost';
+import EditInvoiceModal from '../../sales/components/edit/EditInvoiceModal';
 
 interface PurchaseDetailsModalProps {
   invoiceId: string | null;
@@ -44,6 +45,7 @@ export const PurchaseDetailsModal: React.FC<PurchaseDetailsModalProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedSku, setCopiedSku] = useState<string | null>(null);
   const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isWhatsAppModalOpen, setIsWhatsAppModalOpen] = useState(false);
   const headerConfig = useDocumentHeaderSettings();
 
@@ -243,8 +245,12 @@ export const PurchaseDetailsModal: React.FC<PurchaseDetailsModalProps> = ({
           <InvoiceActionToolbar
             invoiceExists={Boolean(invoice)}
             isReturn={isReturn}
+            isVoid={invoice?.status === 'void' || invoice?.status === 'cancelled'}
             isLoading={isLoading}
             isExporting={isExporting}
+            onEditClick={() => {
+              setIsEditModalOpen(true);
+            }}
             onReturnClick={() => {
               if (invoice) {
                 if (onReturn) {
@@ -364,6 +370,19 @@ export const PurchaseDetailsModal: React.FC<PurchaseDetailsModalProps> = ({
           pdfCaption={`مرفق فاتورة مشتريات رقم ${invoice.invoice_number ?? ''} بصيغة PDF`}
           referenceId={invoice.id}
           onGeneratePdfBlob={generatePurchasePdfBlob}
+        />
+      )}
+
+      {/* Embedded Edit Purchase Modal */}
+      {invoice && isEditModalOpen && (
+        <EditInvoiceModal
+          invoiceId={invoice.id}
+          mode="purchase"
+          isOpen={isEditModalOpen}
+          onClose={() => setIsEditModalOpen(false)}
+          onSuccess={() => {
+            setIsEditModalOpen(false);
+          }}
         />
       )}
 

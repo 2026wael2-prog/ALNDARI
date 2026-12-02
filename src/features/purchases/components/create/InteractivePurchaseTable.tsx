@@ -2,12 +2,14 @@
 // InteractivePurchaseTable — جدول أصناف فاتورة الشراء
 // تم الاستفادة من useColumnResize المشتركة لإزالة الكود المكرر
 // ============================================
-import React, { useEffect, useRef, lazy, Suspense } from 'react';
+import React, { useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import { usePurchaseStore } from '../../store';
 import { useDiscountStore } from '../../../settings/taxDiscountStore';
-import { Plus } from 'lucide-react';
+import { useFeedbackStore } from '../../../feedback/store';
+import { AlertTriangle, GitMerge, Plus } from 'lucide-react';
 import { CustomizableTableWrapper } from '@/ui/table-settings/TableSettingsButton';
 import { useColumnResize } from '../../../../ui/common/hooks/useColumnResize';
+import type { Product } from '../../../inventory/types';
 
 const ProductSelectionModal = lazy(
   () => import('../../../sales/components/create/ProductSelectionModal')
@@ -21,13 +23,13 @@ import { usePurchaseTableKeyboard } from './usePurchaseTableKeyboard';
 
 const PURCHASE_DEFAULT_WIDTHS = {
   index: 40,
-  name: 350,
-  partNumber: 130,
-  brand: 110,
-  quantity: 70,
-  costPrice: 90,
-  discount: 80,
-  total: 120,
+  name: 340,
+  partNumber: 125,
+  brand: 105,
+  quantity: 75,
+  costPrice: 100,
+  discount: 85,
+  total: 165,
 };
 
 const InteractivePurchaseTable: React.FC = () => {
@@ -39,10 +41,12 @@ const InteractivePurchaseTable: React.FC = () => {
     updateItem,
     setProductForRow,
     removeItem,
+    mergeDuplicateItems,
     showDiscount,
     toggleColumn,
   } = usePurchaseStore();
   const { discountEnabled } = useDiscountStore();
+  const { showToast } = useFeedbackStore();
 
   const tableRef = useRef<HTMLTableElement>(null);
   // ── Column Resize (مشتركة) ──────────────────────────────────
@@ -65,6 +69,48 @@ const InteractivePurchaseTable: React.FC = () => {
       addItem,
     });
 
+  // ── اكتشاف الأصناف المكررة داخل نفس الفاتورة ─────────────────
+  const { duplicateCounts, duplicateProductCount, extraDuplicateRows } = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of items) {
+      if (!item.productId) continue;
+      counts.set(item.productId, (counts.get(item.productId) ?? 0) + 1);
+    }
+    let dupProducts = 0;
+    let extraRows = 0;
+    counts.forEach(c => {
+      if (c > 1) {
+        dupProducts += 1;
+        extraRows += c - 1;
+      }
+    });
+    return {
+      duplicateCounts: counts,
+      duplicateProductCount: dupProducts,
+      extraDuplicateRows: extraRows,
+    };
+  }, [items]);
+
+  const handleProductSelectWithDuplicateCheck = (product: Product) => {
+    const existingIndex = items.findIndex(
+      (it, idx) => it.productId === product.id && idx !== modalState.rowIndex
+    );
+    handleProductSelect(product);
+    if (existingIndex !== -1) {
+      showToast(
+        `تنبيه تكرار: الصنف "${product.name_ar}" مضاف مسبقاً في السطر رقم ${existingIndex + 1} — يمكنك دمجه بضغطة زر`,
+        'warning'
+      );
+    }
+  };
+
+  const handleMergeDuplicates = () => {
+    const merged = mergeDuplicateItems();
+    if (merged > 0) {
+      showToast(`تم دمج ${merged} سطر مكرر وتجميع الكميات بنجاح`, 'success');
+    }
+  };
+
   // ── Render ─────────────────────────────────────────────────
   return (
     <CustomizableTableWrapper
@@ -80,6 +126,25 @@ const InteractivePurchaseTable: React.FC = () => {
         }}
       />
 
+      {duplicateProductCount > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-300 bg-amber-50 px-3 py-2 text-amber-900 dark:border-amber-800/80 dark:bg-amber-950/40 dark:text-amber-200">
+          <div className="flex items-center gap-2 text-xs font-extrabold">
+            <AlertTriangle size={15} className="shrink-0 text-amber-600 dark:text-amber-400" />
+            <span>
+              تم اكتشاف تكرار: يوجد {duplicateProductCount} صنف مكرر ({extraDuplicateRows} سطر إضافي) داخل الفاتورة الحالية.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={handleMergeDuplicates}
+            className="flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1 text-xs font-black text-white shadow-xs transition-all hover:bg-amber-700 active:scale-95"
+          >
+            <GitMerge size={13} />
+            <span>دمج الأصناف المكررة وتجميع الكميات</span>
+          </button>
+        </div>
+      )}
+
       <div className="custom-scrollbar scroll-x-hint-solid overflow-x-auto max-md:-mx-0.5">
         <table
           ref={tableRef}
@@ -92,6 +157,7 @@ const InteractivePurchaseTable: React.FC = () => {
           />
           <PurchaseTableBody
             items={items}
+            duplicateCounts={duplicateCounts}
             showDiscount={showDiscount}
             onOpenSearch={handleOpenSearch}
             onKeyDown={handleKeyDown}
@@ -117,7 +183,7 @@ const InteractivePurchaseTable: React.FC = () => {
             onClose={() => {
               setModalState(current => ({ ...current, isOpen: false }));
             }}
-            onSelect={handleProductSelect}
+            onSelect={handleProductSelectWithDuplicateCheck}
             initialQuery={modalState.query}
             mode="purchase"
             warehouseId={warehouseId}

@@ -48,9 +48,12 @@ interface PageContentProps {
   onSortChange?: ((by: string, order: 'asc' | 'desc') => void) | undefined;
   limit?: number | undefined;
   onLimitChange?: ((limit: number) => void) | undefined;
+  page?: number | undefined;
+  onPageChange?: ((page: number) => void) | undefined;
   onResetFilters: () => void;
 
   setViewInvoiceId: React.Dispatch<React.SetStateAction<string | null>>;
+  onEditInvoice?: ((id: string) => void) | undefined;
   setActiveTab: React.Dispatch<React.SetStateAction<PurchaseTab>>;
   handleSmartImportConfirm: (data: {
     items: ExtractedItem[];
@@ -82,8 +85,11 @@ export const PurchasePageContent: React.FC<PageContentProps> = ({
   onSortChange,
   limit,
   onLimitChange,
+  page,
+  onPageChange,
   onResetFilters,
   setViewInvoiceId,
+  onEditInvoice,
   setActiveTab,
   handleSmartImportConfirm,
 }) => {
@@ -133,7 +139,15 @@ export const PurchasePageContent: React.FC<PageContentProps> = ({
             onResetFilters={onResetFilters}
             scopeLabel="purchases"
           />
-          <PurchasesTable data={data} isLoading={isLoading} onView={setViewInvoiceId} />
+          <PurchasesTable
+            data={data}
+            isLoading={isLoading}
+            onView={setViewInvoiceId}
+            onEdit={onEditInvoice}
+            page={page}
+            limit={limit}
+            onPageChange={onPageChange}
+          />
         </div>
       );
 

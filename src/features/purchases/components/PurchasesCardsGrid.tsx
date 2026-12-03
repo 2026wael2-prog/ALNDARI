@@ -226,7 +226,7 @@ export const PurchasesCardsGrid: FC<PurchasesCardsGridProps> = ({
   hasForeignCurrency,
   getStatusMeta,
 }) => (
-  <div className="grid grid-cols-3 gap-1.5 p-1 sm:gap-3 sm:p-2">
+  <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 p-1 sm:gap-3 sm:p-2">
     {data.map(row => (
       <PurchaseCard
         key={row.id}

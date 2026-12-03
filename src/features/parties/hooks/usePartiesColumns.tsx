@@ -173,6 +173,7 @@ export function usePartiesColumns({
         accessorKey: 'name',
         sortKey: 'name',
         align: 'right',
+        width: '210px',
       },
       {
         header: t('phone'),

@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Plus, RotateCcw } from 'lucide-react';
 import { formatCurrency } from '../../../../core/utils';
-import { formatLocalDate } from '../../../../core/utils/dateUtils';
+import { DEFAULT_PERIOD_START, formatLocalDate } from '../../../../core/utils/dateUtils';
 import { logger } from '../../../../core/utils/logger';
 import { exportToPDF } from '../../../../core/utils/pdfExporter';
 import Button from '../../../../ui/base/Button';
@@ -53,7 +53,7 @@ const SalesReturnsView: React.FC<SalesReturnsViewProps> = ({
     const today = formatLocalDate();
     return {
       status: '',
-      startDate: today,
+      startDate: DEFAULT_PERIOD_START,
       endDate: today,
     };
   });

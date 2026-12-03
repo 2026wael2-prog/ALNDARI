@@ -25,12 +25,12 @@ export const ExpenseLedgerView: React.FC<Props> = ({ initialAccountId, onBackToL
   const { data: categories = [] } = useExpenseCategories();
 
   const [selectedAccountId, setSelectedAccountId] = useState<string>(initialAccountId || '');
-  const [datePreset, setDatePreset] = useState<DatePreset>('today');
+  const [datePreset, setDatePreset] = useState<DatePreset>('this_year');
   const [dateFrom, setDateFrom] = useState<string | undefined>(
-    () => getDateRangeForPreset('today').from
+    () => getDateRangeForPreset('this_year').from
   );
   const [dateTo, setDateTo] = useState<string | undefined>(
-    () => getDateRangeForPreset('today').to
+    () => getDateRangeForPreset('this_year').to
   );
   const [accountFilterType, setAccountFilterType] = useState<AccountFilterType>('all');
 

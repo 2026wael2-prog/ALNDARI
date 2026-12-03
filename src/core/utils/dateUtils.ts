@@ -23,6 +23,9 @@ export const formatLocalDate = (date?: Date | string | number | null): string =>
   return `${y}-${m}-${day}`;
 };
 
+/** Start of the default working period for lists and statements (1/1/2025). */
+export const DEFAULT_PERIOD_START = '2025-01-01';
+
 /**
  * Returns the first day of the current year in local format YYYY-01-01.
  */
@@ -65,7 +68,8 @@ export const getDateRangeForPreset = (
     return { from: formatLocalDate(d), to: todayStr };
   }
   if (preset === 'this_year') {
-    return { from: `${now.getFullYear()}-01-01`, to: todayStr };
+    // «الفترة الحالية»: من 1/1/2025 إلى اليوم (يتحدّث تلقائياً كل يوم).
+    return { from: DEFAULT_PERIOD_START, to: todayStr };
   }
   return {};
 };

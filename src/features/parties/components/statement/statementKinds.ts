@@ -32,7 +32,7 @@ const KINDS: Record<StatementKindKey, StatementKind> = {
     key: 'sales_invoice',
     label: 'فاتورة مبيعات',
     rowClass:
-      'bg-sky-50 border-r-[4px] border-r-sky-600 dark:bg-sky-950/40 dark:border-r-sky-400',
+      'bg-sky-100 border-r-[4px] border-r-sky-600 dark:bg-sky-950/40 dark:border-r-sky-400',
     chipClass: 'bg-sky-600 text-white dark:bg-sky-500',
     dotClass: 'bg-sky-600',
     printBg: '#e0f2fe',
@@ -43,7 +43,7 @@ const KINDS: Record<StatementKindKey, StatementKind> = {
     key: 'sales_return',
     label: 'مرتجع مبيعات',
     rowClass:
-      'bg-orange-50 border-r-[4px] border-r-orange-500 dark:bg-orange-950/40 dark:border-r-orange-400',
+      'bg-orange-100 border-r-[4px] border-r-orange-500 dark:bg-orange-950/40 dark:border-r-orange-400',
     chipClass: 'bg-orange-500 text-white',
     dotClass: 'bg-orange-500',
     printBg: '#ffedd5',
@@ -54,7 +54,7 @@ const KINDS: Record<StatementKindKey, StatementKind> = {
     key: 'purchase_invoice',
     label: 'فاتورة مشتريات',
     rowClass:
-      'bg-indigo-50 border-r-[4px] border-r-indigo-600 dark:bg-indigo-950/40 dark:border-r-indigo-400',
+      'bg-indigo-100 border-r-[4px] border-r-indigo-600 dark:bg-indigo-950/40 dark:border-r-indigo-400',
     chipClass: 'bg-indigo-600 text-white dark:bg-indigo-500',
     dotClass: 'bg-indigo-600',
     printBg: '#e0e7ff',
@@ -65,7 +65,7 @@ const KINDS: Record<StatementKindKey, StatementKind> = {
     key: 'purchase_return',
     label: 'مرتجع مشتريات',
     rowClass:
-      'bg-fuchsia-50 border-r-[4px] border-r-fuchsia-600 dark:bg-fuchsia-950/40 dark:border-r-fuchsia-400',
+      'bg-fuchsia-100 border-r-[4px] border-r-fuchsia-600 dark:bg-fuchsia-950/40 dark:border-r-fuchsia-400',
     chipClass: 'bg-fuchsia-600 text-white',
     dotClass: 'bg-fuchsia-600',
     printBg: '#fae8ff',
@@ -76,7 +76,7 @@ const KINDS: Record<StatementKindKey, StatementKind> = {
     key: 'receipt_voucher',
     label: 'سند قبض',
     rowClass:
-      'bg-emerald-50 border-r-[4px] border-r-emerald-600 dark:bg-emerald-950/40 dark:border-r-emerald-400',
+      'bg-emerald-100 border-r-[4px] border-r-emerald-600 dark:bg-emerald-950/40 dark:border-r-emerald-400',
     chipClass: 'bg-emerald-600 text-white dark:bg-emerald-500',
     dotClass: 'bg-emerald-600',
     printBg: '#d1fae5',
@@ -87,7 +87,7 @@ const KINDS: Record<StatementKindKey, StatementKind> = {
     key: 'payment_voucher',
     label: 'سند صرف',
     rowClass:
-      'bg-rose-50 border-r-[4px] border-r-rose-600 dark:bg-rose-950/40 dark:border-r-rose-400',
+      'bg-rose-100 border-r-[4px] border-r-rose-600 dark:bg-rose-950/40 dark:border-r-rose-400',
     chipClass: 'bg-rose-600 text-white dark:bg-rose-500',
     dotClass: 'bg-rose-600',
     printBg: '#ffe4e6',
@@ -98,7 +98,7 @@ const KINDS: Record<StatementKindKey, StatementKind> = {
     key: 'invoice_payment',
     label: 'سداد فاتورة',
     rowClass:
-      'bg-teal-50 border-r-[4px] border-r-teal-600 dark:bg-teal-950/40 dark:border-r-teal-400',
+      'bg-teal-100 border-r-[4px] border-r-teal-600 dark:bg-teal-950/40 dark:border-r-teal-400',
     chipClass: 'bg-teal-600 text-white dark:bg-teal-500',
     dotClass: 'bg-teal-600',
     printBg: '#ccfbf1',
@@ -109,7 +109,7 @@ const KINDS: Record<StatementKindKey, StatementKind> = {
     key: 'opening_balance',
     label: 'رصيد افتتاحي',
     rowClass:
-      'bg-amber-50 border-r-[4px] border-r-amber-500 dark:bg-amber-950/40 dark:border-r-amber-400',
+      'bg-amber-100 border-r-[4px] border-r-amber-500 dark:bg-amber-950/40 dark:border-r-amber-400',
     chipClass: 'bg-amber-500 text-white',
     dotClass: 'bg-amber-500',
     printBg: '#fef3c7',
@@ -120,7 +120,7 @@ const KINDS: Record<StatementKindKey, StatementKind> = {
     key: 'other',
     label: 'قيد / تسوية',
     rowClass:
-      'bg-slate-100 border-r-[4px] border-r-slate-500 dark:bg-slate-800/70 dark:border-r-slate-400',
+      'bg-slate-200 border-r-[4px] border-r-slate-500 dark:bg-slate-800/70 dark:border-r-slate-400',
     chipClass: 'bg-slate-600 text-white dark:bg-slate-500',
     dotClass: 'bg-slate-500',
     printBg: '#f1f5f9',
@@ -170,7 +170,7 @@ export function getStatementKind(row: KindRow, partyType: PartyType = 'customer'
   const all = `${ref} ${typ} ${op}`;
   const has = (...words: string[]): boolean => words.some(w => all.includes(w));
 
-  if (has('opening', 'افتتاح')) return KINDS.opening_balance;
+  if (has('opening', 'افتتاح', 'رصيد سابق', 'رصيد ما قبل', 'رصيد مرحل')) return KINDS.opening_balance;
 
   const isReturn = has('return', 'مرتجع', 'void');
   const isPurchase = has('purchase', 'مشتريات', 'شراء');

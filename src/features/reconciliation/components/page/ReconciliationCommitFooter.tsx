@@ -204,7 +204,7 @@ export const CommitFooter: React.FC<{ page: ReconciliationPageController }> = ({
     (view.cardVariance !== null && Math.abs(view.cardVariance) > view.tolerance);
 
   return (
-    <div className="sticky bottom-2 z-20">
+    <div className="z-20 md:sticky md:bottom-2">
       <Card className={cn('border p-3 shadow-md', resolveCommitBorder(cashVarianceInfo.status))}>
         <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
           <CommitStatus view={view} />

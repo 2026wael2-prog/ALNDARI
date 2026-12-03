@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/strict-boolean-expressions, @typescript-eslint/prefer-nullish-coalescing */
+import { getStatementKind } from './statementKinds';
 import React, { useMemo } from 'react';
 import type { PartyType } from '../../types';
 import type { StatementMovement } from '../../services/statementTypes';
@@ -327,14 +328,40 @@ export const StatementPrintSheet: React.FC<StatementPrintSheetProps> = ({
                   </tr>
                 ) : (
                   sec.rows.map((row, idx) => (
-                    <tr key={row.id || idx}>
+                    <tr
+                      key={row.id || idx}
+                      style={{
+                        backgroundColor: getStatementKind(row, partyType).printBg,
+                        boxShadow: `inset -4px 0 0 ${getStatementKind(row, partyType).printBar}`,
+                        WebkitPrintColorAdjust: 'exact',
+                        printColorAdjust: 'exact',
+                      }}
+                    >
                       <td className="alnadary-td-center" dir="ltr">
                         {row.date ? row.date.replace(/-/g, '/') : '—'}
                       </td>
                       <td className="alnadary-td-center" dir="ltr">
                         {row.ref || '—'}
                       </td>
-                      <td className="alnadary-td-right">{row.desc || '—'}</td>
+                      <td className="alnadary-td-right">
+                        <span
+                          style={{
+                            display: 'inline-block',
+                            marginLeft: '6px',
+                            padding: '0 6px',
+                            borderRadius: '8px',
+                            fontSize: '10px',
+                            fontWeight: 800,
+                            color: '#fff',
+                            backgroundColor: getStatementKind(row, partyType).printBar,
+                            WebkitPrintColorAdjust: 'exact',
+                            printColorAdjust: 'exact',
+                          }}
+                        >
+                          {getStatementKind(row, partyType).label}
+                        </span>
+                        {row.desc || '—'}
+                      </td>
                       <td className="alnadary-td-num">{row.debit > 0 ? formatNum(row.debit) : '0'}</td>
                       <td className="alnadary-td-num">{row.credit > 0 ? formatNum(row.credit) : '0'}</td>
                       <td className="alnadary-td-num">{formatNum(row.computedBalance)}</td>

@@ -1,4 +1,5 @@
 /* eslint-disable complexity, max-lines-per-function, @typescript-eslint/no-confusing-void-expression, @typescript-eslint/strict-boolean-expressions, @typescript-eslint/prefer-nullish-coalescing, jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */
+import { getStatementKind } from './statementKinds';
 import React from 'react';
 import {
   AlertCircle,
@@ -63,6 +64,7 @@ export const StatementMovementRow: React.FC<StatementMovementRowProps> = ({
   onOpenBondModal: _onOpenBondModal,
 }) => {
   const semanticTone = getStatementRowSemanticTone(row, partyType);
+  const kind = getStatementKind(row, partyType);
   // Highlighting styling (automatic Red & Green with manual override support)
   const highlightClass =
     customColor === 'emerald'
@@ -74,10 +76,8 @@ export const StatementMovementRow: React.FC<StatementMovementRowProps> = ({
           : customColor === 'blue'
             ? 'bg-blue-100/80 dark:bg-blue-950/35 border-r-4 border-r-blue-600 row-colored-blue'
             : isSelected
-              ? 'bg-blue-50/70 dark:bg-blue-950/30 border-r-4 border-r-blue-500'
-              : semanticTone === 'emerald'
-                ? 'bg-emerald-100/75 dark:bg-emerald-950/35 border-r-4 border-r-emerald-600'
-                : 'bg-rose-100/75 dark:bg-rose-950/35 border-r-4 border-r-rose-600';
+              ? 'bg-blue-100 dark:bg-blue-950/50 border-r-4 border-r-blue-600'
+              : kind.rowClass;
 
   // Payment Status Meta
   const statusBadge =
@@ -201,9 +201,19 @@ export const StatementMovementRow: React.FC<StatementMovementRowProps> = ({
         {/* Operation Type & Currency */}
         <td className="whitespace-nowrap border-l border-[var(--app-border)] p-3 text-center">
           <div className="flex flex-col items-center">
-            <span className="text-[13px] font-extrabold text-slate-900 dark:text-white">
-              {row.operation_type}
+            <span
+              className={cn(
+                'rounded-full px-2.5 py-0.5 text-[12px] font-black leading-tight',
+                kind.chipClass
+              )}
+            >
+              {kind.label}
             </span>
+            {row.operation_type && row.operation_type !== kind.label && (
+              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                {row.operation_type}
+              </span>
+            )}
             <span className="font-mono text-[11px] font-bold text-slate-500 dark:text-slate-400">
               {row.currency}
             </span>

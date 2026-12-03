@@ -180,7 +180,7 @@ const StatsGrid: React.FC<StatsGridProps> = ({
   }
 
   return (
-    <section
+    <section data-stat-cards=""
       className={cn(
         statItems.length > 4
           ? 'no-scrollbar grid snap-x grid-flow-col auto-cols-[calc(25%-3px)] gap-1 overflow-x-auto sm:gap-2 md:grid-flow-row md:auto-cols-auto md:grid-cols-3 md:gap-2.5 md:overflow-visible'

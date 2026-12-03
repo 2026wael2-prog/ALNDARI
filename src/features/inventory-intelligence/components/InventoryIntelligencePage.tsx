@@ -264,7 +264,7 @@ const InventoryIntelligencePage: React.FC = () => {
               </div>
             ) : (
               <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 sm:gap-3">
+                <div data-stat-cards="" className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 sm:gap-3">
                   <div className="min-w-0 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] p-1.5 sm:rounded-xl sm:p-4">
                     <div className="truncate text-[10px] text-[var(--app-text-secondary)] sm:text-xs">الأصناف النشطة</div>
                     <div className="mt-0.5 break-words font-mono text-xs font-black sm:mt-1 sm:text-xl">{Number(summaryData.totals?.total_products ?? 0).toLocaleString()}</div>

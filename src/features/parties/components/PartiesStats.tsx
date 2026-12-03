@@ -136,6 +136,7 @@ const PartiesStats: React.FC<Props> = ({
       {/* Compact Strict Per-Currency Separation Strips (SAR vs YER) */}
       {perCurrencyCards.length > 0 && (
         <div
+          data-stat-cards=""
           data-testid="parties-per-currency-cards"
           className="grid grid-cols-2 gap-1.5"
         >
@@ -229,7 +230,7 @@ const PartiesStats: React.FC<Props> = ({
       )}
 
       {/* 4 Compact Summary KPI Cards */}
-      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+      <div data-stat-cards="" className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
         {/* Card 1: Count & Status */}
         <div
           onClick={() => {

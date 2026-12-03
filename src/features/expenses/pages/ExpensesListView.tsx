@@ -34,12 +34,12 @@ const ExpensesListView: React.FC<ExpensesListViewProps> = ({
   onDelete,
   onOpenLedger,
 }) => {
-  const [datePreset, setDatePreset] = useState<DatePreset>('today');
+  const [datePreset, setDatePreset] = useState<DatePreset>('this_year');
   const [dateFrom, setDateFrom] = useState<string | undefined>(
-    () => getDateRangeForPreset('today').from
+    () => getDateRangeForPreset('this_year').from
   );
   const [dateTo, setDateTo] = useState<string | undefined>(
-    () => getDateRangeForPreset('today').to
+    () => getDateRangeForPreset('this_year').to
   );
   const [currencyFilter, setCurrencyFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
@@ -120,17 +120,17 @@ const ExpensesListView: React.FC<ExpensesListViewProps> = ({
   const hasActiveFilters = Boolean(
     currencyFilter !== 'all' ||
     categoryFilter !== 'all' ||
-    datePreset !== 'today' ||
+    datePreset !== 'this_year' ||
     showVoided ||
     sortBy !== 'date' ||
     sortOrder !== 'desc'
   );
 
   const handleResetFilters = () => {
-    const currentRange = getDateRangeForPreset('today');
+    const currentRange = getDateRangeForPreset('this_year');
     setCurrencyFilter('all');
     setCategoryFilter('all');
-    setDatePreset('today');
+    setDatePreset('this_year');
     setDateFrom(currentRange.from);
     setDateTo(currentRange.to);
     setShowVoided(false);

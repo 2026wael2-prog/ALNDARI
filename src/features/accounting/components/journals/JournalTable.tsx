@@ -21,12 +21,12 @@ const JOURNAL_DATE_PRESETS: Array<{ id: DatePreset; label: string }> = [
 const JournalTable: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [datePreset, setDatePreset] = useState<DatePreset>('today');
+  const [datePreset, setDatePreset] = useState<DatePreset>('this_year');
   const [dateFrom, setDateFrom] = useState<string | undefined>(
-    () => getDateRangeForPreset('today').from
+    () => getDateRangeForPreset('this_year').from
   );
   const [dateTo, setDateTo] = useState<string | undefined>(
-    () => getDateRangeForPreset('today').to
+    () => getDateRangeForPreset('this_year').to
   );
   const [typeFilter, setTypeFilter] = useState('all');
   const [sortBy, setSortBy] = useState<'date' | 'amount' | 'number'>('date');
@@ -129,16 +129,16 @@ const JournalTable: React.FC = () => {
   const hasActiveFilters = Boolean(
     (searchTerm && searchTerm.trim() !== '') ||
     typeFilter !== 'all' ||
-    datePreset !== 'today' ||
+    datePreset !== 'this_year' ||
     sortBy !== 'date' ||
     sortOrder !== 'desc'
   );
 
   const handleResetFilters = () => {
-    const todayRange = getDateRangeForPreset('today');
+    const todayRange = getDateRangeForPreset('this_year');
     setSearchTerm('');
     setTypeFilter('all');
-    setDatePreset('today');
+    setDatePreset('this_year');
     setDateFrom(todayRange.from);
     setDateTo(todayRange.to);
     setSortBy('date');

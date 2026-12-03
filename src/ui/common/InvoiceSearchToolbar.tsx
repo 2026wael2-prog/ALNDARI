@@ -250,7 +250,7 @@ export const InvoiceSearchToolbar: React.FC<InvoiceSearchToolbarProps> = ({
   });
   const hasActiveFilters = Boolean(
     searchTerm.trim() !== '' ||
-    datePreset !== 'today' ||
+    datePreset !== 'this_year' ||
     advancedCount > 0
   );
 

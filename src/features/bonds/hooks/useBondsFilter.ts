@@ -33,12 +33,12 @@ export interface UseBondsFilterReturn {
 export function useBondsFilter(bonds: Bond[] | undefined): UseBondsFilterReturn {
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [datePreset, setDatePreset] = useState<DatePreset>('today');
+  const [datePreset, setDatePreset] = useState<DatePreset>('this_year');
   const [dateFrom, setDateFrom] = useState<string | undefined>(
-    () => getDateRangeForPreset('today').from
+    () => getDateRangeForPreset('this_year').from
   );
   const [dateTo, setDateTo] = useState<string | undefined>(
-    () => getDateRangeForPreset('today').to
+    () => getDateRangeForPreset('this_year').to
   );
   const [currencyFilter, setCurrencyFilter] = useState('all');
   const [paymentMethodFilter, setPaymentMethodFilter] = useState<BondPaymentMethodFilter>('all');
@@ -129,16 +129,16 @@ export function useBondsFilter(bonds: Bond[] | undefined): UseBondsFilterReturn 
     (searchTerm && searchTerm.trim() !== '') ||
     paymentMethodFilter !== 'all' ||
     currencyFilter !== 'all' ||
-    datePreset !== 'today' ||
+    datePreset !== 'this_year' ||
     sortBy !== 'date' ||
     sortOrder !== 'desc';
 
   const handleResetFilters = () => {
-    const currentRange = getDateRangeForPreset('today');
+    const currentRange = getDateRangeForPreset('this_year');
     setSearchTerm('');
     setPaymentMethodFilter('all');
     setCurrencyFilter('all');
-    setDatePreset('today');
+    setDatePreset('this_year');
     setDateFrom(currentRange.from);
     setDateTo(currentRange.to);
     setSortBy('date');

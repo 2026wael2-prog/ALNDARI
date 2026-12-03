@@ -16,7 +16,7 @@ import {
 } from '../utils/statementOrdering';
 import { classifyStatementMovement } from '../components/statement/excel/statementExcelHelpers';
 import type { StatementBulkInvoiceModalMode } from '../components/statement/StatementBulkInvoiceModal';
-import { formatLocalDate } from '../../../core/utils/dateUtils';
+import { DEFAULT_PERIOD_START, formatLocalDate } from '../../../core/utils/dateUtils';
 
 import { DEFAULT_COMPANY_NAME_AR, DEFAULT_COMPANY_NAME_EN } from '@/core/branding';
 export type StatementPartyScope = 'all' | 'customer' | 'supplier';
@@ -156,8 +156,9 @@ export const useStatementController = ({
         urlCurrency ||
         saved?.currency ||
         'ALL',
-      startDate: urlFrom || (saved ? saved.startDate : today),
-      endDate: urlTo || (saved ? saved.endDate : today),
+      // الفترة الافتراضية دائماً 1/1/2025 → اليوم (لا نستعيد تواريخ قديمة محفوظة).
+      startDate: urlFrom || DEFAULT_PERIOD_START,
+      endDate: urlTo || today,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- initial mount hydration only
   }, []);
@@ -192,8 +193,6 @@ export const useStatementController = ({
     if (saved?.partyId) {
       setSelectedPartyId(saved.partyId);
       if (saved.currency) setSelectedCurrency(saved.currency);
-      if (saved.startDate) setStartDate(saved.startDate);
-      if (saved.endDate) setEndDate(saved.endDate);
     }
   }, [persistedStateKey, selectedPartyId]);
 

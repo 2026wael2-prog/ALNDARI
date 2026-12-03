@@ -46,6 +46,7 @@ const InventorySettings = lazy(() => import('./components/inventory/InventorySet
 const PrintSettings = lazy(() => import('./components/print'));
 const IntegrationsSettings = lazy(() => import('./components/integrations/IntegrationsSettings'));
 const LocalizationSettings = lazy(() => import('./components/localization/LocalizationSettings'));
+const StatCardsSettings = lazy(() => import('./components/stat-cards/StatCardsSettings'));
 const DhikrSettings = lazy(() => import('./components/dhikr/DhikrSettings'));
 const AccompanyingInfoSettingCard = lazy(() =>
   import('../accompanying-info').then(m => ({
@@ -70,6 +71,7 @@ const VALID_SETTINGS_SECTIONS = new Set<SettingsSection>([
   'branches',
   'preferences',
   'dhikr',
+  'stat_cards',
   'notifications',
   'financial',
   'invoice',
@@ -166,6 +168,13 @@ const SettingsPage: React.FC = () => {
           icon: Moon,
           desc: t('dhikr_desc'),
           color: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-900/30',
+        },
+        {
+          id: 'stat_cards',
+          label: 'البطاقات الإحصائية',
+          icon: LayoutTemplate,
+          desc: 'إخفاء أو إظهار بطاقات الإحصائيات في وضع الهاتف',
+          color: 'text-blue-600 bg-blue-50 dark:bg-blue-900/30',
         },
         {
           id: 'notifications',
@@ -292,6 +301,8 @@ const SettingsPage: React.FC = () => {
             </div>
           </div>
         );
+      case 'stat_cards':
+        return <StatCardsSettings />;
       case 'dhikr':
         return <DhikrSettings />;
       case 'notifications':

@@ -52,6 +52,7 @@ const StatCard: React.FC<StatCardProps> = ({
 
   return (
     <div
+      data-stat-card=""
       {...(isInteractive
         ? {
             role: 'button',

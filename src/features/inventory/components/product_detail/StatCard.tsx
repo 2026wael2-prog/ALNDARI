@@ -18,7 +18,7 @@ const StatCard: React.FC<Props> = ({ icon: Icon, label, value, color }) => {
     };
 
     return (
-        <div className="p-2 border-r border-slate-200 dark:border-slate-800 flex flex-col gap-1 min-w-0 bg-white dark:bg-slate-950">
+        <div data-stat-card="" className="p-2 border-r border-slate-200 dark:border-slate-800 flex flex-col gap-1 min-w-0 bg-white dark:bg-slate-950">
             <div className="flex items-center gap-1">
                 <Icon size={11} className={cn("opacity-50", colorClasses[color] || 'text-slate-400')} />
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter truncate">{label}</span>

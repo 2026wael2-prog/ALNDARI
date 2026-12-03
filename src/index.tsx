@@ -1,5 +1,6 @@
 import React from 'react';
 import './index.css';
+import './features/settings/statCardsStore';
 import ReactDOM from 'react-dom/client';
 import { logger } from './core/utils/logger';
 import App from './App';

@@ -45,7 +45,7 @@ export const ReturnsStatsHeader: React.FC<StatsProps> = ({
     type
 }) => {
     return (
-        <div className="mb-2 grid grid-cols-4 gap-1 sm:mb-4 sm:gap-3">
+        <div data-stat-cards="" className="mb-2 grid grid-cols-4 gap-1 sm:mb-4 sm:gap-3">
             <StatCard
                 cardClass={RED_CLASS}
                 icon={<RotateCcw size={18} />}

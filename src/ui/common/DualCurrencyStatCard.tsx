@@ -51,6 +51,7 @@ export const DualCurrencyStatCard: React.FC<DualCurrencyStatCardProps> = ({
 
   return (
     <div
+      data-stat-card=""
       {...(isInteractive
         ? {
             role: 'button',

@@ -46,7 +46,7 @@ const AccountingStats: React.FC<AccountingStatsProps> = ({ dateRange }) => {
   const totalLiabilities = financials?.balanceSheet?.totals?.liabilities || 0;
 
   return (
-    <div className="no-scrollbar grid snap-x grid-flow-col auto-cols-[calc(25%-3px)] gap-1 overflow-x-auto transition-colors duration-300 md:grid-flow-row md:auto-cols-auto md:grid-cols-3 md:gap-2 md:overflow-visible lg:grid-cols-6">
+    <div data-stat-cards="" className="no-scrollbar grid snap-x grid-flow-col auto-cols-[calc(25%-3px)] gap-1 overflow-x-auto transition-colors duration-300 md:grid-flow-row md:auto-cols-auto md:grid-cols-3 md:gap-2 md:overflow-visible lg:grid-cols-6">
       <StatCard
         title="صافي الربح"
         value={formatCurrency(netIncome)}

@@ -205,7 +205,7 @@ const StatsGrid: React.FC<{
       : 0;
 
   return (
-    <div className="grid grid-cols-4 gap-1 sm:gap-2.5 md:gap-4">
+    <div data-stat-cards="" className="grid grid-cols-4 gap-1 sm:gap-2.5 md:gap-4">
       {rows.map(s => {
         const targetBucket = bucketForTitle(s.title);
 

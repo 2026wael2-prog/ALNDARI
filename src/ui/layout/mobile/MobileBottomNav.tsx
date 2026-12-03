@@ -121,7 +121,7 @@ export const MobileBottomNav = React.memo<MobileBottomNavProps>(
               aria-label={item.label}
               className={cn(
                 'flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 transition-all duration-200 active:scale-95',
-                isActive ? 'text-[var(--accent)]' : 'text-[var(--app-text-secondary)]'
+                isActive ? 'text-[var(--accent)] dark:text-[var(--app-text)]' : 'text-[var(--app-text-secondary)]'
               )}
             >
               <div

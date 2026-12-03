@@ -1,4 +1,5 @@
 /* eslint-disable max-lines-per-function, @typescript-eslint/strict-boolean-expressions, @typescript-eslint/prefer-nullish-coalescing */
+import { StatementKindLegend } from './StatementKindLegend';
 import React, { useState } from 'react';
 import { CustomizableTableWrapper } from '@/ui/table-settings/TableSettingsButton';
 import { CheckSquare, Square } from 'lucide-react';
@@ -71,6 +72,7 @@ export const StatementMovementsTable: React.FC<StatementMovementsTableProps> = (
 
   return (
     <CustomizableTableWrapper tableId="parties.statement_movements" tableTitle="جدول كشف الحساب">
+    <StatementKindLegend partyType={partyType} className="mb-2" />
     <div className="overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] shadow-md">
       <div className="table-scroll-viewport overflow-x-auto">
         <table className="w-full border-collapse border border-[var(--app-border)] text-right">

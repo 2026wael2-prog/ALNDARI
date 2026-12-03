@@ -14,6 +14,7 @@ import type { PartyType } from '../../../types';
 import { cn } from '@/core/utils';
 import { EntityInfoDot } from '../../../../entity-inspector';
 import { StatementExcelSubRows } from './StatementExcelSubRows';
+import { getStatementKind } from '../statementKinds';
 import {
   COLOR_MAP,
   buildDocumentHeaderTitle,
@@ -89,17 +90,13 @@ export const StatementExcelRow: React.FC<StatementExcelRowProps> = ({
   const bal = Number(row.balance) || 0;
   const { refType, isInv, isEditableSalesInvoice, isBond } = classifyStatementMovement(row);
 
-  // Classic ERP clean transaction header band with subtle semantic accent border
-  const defaultHeaderBg =
-    semanticTone === 'emerald'
-      ? 'bg-slate-100/90 border-r-[3px] border-r-emerald-600 dark:bg-slate-800/80 dark:border-r-emerald-500'
-      : 'bg-stone-100/90 border-r-[3px] border-r-rose-500 dark:bg-slate-800/90 dark:border-r-rose-500';
+  const kind = getStatementKind(row, partyType);
 
   const rowBg = colorStyle
     ? cn(colorStyle.bg, colorStyle.border)
     : isSelected
-      ? 'bg-blue-50/90 border-r-[3px] border-r-blue-600 dark:bg-blue-950/35'
-      : defaultHeaderBg;
+      ? 'bg-blue-100 border-r-[4px] border-r-blue-600 dark:bg-blue-950/50'
+      : kind.rowClass;
 
   const cellRing = (colIdx: number) =>
     activeCellCol === colIdx
@@ -272,6 +269,15 @@ export const StatementExcelRow: React.FC<StatementExcelRowProps> = ({
                 {docTitle}
               </span>
             )}
+
+            <span
+              className={cn(
+                'shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-black leading-tight',
+                kind.chipClass
+              )}
+            >
+              {kind.label}
+            </span>
 
             {showCurrencyBadge && (
               <span

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { StatementKindLegend } from './StatementKindLegend';
 import {
   ArrowDownUp,
   Check,
@@ -430,6 +431,8 @@ export const StatementExcelView: React.FC<StatementExcelViewProps> = ({
           </button>
         </div>
       )}
+
+      <StatementKindLegend partyType={partyType} className="mb-1" />
 
       {/* Detailed Classic ERP Grid Viewport — Smooth touch scroll on mobile + sticky header/footer */}
       <div

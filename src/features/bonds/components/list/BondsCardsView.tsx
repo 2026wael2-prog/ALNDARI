@@ -196,7 +196,7 @@ export const BondsCardsView: FC<BondsCardsViewProps> = ({
   onExport,
   onDelete,
 }) => (
-  <div className="animate-in fade-in slide-in-from-bottom-2 grid grid-cols-3 gap-1.5 duration-300 sm:gap-3.5">
+  <div className="animate-in fade-in slide-in-from-bottom-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 duration-300 sm:gap-3.5">
     {bonds.map(bond => (
       <BondCard
         key={bond.id}

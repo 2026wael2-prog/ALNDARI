@@ -181,7 +181,7 @@ export const InventoryProductsCardsGrid: FC<InventoryProductsCardsGridProps> = (
   onRowClick,
 }) => (
   <div className="custom-scrollbar flex-1 overflow-y-auto p-1.5 sm:p-2">
-    <div className="grid grid-cols-3 gap-1.5 sm:gap-3">
+    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-3">
       {products.slice(0, 120).map(product => (
         <InventoryProductCard
           key={product.id}

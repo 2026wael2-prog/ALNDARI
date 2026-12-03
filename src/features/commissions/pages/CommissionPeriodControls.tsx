@@ -38,7 +38,7 @@ interface CommissionPeriodControlsProps {
 }
 
 export function CommissionPeriodControls({ selected, state, target, labels, states, isProtectedTest, isTerminal, isCalculating, isTransitioning, hasError, onCalculate, onTransition }: CommissionPeriodControlsProps): React.JSX.Element {
-  return <aside className="rounded-xl border border-[var(--app-border)] bg-[var(--app-card)] p-4 shadow-sm">
+  return <section className="rounded-xl border border-[var(--app-border)] bg-[var(--app-card)] p-4 shadow-sm">
     <h2 className="font-semibold text-[var(--app-text)]">التحكم الآمن</h2>
     <p className="mt-2 text-sm text-[var(--app-text-secondary)]">الفترة المحددة: <strong className="text-[var(--app-text)]">{selected.period_label}</strong></p>
     <PeriodStatePills states={states} current={state} labels={labels} />
@@ -46,5 +46,5 @@ export function CommissionPeriodControls({ selected, state, target, labels, stat
     {hasError && <p className="mt-3 text-xs text-red-700">تم رفض العملية بأمان؛ راجع صلاحيتك وحالة الفترة. لم تُحفظ عملية جزئية.</p>}
     {isProtectedTest && <p className="mt-3 flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-900"><ShieldAlert size={15} className="mt-0.5 shrink-0" />فترة اختبار: القفل والدفع والنشر النهائي محظورة خادمياً.</p>}
     {state === 'approved' && !isProtectedTest && <p className="mt-3 flex items-center gap-1 text-xs text-emerald-700"><CheckCircle2 size={14} /> الفترة جاهزة للقفل وفق الصلاحيات.</p>}
-  </aside>;
+  </section>;
 }

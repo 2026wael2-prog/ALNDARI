@@ -113,7 +113,7 @@ const LandingHeader: React.FC<LandingHeaderProps> = ({
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="mx-3 mt-1 overflow-hidden rounded-xl border border-slate-200 bg-white/95 p-4 shadow-lg backdrop-blur-lg dark:border-slate-800 dark:bg-slate-900/95 md:hidden"
+            className="mx-3 mt-1 overflow-hidden rounded-xl border border-slate-200 bg-white p-4 shadow-lg backdrop-blur-lg dark:border-slate-800 dark:bg-slate-900 md:hidden"
           >
             <div className="flex flex-col gap-3 text-xs font-bold text-slate-700 dark:text-slate-300 sm:text-sm">
               {navItems.map(item => (

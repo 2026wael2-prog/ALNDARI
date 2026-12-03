@@ -108,7 +108,7 @@ export const MobileBottomNav = React.memo<MobileBottomNavProps>(
       <nav
         role="navigation"
         aria-label={t('mobile_navigation') || 'التنقل السفلي'}
-        className="no-print bg-[var(--app-surface)]/95 fixed bottom-0 left-0 right-0 z-40 flex h-[calc(3.25rem_+_env(safe-area-inset-bottom))] items-center justify-around gap-0.5 border-t border-[var(--app-border)] px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_10px_rgba(0,0,0,0.06)] backdrop-blur-md md:hidden"
+        className="no-print bg-[var(--app-surface)] fixed bottom-0 left-0 right-0 z-40 flex h-[calc(3.25rem_+_env(safe-area-inset-bottom))] items-center justify-around gap-0.5 border-t border-[var(--app-border)] px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_10px_rgba(0,0,0,0.06)] backdrop-blur-md md:hidden"
       >
         {navItems.map(item => {
           const isActive = location.pathname === item.path;

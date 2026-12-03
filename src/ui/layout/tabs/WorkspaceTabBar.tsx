@@ -192,7 +192,7 @@ export const WorkspaceTabBar: React.FC = React.memo(() => {
     <div
       role="tablist"
       aria-label="شريط شاشات العمل المفتوحة"
-      className="no-print bg-[var(--app-surface)]/95 relative flex h-9 w-full select-none items-center border-b border-[var(--app-border)] px-1.5 backdrop-blur-md transition-colors"
+      className="no-print bg-[var(--app-surface)] relative flex h-9 w-full select-none items-center border-b border-[var(--app-border)] px-1.5 backdrop-blur-md transition-colors"
       dir={dir}
     >
       {/* Scroll Left Button */}

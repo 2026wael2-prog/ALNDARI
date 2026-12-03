@@ -186,8 +186,8 @@ const ExpenseBreakdownChart: React.FC<Props> = ({ data }) => {
 
   return (
     <div className="group relative h-[320px] w-full">
-      <div className="absolute right-0 top-0 text-[10px] font-bold uppercase tracking-widest text-slate-400 opacity-0 transition-opacity group-hover:opacity-100 max-md:opacity-100">
-        Interactive Analysis
+      <div className="absolute right-0 top-0 text-[10px] font-bold text-slate-400 opacity-0 transition-opacity group-hover:opacity-100 max-md:opacity-100">
+        تحليل تفاعلي
       </div>
       <ResponsiveContainer width="100%" height={320} minWidth={1} minHeight={1}>
         <PieChart>

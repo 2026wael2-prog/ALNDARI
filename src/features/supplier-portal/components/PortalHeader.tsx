@@ -27,7 +27,7 @@ export const PortalHeader: React.FC<PortalHeaderProps> = ({
               بوابة الموردين وعروض الأسعار
             </h1>
             <span className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-[11px] font-semibold">
-              Supplier Hub
+              مركز الموردين
             </span>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">

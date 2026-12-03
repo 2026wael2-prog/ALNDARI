@@ -18,7 +18,7 @@ interface BondKpiCardsProps {
 
 const BondKpiCards: React.FC<BondKpiCardsProps> = ({ totals, analytics }) => {
     return (
-        <div className="grid grid-cols-4 gap-1 sm:gap-4 lg:gap-6">
+        <div data-stat-cards="" className="grid grid-cols-4 gap-1 sm:gap-4 lg:gap-6">
             <div className="group relative min-w-0 overflow-hidden rounded-lg bg-gradient-to-br from-emerald-600 to-teal-700 p-1.5 text-white shadow-sm transition-transform duration-500 hover:scale-[1.02] sm:rounded-2xl sm:p-5 sm:shadow-xl sm:shadow-emerald-500/20 lg:p-6">
                 <div className="absolute right-0 top-0 hidden transform p-4 opacity-20 transition-transform duration-500 group-hover:rotate-12 sm:block">
                     <ArrowDownCircle size={44} />

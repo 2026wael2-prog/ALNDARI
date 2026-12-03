@@ -201,7 +201,7 @@ const TreasurySummaryStats: React.FC<Props> = ({ accountId, dateRange }) => {
   );
 
   return (
-    <div className="mb-2.5 grid grid-cols-3 gap-1.5 sm:gap-3 md:mb-5 md:gap-4">
+    <div data-stat-cards="" className="mb-2.5 grid grid-cols-3 gap-1.5 sm:gap-3 md:mb-5 md:gap-4">
       <StatCard
         title="الرصيد الحالي"
         value={

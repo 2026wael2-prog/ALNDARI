@@ -17,6 +17,7 @@ export type SettingsSection =
   | 'branches'
   | 'preferences'
   | 'dhikr'
+  | 'stat_cards'
   | 'header_studio';
 
 export interface Company {

@@ -12,7 +12,7 @@ interface DebtAgingStatsProps {
 
 export const DebtAgingStats: React.FC<DebtAgingStatsProps> = ({ data }) => {
   return (
-    <div className="space-y-4">
+    <div data-stat-cards="" className="space-y-4">
       {/* 4 Buckets Stat Cards */}
       <ResponsiveGrid cols={4}>
         <StatCard

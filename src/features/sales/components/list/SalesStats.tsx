@@ -88,7 +88,7 @@ export const SalesStats: React.FC<SalesStatsProps> = ({
       : `${formatNumberDisplay(stats?.invoiceCount ?? 0)} فاتورة (${periodLabel})`;
 
   return (
-    <div className="flex flex-col gap-1.5 md:gap-2">
+    <div data-stat-cards="" className="flex flex-col gap-1.5 md:gap-2">
       {/* Interactive Quick Period Filter Bar (Desktop only — InvoiceSearchToolbar already provides date presets below on mobile) */}
       {showPeriodFilter && (
         <div className="hidden flex-wrap items-center justify-between gap-1.5 rounded-xl border border-slate-200/80 bg-white/80 px-2.5 py-1.5 shadow-2xs backdrop-blur-xs dark:border-slate-800 dark:bg-slate-900/80 md:flex">

@@ -160,7 +160,7 @@ export const CreditKpiStrip: React.FC<CreditKpiStripProps> = ({
     ...buildGovernanceKpis(summary, currency, onClickOverLimit),
   ];
   return (
-    <div className="grid grid-cols-2 gap-1.5 md:grid-cols-3 xl:grid-cols-6">
+    <div data-stat-cards="" className="grid grid-cols-2 gap-1.5 md:grid-cols-3 xl:grid-cols-6">
       {items.map(card => (
         <KpiCardView key={card.key} card={card} />
       ))}

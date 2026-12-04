@@ -3,6 +3,7 @@ import { ArrowLeftRight, Calendar, Edit, Eye, FileSpreadsheet, Package, Trash2, 
 import type { InvoiceListItem } from '../../types';
 import { getStatusLabel } from './InvoiceStatusBadge';
 import { cn, formatCurrency } from '../../../../core/utils';
+import { CardActionsMenu } from '../../../../ui/common/CardActionsMenu';
 
 interface SalesCardsGridProps {
   data: InvoiceListItem[];
@@ -107,7 +108,13 @@ const SalesCardFooter: FC<{
         <Calendar size={10} className="hidden sm:inline" />
         {row.date}
       </span>
-      <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+      <div data-card-actions="" className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+        <CardActionsMenu title={`#${row.invoiceNumber}`} actions={[
+          ...(canEdit ? [{ label: 'تعديل', icon: <Edit size={16} />, onClick: () => { onEditInvoice(row.id); } }] : []),
+          { label: 'معاينة', icon: <Eye size={16} />, onClick: () => { onViewDetails(row.id); } },
+          { label: 'مشاركة Excel', icon: <FileSpreadsheet size={16} />, onClick: e => { onShareExcel(e, row); } },
+          ...(!isInternal ? [{ label: 'حذف', icon: <Trash2 size={16} />, danger: true, disabled: isDeleting, onClick: e => { onDelete(e, row); } }] : []),
+        ]} />
         <button type="button" onClick={e => { onShareExcel(e, row); }} title="مشاركة Excel" className="hidden rounded-md p-1 text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 sm:inline-flex">
           <FileSpreadsheet size={13} />
         </button>

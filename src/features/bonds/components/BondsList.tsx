@@ -4,6 +4,7 @@ import type { Bond } from '../types';
 import { useBondActions } from '../hooks/useBondActions';
 import { BondsTableView } from './list/BondsTableView';
 import { BondsCardsView } from './list/BondsCardsView';
+import { ShowMoreButton, useIncrementalList } from '../../../ui/common/useIncrementalList';
 
 interface Props {
   bonds: Bond[];
@@ -26,6 +27,8 @@ const BondsList: React.FC<Props> = ({
 }) => {
   const { filteredBonds, pageTotals, handleDelete, handleWhatsAppShare, handleExport } =
     useBondActions(bonds, searchTerm);
+  const inc = useIncrementalList(filteredBonds, `${searchTerm}|${bonds.length}`, 30);
+  const moreBtn = inc.hasMore ? <ShowMoreButton shown={inc.shown} total={inc.total} onClick={inc.showMore} /> : null;
 
   if (isLoading) {
     return (
@@ -49,8 +52,9 @@ const BondsList: React.FC<Props> = ({
 
   if (displayMode === 'table') {
     return (
+      <>
       <BondsTableView
-        bonds={filteredBonds}
+        bonds={inc.visible}
         pageTotals={pageTotals}
         onPreviewBond={onPreviewBond}
         onPrintBond={onPrintBond}
@@ -66,12 +70,15 @@ const BondsList: React.FC<Props> = ({
         }}
         onDelete={handleDelete}
       />
+      {moreBtn}
+      </>
     );
   }
 
   return (
+    <>
     <BondsCardsView
-      bonds={filteredBonds}
+      bonds={inc.visible}
       onPreviewBond={onPreviewBond}
       onPrintBond={onPrintBond}
       onWhatsAppShare={bond => {
@@ -86,6 +93,8 @@ const BondsList: React.FC<Props> = ({
       }}
       onDelete={handleDelete}
     />
+    {moreBtn}
+    </>
   );
 };
 

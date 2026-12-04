@@ -50,11 +50,11 @@ export const AccountSelector: React.FC<{
     <div className="relative">
       <select
         {...props}
-        className="w-full appearance-none rounded-xl border-2 border-gray-100 bg-white p-3 pr-10 text-sm font-bold text-slate-800 outline-none focus:border-blue-500/50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+        className="w-full appearance-none truncate rounded-xl border-2 border-gray-100 bg-white p-3 pe-10 text-start text-sm font-bold text-slate-800 outline-none focus:border-blue-500/50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
       >
         {children}
       </select>
-      <Icon className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
+      <Icon className="pointer-events-none absolute end-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
     </div>
   </div>
 );

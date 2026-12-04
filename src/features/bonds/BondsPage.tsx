@@ -461,6 +461,10 @@ const BondsPage: React.FC = () => {
                 isLoading={isLoading}
                 searchTerm={searchTerm}
                 displayMode={displayMode}
+                onCreateBond={() => openCreateModal(activeTab === 'journal' ? 'receipt' : activeTab)}
+                createLabel={
+                  activeTab === 'receipt' ? 'سند قبض جديد' : activeTab === 'transfer' ? 'تحويل جديد' : 'سند صرف جديد'
+                }
                 onPreviewBond={bond => {
                   setAutoPrintBond(false);
                   setAutoWhatsAppBond(false);

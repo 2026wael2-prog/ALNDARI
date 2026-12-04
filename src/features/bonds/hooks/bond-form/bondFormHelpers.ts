@@ -61,7 +61,7 @@ export function getBondTheme(type: BondType) {
       color: 'emerald',
       icon: ArrowDown,
       title: 'سند قبض جديد',
-      description: 'تسجيل عملية قبض نقدية أو بنكية في وضع ملء الشاشة للكمبيوتر',
+      description: 'تسجيل عملية قبض نقدية أو بنكية',
     };
   }
   if (type === 'transfer') {
@@ -69,14 +69,14 @@ export function getBondTheme(type: BondType) {
       color: 'blue',
       icon: ArrowRightLeft,
       title: 'تحويل داخلي جديد',
-      description: 'تحويل مبالغ بين الخزائن والحسابات البنكية في وضع ملء الشاشة للكمبيوتر',
+      description: 'تحويل مبالغ بين الخزائن والحسابات البنكية',
     };
   }
   return {
     color: 'rose',
     icon: ArrowUpCircle,
     title: 'سند صرف جديد',
-    description: 'تسجيل عملية صرف نقدية أو بنكية في وضع ملء الشاشة للكمبيوتر',
+    description: 'تسجيل عملية صرف نقدية أو بنكية',
   };
 }
 

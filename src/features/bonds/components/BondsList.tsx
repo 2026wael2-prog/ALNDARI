@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileText } from 'lucide-react';
+import { FileText, Plus } from 'lucide-react';
 import type { Bond } from '../types';
 import { useBondActions } from '../hooks/useBondActions';
 import { BondsTableView } from './list/BondsTableView';
@@ -14,6 +14,8 @@ interface Props {
   onPreviewBond?: (bond: Bond) => void;
   onPrintBond?: (bond: Bond) => void;
   onWhatsAppBond?: (bond: Bond) => void;
+  onCreateBond?: () => void;
+  createLabel?: string;
 }
 
 const BondsList: React.FC<Props> = ({
@@ -24,6 +26,8 @@ const BondsList: React.FC<Props> = ({
   onPreviewBond,
   onPrintBond,
   onWhatsAppBond,
+  onCreateBond,
+  createLabel = 'سند جديد',
 }) => {
   const { filteredBonds, pageTotals, handleDelete, handleWhatsAppShare, handleExport } =
     useBondActions(bonds, searchTerm);
@@ -43,9 +47,19 @@ const BondsList: React.FC<Props> = ({
 
   if (filteredBonds.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed p-20 text-center text-xs font-bold uppercase tracking-widest text-gray-300 dark:border-slate-800">
+      <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed p-8 text-center sm:p-20 text-xs font-bold uppercase tracking-widest text-gray-300 dark:border-slate-800">
         <FileText size={48} strokeWidth={1} />
         لا توجد سندات تطابق بحثك في هذه الفئة
+        {onCreateBond && (
+          <button
+            type="button"
+            onClick={onCreateBond}
+            className="mt-1 inline-flex h-10 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-sm font-bold normal-case tracking-normal text-white shadow-xs hover:bg-emerald-700"
+          >
+            <Plus size={16} />
+            {createLabel}
+          </button>
+        )}
       </div>
     );
   }

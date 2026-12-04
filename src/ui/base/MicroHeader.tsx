@@ -52,6 +52,14 @@ const MicroHeader: React.FC<MicroHeaderProps> = ({
 }) => {
   const navigate = useNavigate();
   const { dir } = useTranslation();
+  const tabsScrollRef = React.useRef<HTMLDivElement>(null);
+  // Keep the active tab fully visible in the horizontally scrollable tab strip (phones).
+  React.useEffect(() => {
+    const el = tabsScrollRef.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    }
+  }, [activeTab]);
   // Safe root check without subscribing to router location context (prevents cascading re-renders across hidden tabs)
   const isRoot =
     typeof window !== 'undefined'
@@ -149,7 +157,7 @@ const MicroHeader: React.FC<MicroHeaderProps> = ({
           >
             {/* Tabs Section */}
             {tabs && onTabChange && activeTab && (
-              <div className="flex-1 w-full overflow-x-auto no-scrollbar min-w-0">
+              <div ref={tabsScrollRef} className="flex-1 w-full overflow-x-auto no-scrollbar min-w-0">
                 <AdvancedTabBar
                   tabs={tabs}
                   activeTab={activeTab}

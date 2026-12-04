@@ -15,6 +15,10 @@ import { ROUTES } from '../../../core/routes/paths';
 import { usePermission } from '../../../core/hooks/usePermission';
 import { DesktopAlertsBanner } from '../components/DesktopAlertsBanner';
 import { PushAlertsCard } from '../components/PushAlertsCard';
+import { useAnalyticsFilterStore } from '../../../core/store/analyticsFilterStore';
+import { useAuthStore } from '../../auth/store';
+import { canUserSwitchBranches } from '../../branches/store';
+import { useBranches } from '../../settings/hooks';
 
 interface ServiceTab {
   to: string;
@@ -90,6 +94,7 @@ const DebtsLayout: React.FC = () => {
         </div>
       </header>
 
+      <div className="flex items-center gap-1.5 md:hidden">
       <select
         aria-label="أقسام الديون والتحصيل"
         value={
@@ -98,7 +103,7 @@ const DebtsLayout: React.FC = () => {
             .find(t => location.pathname === t.to || location.pathname.startsWith(`${t.to}/`))?.to ?? tabs[0]?.to ?? ''
         }
         onChange={e => { void navigate(e.target.value); }}
-        className="w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2 text-xs font-bold text-[var(--app-text)] md:hidden"
+        className="min-w-0 flex-1 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2 text-xs font-bold text-[var(--app-text)] md:hidden"
       >
         {tabs.map(t => (
           <option key={t.to} value={t.to}>
@@ -106,6 +111,8 @@ const DebtsLayout: React.FC = () => {
           </option>
         ))}
       </select>
+        <PhoneBranchSelect />
+      </div>
 
       <nav className="hidden flex-wrap gap-1 md:flex md:gap-1.5">
         {tabs.map(tab => (
@@ -137,3 +144,26 @@ const DebtsLayout: React.FC = () => {
 };
 
 export default DebtsLayout;
+
+const PhoneBranchSelect: React.FC = () => {
+  const { user } = useAuthStore();
+  const isManager = canUserSwitchBranches(user);
+  const { branchId, setBranchId } = useAnalyticsFilterStore();
+  const branchesQuery = useBranches();
+  const raw = (branchesQuery as any)?.data ?? (branchesQuery as any);
+  const branches: any[] = Array.isArray(raw) ? raw.filter((b: any) => b.status === 'active') : [];
+  if (!isManager) return null;
+  return (
+    <select
+      aria-label="تصفية حسب الفرع"
+      value={branchId ?? 'ALL'}
+      onChange={e => { setBranchId(e.target.value === 'ALL' ? null : e.target.value); }}
+      className="min-w-0 flex-1 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2 text-xs font-bold text-[var(--app-text)]"
+    >
+      <option value="ALL">جميع الفروع</option>
+      {branches.map(b => (
+        <option key={b.id} value={b.id}>{b.name}</option>
+      ))}
+    </select>
+  );
+};

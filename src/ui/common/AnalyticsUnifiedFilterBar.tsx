@@ -25,6 +25,7 @@ export interface AnalyticsUnifiedFilterBarProps {
   showDateFilter?: boolean;
   showCurrencyFilter?: boolean;
   showPaymentFilter?: boolean;
+  hideBranchOnPhone?: boolean;
   className?: string;
 }
 
@@ -35,6 +36,7 @@ export const AnalyticsUnifiedFilterBar: React.FC<AnalyticsUnifiedFilterBarProps>
   showDateFilter = true,
   showCurrencyFilter = true,
   showPaymentFilter = true,
+  hideBranchOnPhone = false,
   className,
 }) => {
   const { user } = useAuthStore();
@@ -112,7 +114,7 @@ export const AnalyticsUnifiedFilterBar: React.FC<AnalyticsUnifiedFilterBarProps>
       <div className="flex shrink-0 flex-nowrap items-center gap-1 md:flex-wrap md:gap-1.5">
         {/* Branch Filter (Manager Only) */}
         {showBranchFilter && isManager && (
-          <div className="flex shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 dark:border-slate-800 dark:bg-slate-900/50 sm:rounded-lg md:px-2 md:py-1">
+          <div className={cn('flex shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 dark:border-slate-800 dark:bg-slate-900/50 sm:rounded-lg md:px-2 md:py-1', hideBranchOnPhone && 'max-md:hidden')}>
             <Building2 className="h-3 w-3 shrink-0 text-slate-400 sm:h-3.5 sm:w-3.5" />
             <select
               value={branchId ?? 'ALL'}

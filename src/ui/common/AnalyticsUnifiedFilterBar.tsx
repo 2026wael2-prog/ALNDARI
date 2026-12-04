@@ -175,7 +175,8 @@ export const AnalyticsUnifiedFilterBar: React.FC<AnalyticsUnifiedFilterBarProps>
                       : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
                   )}
                 >
-                  {opt.label}
+                  <span className="max-md:hidden">{opt.label}</span>
+                  <span className="md:hidden">{opt.id === 'ALL' ? 'الكل' : opt.id}</span>
                 </button>
               );
             })}

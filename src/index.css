@@ -2875,3 +2875,10 @@ html:not(.dark) :is(table, .excel-cell-content, .printable-invoice-container, [d
     display: none !important;
   }
 }
+
+/* على الهاتف: أزرار البطاقة الصغيرة تُستبدل بزر "..." (CardActionsMenu) */
+@media (max-width: 639px) {
+  [data-card-actions] > button:not([data-kebab]) {
+    display: none !important;
+  }
+}

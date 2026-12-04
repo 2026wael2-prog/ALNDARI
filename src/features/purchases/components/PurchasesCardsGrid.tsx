@@ -2,6 +2,7 @@ import type { FC } from 'react';
 import { ArrowLeftRight, Calendar, Edit, Eye, FileSpreadsheet, Package, Printer, Trash2, User } from 'lucide-react';
 import type { PurchaseTableRow } from './PurchasesTable';
 import { cn, formatCurrency } from '../../../core/utils';
+import { CardActionsMenu } from '../../../ui/common/CardActionsMenu';
 
 interface PurchasesCardsGridProps {
   data: PurchaseTableRow[];
@@ -117,7 +118,13 @@ const PurchaseCardFooter: FC<{
       <Calendar size={10} className="hidden sm:inline" />
       {row.issue_date}
     </span>
-    <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+    <div data-card-actions="" className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+        <CardActionsMenu title={`#${row.id}`} actions={[
+        ...(onShareExcel ? [{ label: 'تصدير / مشاركة Excel', icon: <FileSpreadsheet size={16} />, onClick: (e: React.MouseEvent<HTMLButtonElement>) => { onShareExcel(e, row); } }] : []),
+        ...(onEdit && row.type === 'purchase' && row.status !== 'void' && row.status !== 'cancelled' ? [{ label: 'تعديل الفاتورة', icon: <Edit size={16} />, onClick: () => { onEdit(row.id); } }] : []),
+        { label: 'معاينة / طباعة', icon: <Eye size={16} />, onClick: () => { onView(row.id); } },
+        { label: 'حذف', icon: <Trash2 size={16} />, danger: true, disabled: isDeleting, onClick: () => { if (window.confirm('هل أنت متأكد من حذف فاتورة الشراء؟ سيتم عكس الأثر المالي والمخزني تلقائياً.')) { onDelete(row.id); } } },
+      ]} />
       {onShareExcel && (
         <button
           type="button"

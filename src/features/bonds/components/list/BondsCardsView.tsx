@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { Bond } from '../../types';
 import { cn, formatCurrency } from '../../../../core/utils';
+import { CardActionsMenu } from '../../../../ui/common/CardActionsMenu';
 
 interface BondsCardsViewProps {
   bonds: Bond[];
@@ -139,7 +140,14 @@ const BondCard: FC<{
           {bond.date}
         </span>
 
-        <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+        <div data-card-actions="" className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+        <CardActionsMenu title={bond.payment_number} actions={[
+            ...(onPreviewBond ? [{ label: 'معاينة السند', icon: <Eye size={16} />, onClick: () => { onPreviewBond(bond); } }] : []),
+            { label: 'إرسال عبر واتساب', icon: <MessageCircle size={16} />, onClick: () => { onWhatsAppShare(bond); } },
+            { label: 'طباعة السند', icon: <Printer size={16} />, onClick: () => { (onPrintBond ?? onPreviewBond)?.(bond); } },
+            { label: 'تصدير إكسل', icon: <Download size={16} />, onClick: () => { onExport(bond); } },
+            { label: 'حذف السند', icon: <Trash2 size={16} />, danger: true, onClick: () => { onDelete(bond.id, bond.payment_number); } },
+          ]} />
           {onPreviewBond && (
             <button
               type="button"

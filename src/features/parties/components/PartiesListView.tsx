@@ -314,7 +314,19 @@ export const PartiesListView: React.FC<PartiesListViewProps> = ({
         data-testid="parties-currency-filter-bar"
         className="flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-slate-200/80 bg-white px-2 py-1 shadow-2xs dark:border-slate-800 dark:bg-slate-900"
       >
-        <div className="no-scrollbar flex w-full flex-nowrap items-center gap-1.5 overflow-x-auto sm:w-auto sm:flex-wrap">
+        <select
+          aria-label="فصل حسب العملة"
+          value={currencyFilter}
+          onChange={e => { setCurrencyFilter(e.target.value as typeof currencyFilter); }}
+          className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 sm:hidden"
+        >
+          {currencyTabs.map(tab => (
+            <option key={tab.id} value={tab.id}>
+              {tab.label} ({tab.count})
+            </option>
+          ))}
+        </select>
+        <div className="no-scrollbar hidden w-full flex-nowrap items-center gap-1.5 overflow-x-auto sm:flex sm:w-auto sm:flex-wrap">
           <div className="flex shrink-0 items-center gap-1 px-1 text-[11px] font-black text-slate-600 dark:text-slate-300">
             <Coins size={13} className="text-amber-500" />
             <span className="hidden sm:inline">فصل حسب العملة:</span>
@@ -362,7 +374,19 @@ export const PartiesListView: React.FC<PartiesListViewProps> = ({
 
       {/* Status & Category Filter Chips Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-slate-200/80 bg-white px-2 py-1 dark:border-slate-800 dark:bg-slate-900">
-        <div className="no-scrollbar flex w-full flex-nowrap items-center gap-1 overflow-x-auto sm:w-auto sm:flex-wrap">
+        <select
+          aria-label="تصفية الحالة"
+          value={activeFilter}
+          onChange={e => { setActiveFilter(e.target.value as PartyListStatusFilter); }}
+          className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 sm:hidden"
+        >
+          {chips.map(chip => (
+            <option key={chip.id} value={chip.id}>
+              {chip.label} ({chip.count})
+            </option>
+          ))}
+        </select>
+        <div className="no-scrollbar hidden w-full flex-nowrap items-center gap-1 overflow-x-auto sm:flex sm:w-auto sm:flex-wrap">
           {chips.map(chip => {
             const isSelected = activeFilter === chip.id;
             return (

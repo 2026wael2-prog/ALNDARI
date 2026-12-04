@@ -459,14 +459,14 @@ export const PartiesListView: React.FC<PartiesListViewProps> = ({
           )}
 
           {categories.length > 0 && (
-            <div className="flex items-center gap-1.5">
+            <div className="flex min-w-0 items-center gap-1.5 max-sm:flex-1">
               <Filter size={13} className="text-slate-400" />
               <select
                 value={selectedCategory}
                 onChange={e => {
                   setSelectedCategory(e.target.value);
                 }}
-                className="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-bold text-slate-700 outline-none transition-colors hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                className="min-w-0 cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-bold max-sm:w-full text-slate-700 outline-none transition-colors hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
               >
                 <option value="all">جميع الفئات</option>
                 {categories.map(cat => (
@@ -479,13 +479,13 @@ export const PartiesListView: React.FC<PartiesListViewProps> = ({
           )}
 
           {/* Sort Order Selector */}
-          <div className="flex items-center gap-1">
+          <div className="flex min-w-0 items-center gap-1 max-sm:flex-1">
             <ArrowUpDown size={13} className="text-slate-400" />
             <select
               aria-label="ترتيب القائمة"
               value={sortBy}
               onChange={e => setSortBy(e.target.value as PartySortOption)}
-              className="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-bold text-slate-700 outline-none transition-colors hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              className="min-w-0 cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-bold max-sm:w-full text-slate-700 outline-none transition-colors hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
               <option value="name_asc">الاسم (أ-ي)</option>
               <option value="debt_desc">الأعلى مديونية</option>

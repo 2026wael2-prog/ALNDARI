@@ -372,7 +372,7 @@ const OverviewPage: React.FC = () => {
   return (
     <div className="space-y-4 max-md:space-y-3">
       {/* 1. Unified Filter Bar */}
-      <AnalyticsUnifiedFilterBar onRefresh={handleRetry} isRefreshing={isLoading} />
+      <AnalyticsUnifiedFilterBar onRefresh={handleRetry} isRefreshing={isLoading} hideBranchOnPhone />
 
       <AIDebtAdvisor />
       {analyticsUnavailable ? (

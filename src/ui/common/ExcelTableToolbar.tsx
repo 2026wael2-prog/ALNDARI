@@ -96,6 +96,7 @@ const ExcelTableToolbar: React.FC<ExcelTableToolbarProps> = ({
               setZoomLevel(z => Math.max(0.6, Math.round((z - 0.1) * 10) / 10));
             }}
             className="rounded p-1 text-[var(--app-text-secondary)] shadow-sm hover:bg-[var(--app-surface)] hover:text-blue-500"
+            data-declutter=""
             title="تصغير العرض"
           >
             <Minus size={12} />
@@ -104,6 +105,7 @@ const ExcelTableToolbar: React.FC<ExcelTableToolbarProps> = ({
             type="button"
             onClick={() => setZoomLevel(1)}
             className="w-10 rounded px-1 py-0.5 text-center font-mono text-[10px] font-bold text-[var(--app-text-secondary)] hover:bg-[var(--app-surface)] hover:text-blue-600"
+            data-declutter=""
             title="إعادة التكبير إلى 100%"
           >
             {Math.round(zoomLevel * 100)}%
@@ -114,6 +116,7 @@ const ExcelTableToolbar: React.FC<ExcelTableToolbarProps> = ({
               setZoomLevel(z => Math.min(2.0, Math.round((z + 0.1) * 10) / 10));
             }}
             className="rounded p-1 text-[var(--app-text-secondary)] shadow-sm hover:bg-[var(--app-surface)] hover:text-blue-500"
+            data-declutter=""
             title="تكبير العرض"
           >
             <Plus size={12} />

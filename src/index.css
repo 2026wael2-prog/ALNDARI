@@ -2868,3 +2868,10 @@ html:not(.dark) :is(table, .excel-cell-content, .printable-invoice-container, [d
     display: none !important;
   }
 }
+
+/* إخفاء المكونات غير الضرورية في وضع الهاتف (تفضيل من الإعدادات) */
+@media (max-width: 767px) {
+  html[data-declutter='true'] [data-declutter] {
+    display: none !important;
+  }
+}

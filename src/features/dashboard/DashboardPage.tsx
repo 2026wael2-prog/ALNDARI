@@ -334,7 +334,7 @@ const DashboardPage: React.FC = () => {
                 <div className="h-[210px] animate-pulse rounded-xl bg-[var(--app-surface)] md:col-span-1 md:h-[340px] xl:col-span-4" />
               }
             >
-              <div className="flex min-h-[210px] flex-col rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-3 md:col-span-1 md:min-h-[340px] md:p-4 xl:col-span-4">
+              <div data-declutter="" className="flex min-h-[210px] flex-col rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-3 md:col-span-1 md:min-h-[340px] md:p-4 xl:col-span-4">
                 <h3 className="mb-2 shrink-0 text-xs font-bold text-[var(--app-text)] md:mb-3">
                   التصنيفات الأكثر حركة
                 </h3>
@@ -351,13 +351,13 @@ const DashboardPage: React.FC = () => {
                 <div className="h-[210px] animate-pulse rounded-xl bg-[var(--app-surface)] md:col-span-1 md:h-[340px] xl:col-span-4" />
               }
             >
-              <div className="flex min-h-[210px] flex-col md:col-span-1 md:min-h-[340px] xl:col-span-4 [&>*]:h-full">
+              <div data-declutter="" className="flex min-h-[210px] flex-col md:col-span-1 md:min-h-[340px] xl:col-span-4 [&>*]:h-full">
                 <QuotationSummaryWidget />
               </div>
             </Suspense>
 
             <Suspense fallback={null}>
-              <div className="flex min-h-[210px] flex-col md:col-span-2 md:min-h-[340px] xl:col-span-4 [&>*]:h-full">
+              <div data-declutter="" className="flex min-h-[210px] flex-col md:col-span-2 md:min-h-[340px] xl:col-span-4 [&>*]:h-full">
                 <CustomerSegmentation companyId={companyId} />
               </div>
             </Suspense>
@@ -368,23 +368,25 @@ const DashboardPage: React.FC = () => {
                 <div className="col-span-1 h-48 animate-pulse rounded-xl bg-[var(--app-surface)] md:col-span-2 md:h-72 xl:col-span-12" />
               }
             >
-              <TopPerformers
-                products={topProducts as unknown as TopProduct[]}
-                customers={topCustomers as unknown as TopCustomer[]}
-                periodLabel={periodLabel}
-                className="col-span-1 md:col-span-2 xl:col-span-12"
-              />
+              <div data-declutter="" className="col-span-1 md:col-span-2 xl:col-span-12">
+                <TopPerformers
+                  products={topProducts as unknown as TopProduct[]}
+                  customers={topCustomers as unknown as TopCustomer[]}
+                  periodLabel={periodLabel}
+                  className="col-span-1 md:col-span-2 xl:col-span-12"
+                />
+              </div>
             </Suspense>
 
             {/* الصف الخامس: اقتراحات النقل (6) + التنبيهات (3) + تنبيه المشتريات الذكي (3) */}
             <Suspense fallback={null}>
-              <div className="flex min-h-[175px] flex-col md:col-span-2 md:min-h-[260px] xl:col-span-6 [&>*]:h-full">
+              <div data-declutter="" className="flex min-h-[175px] flex-col md:col-span-2 md:min-h-[260px] xl:col-span-6 [&>*]:h-full">
                 <WarehouseTransferSuggestions />
               </div>
             </Suspense>
 
             <Suspense fallback={null}>
-              <div className="flex min-h-[175px] flex-col md:col-span-1 md:min-h-[260px] xl:col-span-3 [&>*]:h-full">
+              <div data-declutter="" className="flex min-h-[175px] flex-col md:col-span-1 md:min-h-[260px] xl:col-span-3 [&>*]:h-full">
                 <AlertsPanel
                   alerts={alerts.map(a => ({
                     id: a.id,
@@ -397,7 +399,7 @@ const DashboardPage: React.FC = () => {
             </Suspense>
 
             <Suspense fallback={null}>
-              <div className="flex min-h-[175px] flex-col md:col-span-1 md:min-h-[260px] xl:col-span-3 [&>*]:h-full">
+              <div data-declutter="" className="flex min-h-[175px] flex-col md:col-span-1 md:min-h-[260px] xl:col-span-3 [&>*]:h-full">
                 <SmartPurchaseAlert
                   lowStockItems={lowStockProducts}
                   totalLowStockCount={
@@ -411,7 +413,7 @@ const DashboardPage: React.FC = () => {
 
             {/* الصف السادس: الأهداف الذكية بعرض كامل */}
             <Suspense fallback={null}>
-              <div className="md:col-span-2 xl:col-span-12">
+              <div data-declutter="" className="md:col-span-2 xl:col-span-12">
                 <SmartTargets targets={targets} />
               </div>
             </Suspense>

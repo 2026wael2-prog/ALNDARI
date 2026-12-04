@@ -459,7 +459,7 @@ export const PartiesListView: React.FC<PartiesListViewProps> = ({
           )}
 
           {categories.length > 0 && (
-            <div className="flex min-w-0 items-center gap-1.5 max-sm:flex-1">
+            <div className="flex min-w-0 items-center gap-1.5 max-sm:min-w-[44%] max-sm:flex-1">
               <Filter size={13} className="text-slate-400" />
               <select
                 value={selectedCategory}
@@ -479,7 +479,7 @@ export const PartiesListView: React.FC<PartiesListViewProps> = ({
           )}
 
           {/* Sort Order Selector */}
-          <div className="flex min-w-0 items-center gap-1 max-sm:flex-1">
+          <div className="flex min-w-0 items-center gap-1 max-sm:min-w-[44%] max-sm:flex-1">
             <ArrowUpDown size={13} className="text-slate-400" />
             <select
               aria-label="ترتيب القائمة"

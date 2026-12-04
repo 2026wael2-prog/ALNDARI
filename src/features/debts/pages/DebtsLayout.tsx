@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   Bot,
@@ -45,6 +45,8 @@ const SERVICE_TABS: ServiceTab[] = [
 const DebtsLayout: React.FC = () => {
   const { hasPermission: canManage, isLoading: permissionLoading } = usePermission('debts:manage');
   const { hasPermission: canRead, isLoading: readLoading } = usePermission('debts:read');
+  const location = useLocation();
+  const navigate = useNavigate();
 
   // ملاحظة: محرك التنبيهات انتقل إلى هيكل التطبيق (App → DebtAlertsRunner)
   // ليعمل خارج هذا القسم أيضاً؛ استدعاؤه هنا مجدداً كان سيضاعف التسجيل.
@@ -88,7 +90,24 @@ const DebtsLayout: React.FC = () => {
         </div>
       </header>
 
-      <nav className="flex flex-wrap gap-1 md:gap-1.5">
+      <select
+        aria-label="أقسام الديون والتحصيل"
+        value={
+          [...tabs]
+            .sort((a, b) => b.to.length - a.to.length)
+            .find(t => location.pathname === t.to || location.pathname.startsWith(`${t.to}/`))?.to ?? tabs[0]?.to ?? ''
+        }
+        onChange={e => { void navigate(e.target.value); }}
+        className="w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2 text-xs font-bold text-[var(--app-text)] md:hidden"
+      >
+        {tabs.map(t => (
+          <option key={t.to} value={t.to}>
+            {t.label}
+          </option>
+        ))}
+      </select>
+
+      <nav className="hidden flex-wrap gap-1 md:flex md:gap-1.5">
         {tabs.map(tab => (
           <NavLink
             key={tab.to}

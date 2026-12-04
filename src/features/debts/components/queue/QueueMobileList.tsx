@@ -1,5 +1,6 @@
 import React from 'react';
 import type { DebtPriorityQueueRow } from '../../types';
+import { ShowMoreButton, useIncrementalList } from '../../../../ui/common/useIncrementalList';
 import { QueueActionsCell, QueueAmountCell, QueuePartyCell, QueueScoreCell } from './QueueCells';
 
 interface QueueMobileListProps {
@@ -18,9 +19,12 @@ const QueueMobileList: React.FC<QueueMobileListProps> = ({
   canManage,
   onRemind,
   onPromise,
-}) => (
+}) => {
+  const inc = useIncrementalList(rows, String(rows.length), 20);
+  return (
+  <>
   <ul className="divide-y divide-[var(--app-border)] md:hidden">
-    {rows.map((row, index) => (
+    {inc.visible.map((row, index) => (
       <li key={row.task_id} className="flex items-start gap-2 px-3 py-2.5">
         <span className="w-4 pt-0.5 text-center font-mono text-[10px] font-bold text-[var(--app-text-secondary)]">
           {String(index + 1)}
@@ -42,6 +46,9 @@ const QueueMobileList: React.FC<QueueMobileListProps> = ({
       </li>
     ))}
   </ul>
-);
+  {inc.hasMore && <ShowMoreButton shown={inc.shown} total={inc.total} onClick={inc.showMore} />}
+  </>
+  );
+};
 
 export default QueueMobileList;

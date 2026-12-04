@@ -230,9 +230,10 @@ const StatsGrid: React.FC<{
           );
         }
 
+        const isZero = Number(s.value.replace(/[^\d.]/g, '') || '0') === 0;
         return (
+          <div key={s.title} data-declutter={isZero ? '' : undefined} className="contents">
           <StatCard
-            key={s.title}
             title={s.title}
             value={s.value}
             subtext={s.subtext}
@@ -248,6 +249,7 @@ const StatsGrid: React.FC<{
                 }
               : {})}
           />
+          </div>
         );
       })}
     </div>

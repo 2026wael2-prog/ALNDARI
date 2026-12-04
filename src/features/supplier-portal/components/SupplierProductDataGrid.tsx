@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { ShowMoreButton, useIncrementalList } from '../../../ui/common/useIncrementalList';
 import {
   Check,
   Copy,
@@ -61,6 +62,7 @@ export const SupplierProductDataGrid: React.FC<Props> = ({
       return matchesSearch && matchesCat;
     });
   }, [products, searchTerm, categoryFilter]);
+  const inc = useIncrementalList(filteredProducts, `${searchTerm}|${categoryFilter}|${products.length}`, 30);
 
   // Selection handlers
   const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -165,7 +167,7 @@ export const SupplierProductDataGrid: React.FC<Props> = ({
           </thead>
 
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-            {filteredProducts.map((product, index) => {
+            {inc.visible.map((product, index) => {
               const isSelected = selectedIds.has(product.product_id);
               const stock = product.stock_quantity;
 
@@ -292,6 +294,8 @@ export const SupplierProductDataGrid: React.FC<Props> = ({
             })}
           </tbody>
         </table>
+
+        {inc.hasMore && <ShowMoreButton shown={inc.shown} total={inc.total} onClick={inc.showMore} />}
 
         {filteredProducts.length === 0 && !isLoading && (
           <div className="flex flex-col items-center justify-center py-12 text-center text-slate-400">

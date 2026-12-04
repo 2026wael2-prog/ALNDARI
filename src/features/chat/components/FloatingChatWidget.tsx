@@ -51,7 +51,7 @@ export const FloatingChatWidget: React.FC = () => {
   // If chat is not opened, render floating launcher bubble
   if (!isFloatingOpen) {
     return (
-      <div data-floating-chat-launcher="true" className="fixed bottom-[calc(4.25rem_+_env(safe-area-inset-bottom))] end-3 z-40 md:bottom-5 md:end-5">
+      <div data-floating-chat-launcher="true" data-declutter="" className="fixed bottom-[calc(4.25rem_+_env(safe-area-inset-bottom))] end-3 z-40 md:bottom-5 md:end-5">
         <button
           onClick={() => {
             setFloatingOpen(true);

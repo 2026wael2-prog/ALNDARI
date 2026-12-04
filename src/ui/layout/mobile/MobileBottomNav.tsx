@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -19,7 +19,9 @@ import {
   Link2,
   CalendarDays,
   CreditCard,
+  MessageSquare,
 } from 'lucide-react';
+import { useChatStore } from '../../../features/chat/stores/chatStore';
 import { ROUTES } from '../../../core/routes/paths';
 import { useTranslation } from '../../../lib/hooks/useTranslation';
 import { cn } from '../../../core/utils';
@@ -99,6 +101,16 @@ export const MobileBottomNav = React.memo<MobileBottomNavProps>(
         visiblePaths.has(ROUTES.DASHBOARD.COMMISSIONS))
   );
 
+  const [showAllCommissions, setShowAllCommissions] = useState(false);
+  const secondaryPaths = new Set<string>([
+    ROUTES.DASHBOARD.COMMISSIONS_CONFIG,
+    ROUTES.DASHBOARD.COMMISSIONS_ASSIGNMENTS,
+    ROUTES.DASHBOARD.COMMISSIONS_PERIODS,
+    ROUTES.DASHBOARD.COMMISSIONS_REPORTS,
+  ]);
+  const hasSecondary = moreItems.some(i => secondaryPaths.has(i.path));
+  const shownMoreItems = moreItems.filter(i => showAllCommissions || !secondaryPaths.has(i.path));
+
   const handleNavigate = (path: string) => {
     navigate(path);
   };
@@ -172,7 +184,7 @@ export const MobileBottomNav = React.memo<MobileBottomNavProps>(
         height="auto"
       >
         <div className="grid grid-cols-3 gap-2 xs:grid-cols-4">
-          {moreItems.map(item => {
+          {shownMoreItems.map(item => {
             const isActive = location.pathname === item.path;
             return (
               <button
@@ -205,6 +217,33 @@ export const MobileBottomNav = React.memo<MobileBottomNavProps>(
               </button>
             );
           })}
+          {hasSecondary && (
+            <button
+              type="button"
+              onClick={() => { setShowAllCommissions(v => !v); }}
+              className="flex flex-col items-center gap-1.5 rounded-xl bg-[var(--app-bg)] p-2.5 text-[var(--app-text-secondary)] active:scale-95"
+            >
+              <div className="rounded-lg bg-[var(--app-surface)] p-2">
+                <Ellipsis size={19} strokeWidth={1.75} />
+              </div>
+              <span className="line-clamp-2 text-center text-[10px] font-bold leading-tight">
+                {showAllCommissions ? 'إخفاء إعدادات العمولات' : 'إعدادات العمولات والتقارير'}
+              </span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              useChatStore.getState().setFloatingOpen(true);
+              onCloseMoreSheet();
+            }}
+            className="flex flex-col items-center gap-1.5 rounded-xl bg-[var(--app-bg)] p-2.5 text-[var(--app-text-secondary)] active:scale-95"
+          >
+            <div className="rounded-lg bg-[var(--app-surface)] p-2">
+              <MessageSquare size={19} strokeWidth={1.75} />
+            </div>
+            <span className="line-clamp-2 text-center text-[10px] font-bold leading-tight">المحادثات</span>
+          </button>
         </div>
       </BottomSheet>
     </>

@@ -18,27 +18,30 @@ const icons: Record<ToastType, React.ReactNode> = {
   info: <Info size={18} className="text-blue-500" />,
 };
 
+// On phones a pile of stacked toasts covers forms and modal footers: show only the newest few.
+const MAX_VISIBLE_TOASTS = 2;
+
 const FeedbackToast: React.FC = () => {
   const { toasts, hideToast } = useFeedbackStore();
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   return (
-    <div className="fixed bottom-20 left-1/2 z-[11000] flex w-full max-w-sm -translate-x-1/2 flex-col gap-3 px-4 md:bottom-6">
-      {toasts.map(toast => {
+    <div className="pointer-events-none fixed bottom-20 left-1/2 z-[11000] flex w-full max-w-sm -translate-x-1/2 flex-col gap-2 px-4 md:bottom-6 md:gap-3">
+      {toasts.slice(-MAX_VISIBLE_TOASTS).map(toast => {
         const isExpanded = expandedId === toast.id;
 
         return (
           <div
             key={toast.id}
             className={cn(
-              'animate-in slide-in-from-bottom-5 group flex flex-col rounded-xl border bg-[var(--app-surface)] shadow-2xl transition-all duration-500',
+              'pointer-events-auto animate-in slide-in-from-bottom-5 group relative flex flex-col rounded-xl border bg-[var(--app-surface)] shadow-2xl transition-all duration-500',
               'backdrop-blur-xl',
               toast.type === 'error'
                 ? 'border-rose-200 shadow-rose-500/10 dark:border-rose-900/30'
                 : 'border-[var(--app-border)]'
             )}
           >
-            <div className="flex items-center gap-3 p-4">
+            <div className="flex items-center gap-2 p-2.5 md:gap-3 md:p-4">
               <div className="flex-shrink-0">{icons[toast.type]}</div>
               <p className="flex-1 text-xs font-semibold leading-tight text-[var(--app-text)]">
                 {toast.message}

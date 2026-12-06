@@ -18,6 +18,7 @@ import { motion, useDragControls } from 'framer-motion';
 import { useAccompanyingInfoStore } from '../store/accompanyingInfoStore';
 import { accompanyingInfoService } from '../services/accompanyingInfoService';
 import { useAuthStore } from '../../auth/store';
+import { useBranchFilter } from '../../branches/hooks/useBranchFilter';
 import { PartyCurrencyGrid } from './PartyCurrencyGrid';
 import { InvoiceSummaryGrid } from './InvoiceSummaryGrid';
 import { ProductStockGrid } from './ProductStockGrid';
@@ -45,6 +46,7 @@ export const AccompanyingInfoWindow: React.FC = () => {
   } = useAccompanyingInfoStore();
 
   const user = useAuthStore(s => s.user);
+  const { branchId } = useBranchFilter();
   const companyId = user?.company_id || '';
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -76,7 +78,11 @@ export const AccompanyingInfoWindow: React.FC = () => {
       setLoading(true);
       try {
         if (entityTarget.type === 'customer' || entityTarget.type === 'supplier') {
-          const res = await accompanyingInfoService.fetchPartyInfo(entityTarget.id, companyId);
+          const res = await accompanyingInfoService.fetchPartyInfo(
+            entityTarget.id,
+            companyId,
+            branchId
+          );
           setPartyData(res);
         } else if (entityTarget.type === 'invoice') {
           const res = await accompanyingInfoService.fetchInvoiceInfo(entityTarget.id, companyId);
@@ -91,7 +97,7 @@ export const AccompanyingInfoWindow: React.FC = () => {
         setLoading(false);
       }
     },
-    [companyId, setLoading, setPartyData, setInvoiceData, setProductData]
+    [branchId, companyId, setLoading, setPartyData, setInvoiceData, setProductData]
   );
 
   useEffect(() => {

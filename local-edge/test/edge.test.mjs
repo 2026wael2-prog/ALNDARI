@@ -538,3 +538,94 @@ test('GoogleDriveBackupWorker keeps local archive on Drive failure and encrypts 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('HTTP routes /outbox/*, /sync/now, /backup/run propagate userId/token, honor allowedCorsOrigins, block .map, and return 400 on malformed URI', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'edge-http-routes-'));
+  const distDir = path.join(tmpDir, 'dist');
+  fs.mkdirSync(distDir, { recursive: true });
+  fs.writeFileSync(path.join(distDir, 'index.html'), '<h1>SPA</h1>', 'utf8');
+  fs.writeFileSync(path.join(distDir, 'app.js.map'), '{"version":3}', 'utf8');
+
+  const config = loadConfig({
+    sqlitePath: path.join(tmpDir, 'mirror.sqlite'),
+    backupDir: path.join(tmpDir, 'backups'),
+    distDir,
+    edgeSharedSecret: 'edge-sec-69',
+    allowedCorsOrigins: ['https://custom-pos.example.com'],
+    companyId: '11111111-1111-1111-1111-111111111111',
+    branchId: '22222222-2222-2222-2222-222222222222',
+    supabaseUrl: 'https://example.supabase.co',
+    supabaseAnonKey: 'anon-key',
+  });
+  const mirror = new SqliteMirror(config.sqlitePath, 'B1');
+  const syncWorker = new DeltaSyncWorker({
+    config,
+    mirror,
+    fetchImpl: async () =>
+      new Response(JSON.stringify({ id: 'inv-1', invoice_number: 'INV-1', rows: [], has_more: false, data: {} }), {
+        status: 200,
+      }),
+  });
+  const backupWorker = new GoogleDriveBackupWorker({
+    config,
+    mirror,
+    syncWorker,
+    fetchImpl: async () => new Response(JSON.stringify([]), { status: 200 }),
+  });
+  const server = createEdgeServer({ config, mirror, syncWorker, backupWorker });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+
+  try {
+    const commonHeaders = {
+      'Content-Type': 'application/json',
+      'X-Edge-Secret': 'edge-sec-69',
+      'x-edge-user-id': 'cashier-69',
+      Authorization: 'Bearer valid.jwt.token.for.cashier.69.testing',
+      Origin: 'https://custom-pos.example.com',
+    };
+
+    const enqInv = await fetch(`${baseUrl}/outbox/sales-invoice`, {
+      method: 'POST',
+      headers: commonHeaders,
+      body: JSON.stringify({
+        p_invoice_date: '2026-12-06',
+        p_items: [{ product_id: 'p1', quantity: 1, unit_price: 50 }],
+      }),
+    });
+    assert.equal(enqInv.status, 200);
+    assert.equal(enqInv.headers.get('access-control-allow-origin'), 'https://custom-pos.example.com');
+
+    const enqPay = await fetch(`${baseUrl}/outbox/payment`, {
+      method: 'POST',
+      headers: commonHeaders,
+      body: JSON.stringify({ p_bond_type: 'receipt', p_amount: 50, p_date: '2026-12-06' }),
+    });
+    assert.equal(enqPay.status, 200);
+
+    const syncRes = await fetch(`${baseUrl}/sync/now`, {
+      method: 'POST',
+      headers: commonHeaders,
+      body: '{}',
+    });
+    assert.equal(syncRes.status, 200);
+    const syncJson = await syncRes.json();
+    assert.equal(syncJson.skipped, false);
+
+    // Malformed %ZZ URI returns 400 instead of 500
+    const badUri = await fetch(`${baseUrl}/outbox/retry/%E0%A4%A`, {
+      method: 'POST',
+      headers: commonHeaders,
+      body: '{}',
+    });
+    assert.equal(badUri.status, 400);
+
+    // Source maps in distDir are never served
+    const mapRes = await fetch(`${baseUrl}/app.js.map`);
+    assert.equal(mapRes.status, 404);
+  } finally {
+    server.close();
+    mirror.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

@@ -78,4 +78,40 @@ describe('Modal Component', () => {
     const portalRoot = document.body.querySelector('[data-theme-scope="app"]');
     expect(portalRoot).not.toBeNull();
   });
+
+  it('restores parent modal Escape key handling after nested child modal closes', () => {
+    const closeParent = vi.fn();
+    const closeChild = vi.fn();
+
+    const { rerender } = render(
+      <>
+        <Modal isOpen={true} onClose={closeParent} title="النافذة الأم">
+          <div>محتوى الأم</div>
+        </Modal>
+        <Modal isOpen={true} onClose={closeChild} title="النافذة الفرعية">
+          <div>محتوى الفرعية</div>
+        </Modal>
+      </>
+    );
+
+    // Escape while child is open closes ONLY the topmost child modal
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(closeChild).toHaveBeenCalledTimes(1);
+    expect(closeParent).not.toHaveBeenCalled();
+
+    // Rerender with child closed; Escape must now close the parent modal
+    rerender(
+      <>
+        <Modal isOpen={true} onClose={closeParent} title="النافذة الأم">
+          <div>محتوى الأم</div>
+        </Modal>
+        <Modal isOpen={false} onClose={closeChild} title="النافذة الفرعية">
+          <div>محتوى الفرعية</div>
+        </Modal>
+      </>
+    );
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(closeParent).toHaveBeenCalledTimes(1);
+  });
 });

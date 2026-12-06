@@ -8,82 +8,8 @@
 BEGIN;
 
 -- ============================================================================
--- 1. Backfill Legacy branch_id IS NULL Parties & Harden party_entities RLS + Trigger
+-- 1. Harden party_entities RLS + Trigger FIRST, then Backfill Legacy branch_id IS NULL Parties
 -- ============================================================================
-DO $$
-DECLARE
-  v_row RECORD;
-  v_dom_branch uuid;
-  v_entity_id uuid;
-BEGIN
-  PERFORM set_config('app.merging_party', 'true', true);
-
-  FOR v_row IN
-    SELECT p.id, p.company_id, p.name, p.type, p.phone, p.tax_number, p.entity_id
-    FROM public.parties p
-    WHERE p.deleted_at IS NULL
-      AND p.branch_id IS NULL
-  LOOP
-    v_dom_branch := NULL;
-
-    -- Assign dominant branch by transaction count (invoices + payments), fallback to main branch
-    SELECT branch_id INTO v_dom_branch
-    FROM (
-      SELECT i.branch_id, COUNT(*) AS cnt
-      FROM public.invoices i
-      WHERE i.company_id = v_row.company_id AND i.party_id = v_row.id
-        AND i.deleted_at IS NULL AND i.branch_id IS NOT NULL
-      GROUP BY i.branch_id
-      UNION ALL
-      SELECT py.branch_id, COUNT(*) AS cnt
-      FROM public.payments py
-      WHERE py.company_id = v_row.company_id AND py.party_id = v_row.id
-        AND py.deleted_at IS NULL AND py.branch_id IS NOT NULL
-      GROUP BY py.branch_id
-    ) act
-    GROUP BY branch_id
-    ORDER BY SUM(cnt) DESC
-    LIMIT 1;
-
-    IF v_dom_branch IS NULL THEN
-      SELECT b.id INTO v_dom_branch
-      FROM public.branches b
-      WHERE b.company_id = v_row.company_id AND COALESCE(b.status, 'active') = 'active'
-      ORDER BY b.is_main DESC, b.created_at ASC
-      LIMIT 1;
-    END IF;
-
-    v_entity_id := v_row.entity_id;
-    IF v_entity_id IS NULL THEN
-      SELECT pe.id INTO v_entity_id
-      FROM public.party_entities pe
-      WHERE pe.company_id = v_row.company_id AND pe.deleted_at IS NULL
-        AND LOWER(TRIM(pe.display_name)) = LOWER(TRIM(v_row.name))
-      LIMIT 1;
-
-      IF v_entity_id IS NULL THEN
-        INSERT INTO public.party_entities (company_id, display_name, entity_type, phone, tax_number)
-        VALUES (
-          v_row.company_id,
-          v_row.name,
-          CASE WHEN v_row.type IN ('customer', 'supplier', 'both', 'employee') THEN v_row.type ELSE 'both' END,
-          v_row.phone,
-          v_row.tax_number
-        )
-        RETURNING id INTO v_entity_id;
-      END IF;
-    END IF;
-
-    IF v_dom_branch IS NOT NULL THEN
-      UPDATE public.parties
-      SET branch_id = v_dom_branch,
-          entity_id = COALESCE(entity_id, v_entity_id),
-          updated_at = now()
-      WHERE id = v_row.id AND branch_id IS NULL;
-    END IF;
-  END LOOP;
-END $$;
-
 -- Restrict shared company entity writes to managerial/accounting roles (never cashier)
 DROP POLICY IF EXISTS "allow_write_party_entities" ON public.party_entities;
 CREATE POLICY "allow_write_party_entities" ON public.party_entities
@@ -140,6 +66,10 @@ BEGIN
     SELECT 1 FROM public.branches b WHERE b.id = NEW.branch_id AND b.company_id = NEW.company_id
   ) THEN
     RAISE EXCEPTION 'tenant_violation: الفرع المحدد لا ينتمي لنفس الشركة' USING ERRCODE = '23514';
+  END IF;
+
+  IF current_setting('app.merging_party', true) = 'true' THEN
+    RETURN NEW;
   END IF;
 
   IF NEW.branch_id IS NOT NULL AND (
@@ -205,6 +135,94 @@ BEGIN
   RETURN NEW;
 END;
 $function$;
+
+DO $$
+DECLARE
+  v_row RECORD;
+  v_dom_branch uuid;
+  v_entity_id uuid;
+BEGIN
+  PERFORM set_config('app.merging_party', 'true', true);
+
+  FOR v_row IN
+    SELECT p.id, p.company_id, p.name, p.type, p.phone, p.tax_number, p.entity_id
+    FROM public.parties p
+    WHERE p.deleted_at IS NULL
+      AND p.branch_id IS NULL
+  LOOP
+    v_dom_branch := NULL;
+
+    -- Assign dominant branch by transaction count (invoices + payments), fallback to main branch
+    SELECT branch_id INTO v_dom_branch
+    FROM (
+      SELECT i.branch_id, COUNT(*) AS cnt
+      FROM public.invoices i
+      WHERE i.company_id = v_row.company_id AND i.party_id = v_row.id
+        AND i.deleted_at IS NULL AND i.branch_id IS NOT NULL
+      GROUP BY i.branch_id
+      UNION ALL
+      SELECT py.branch_id, COUNT(*) AS cnt
+      FROM public.payments py
+      WHERE py.company_id = v_row.company_id AND py.party_id = v_row.id
+        AND py.deleted_at IS NULL AND py.branch_id IS NOT NULL
+      GROUP BY py.branch_id
+    ) act
+    GROUP BY branch_id
+    ORDER BY SUM(cnt) DESC
+    LIMIT 1;
+
+    IF v_dom_branch IS NULL THEN
+      SELECT b.id INTO v_dom_branch
+      FROM public.branches b
+      WHERE b.company_id = v_row.company_id AND COALESCE(b.status, 'active') = 'active'
+      ORDER BY b.is_main DESC, b.created_at ASC
+      LIMIT 1;
+    END IF;
+
+    v_entity_id := v_row.entity_id;
+    IF v_entity_id IS NULL THEN
+      SELECT pe.id INTO v_entity_id
+      FROM public.party_entities pe
+      WHERE pe.company_id = v_row.company_id AND pe.deleted_at IS NULL
+        AND LOWER(TRIM(pe.display_name)) = LOWER(TRIM(v_row.name))
+      LIMIT 1;
+
+      IF v_entity_id IS NULL THEN
+        BEGIN
+          INSERT INTO public.party_entities (company_id, display_name, entity_type, phone, tax_number)
+          VALUES (
+            v_row.company_id,
+            v_row.name,
+            CASE WHEN v_row.type IN ('customer', 'supplier', 'both', 'employee') THEN v_row.type ELSE 'both' END,
+            v_row.phone,
+            v_row.tax_number
+          )
+          RETURNING id INTO v_entity_id;
+        EXCEPTION WHEN unique_violation THEN
+          SELECT pe.id INTO v_entity_id
+          FROM public.party_entities pe
+          WHERE pe.company_id = v_row.company_id AND pe.deleted_at IS NULL
+          ORDER BY pe.created_at ASC
+          LIMIT 1;
+        END;
+      END IF;
+    END IF;
+
+    IF v_dom_branch IS NOT NULL THEN
+      BEGIN
+        UPDATE public.parties
+        SET branch_id = v_dom_branch,
+            entity_id = COALESCE(entity_id, v_entity_id),
+            updated_at = now()
+        WHERE id = v_row.id AND branch_id IS NULL;
+      EXCEPTION WHEN unique_violation THEN
+        NULL;
+      END;
+    END IF;
+  END LOOP;
+
+  PERFORM set_config('app.merging_party', 'false', true);
+END $$;
 
 -- ============================================================================
 -- 2. Employee 1150% + Custom parties.account_id in Canonical Subledger & Views
@@ -1018,7 +1036,7 @@ BEGIN
       VALUES (v_je_id, v_acc_suspense, new.company_id, new.branch_id, 0, v_base_amount, new.amount, new.currency_code, COALESCE(new.exchange_rate,1), COALESCE(NULLIF(TRIM(new.notes),''), 'إيراد/مقابل - ' || COALESCE(new.payment_number,'')));
     ELSE
       INSERT INTO public.journal_entry_lines (journal_entry_id, account_id, company_id, branch_id, debit_amount, credit_amount, foreign_amount, currency_code, exchange_rate, description)
-      VALUES (v_je_id, v_acc_suspense, new.company_id, new.branch_id, v_base_amount, 0, new.amount, new.currency_code, COALESCE(new.exchange_rate,1), COALESCE(NULLIF(TRIM(new.notes),''), 'مقابل/صرف - ' || COALESCE(new.payment_number,'')), NULL);
+      VALUES (v_je_id, v_acc_suspense, new.company_id, new.branch_id, v_base_amount, 0, new.amount, new.currency_code, COALESCE(new.exchange_rate,1), COALESCE(NULLIF(TRIM(new.notes),''), 'مقابل/صرف - ' || COALESCE(new.payment_number,'')));
       INSERT INTO public.journal_entry_lines (journal_entry_id, account_id, company_id, branch_id, debit_amount, credit_amount, foreign_amount, currency_code, exchange_rate, description)
       VALUES (v_je_id, new.account_id, new.company_id, new.branch_id, 0, v_base_amount, new.amount, new.currency_code, COALESCE(new.exchange_rate,1), 'صرف - ' || COALESCE(new.payment_number,''));
     END IF;

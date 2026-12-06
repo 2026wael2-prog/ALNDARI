@@ -13538,18 +13538,32 @@ export type Database = {
       }
       create_purchase_quotation_v1: {
         Args: {
+          p_branch_id?: string | null
           p_company_id: string
           p_currency_code?: string
-          p_delivery_terms?: string
+          p_delivery_terms?: string | null
           p_exchange_rate?: number
           p_issue_date: string
           p_items: Json
-          p_notes?: string
+          p_notes?: string | null
           p_party_id: string
-          p_payment_terms?: string
+          p_payment_terms?: string | null
           p_quotation_number: string
-          p_rfq_group_id?: string
-          p_valid_until?: string
+          p_rfq_group_id?: string | null
+          p_valid_until?: string | null
+        }
+        Returns: Json
+      }
+      audit_accounting_consistency: {
+        Args: { p_branch_id?: string | null; p_company_id: string }
+        Returns: Json
+      }
+      bulk_convert_sales_invoices_currency_v1: {
+        Args: {
+          p_company_id: string
+          p_exchange_rate?: number | null
+          p_invoice_ids: string[]
+          p_target_currency: string
         }
         Returns: Json
       }
@@ -13721,16 +13735,17 @@ export type Database = {
       commit_daily_reconciliation: {
         Args: {
           p_actual_cash_counted: number
-          p_branch_id: string
+          p_branch_id: string | null
           p_card_terminal_receipt_total: number
           p_cash_denominations: Json
           p_cash_handed_to_owner: number
+          p_cash_rates?: Json | null
           p_company_id: string
           p_date: string
           p_float_retained_for_tomorrow: number
-          p_notes?: string
+          p_notes?: string | null
           p_opening_float: number
-          p_variance_reason?: string
+          p_variance_reason?: string | null
         }
         Returns: Json
       }
@@ -13779,14 +13794,16 @@ export type Database = {
       }
       commit_purchase_return: {
         Args: {
-          p_branch_id?: string
+          p_branch_id?: string | null
           p_company_id: string
           p_currency: string
           p_exchange_rate: number
+          p_idempotency_key?: string | null
+          p_issue_date?: string
           p_items: Json
           p_notes: string
-          p_reference_invoice_id?: string
-          p_return_reason?: string
+          p_reference_invoice_id?: string | null
+          p_return_reason?: string | null
           p_supplier_id: string
           p_user_id: string
         }
@@ -13826,17 +13843,34 @@ export type Database = {
       }
       update_sales_invoice_v2: {
         Args: {
-          p_branch_id?: string
+          p_branch_id?: string | null
           p_currency_code?: string
-          p_due_date?: string
+          p_due_date?: string | null
           p_exchange_rate?: number
           p_invoice_date?: string
           p_invoice_id: string
           p_items: Json
-          p_notes?: string
-          p_paid_amount?: number
-          p_party_id?: string
-          p_payment_account_id?: string
+          p_notes?: string | null
+          p_paid_amount?: number | null
+          p_party_id?: string | null
+          p_payment_account_id?: string | null
+          p_payment_type?: string
+        }
+        Returns: Json
+      }
+      update_purchase_invoice_v2: {
+        Args: {
+          p_branch_id?: string | null
+          p_currency_code?: string
+          p_due_date?: string | null
+          p_exchange_rate?: number
+          p_invoice_date?: string
+          p_invoice_id: string
+          p_items: Json
+          p_notes?: string | null
+          p_paid_amount?: number | null
+          p_party_id?: string | null
+          p_payment_account_id?: string | null
           p_payment_type?: string
         }
         Returns: Json
@@ -14070,10 +14104,6 @@ export type Database = {
         Args: { p_channel_id: string; p_user_id: string }
         Returns: boolean
       }
-      fn_close_fiscal_year: {
-        Args: { p_created_by?: string; p_fiscal_year_id: string }
-        Returns: Json
-      }
       fn_get_account_id: {
         Args: { p_code: string; p_company_id: string }
         Returns: string
@@ -14132,12 +14162,84 @@ export type Database = {
         Args: { p_invoice_id?: string; p_payment_id?: string }
         Returns: undefined
       }
+      fn_canonical_party_balances: {
+        Args: {
+          p_as_of_date?: string | null
+          p_branch_id?: string | null
+          p_company_id: string
+        }
+        Returns: {
+          is_collectible: boolean
+          last_activity_date: string
+          net_base_balance: number
+          party_id: string
+          party_type: string
+          transaction_count: number
+        }[]
+      }
+      fn_canonical_party_currency_balances: {
+        Args: {
+          p_as_of_date?: string | null
+          p_branch_id?: string | null
+          p_company_id: string
+        }
+        Returns: {
+          base_balance: number
+          currency_balance: number
+          currency_code: string
+          is_collectible: boolean
+          last_activity_date: string
+          party_id: string
+          party_type: string
+          transaction_count: number
+        }[]
+      }
+      fn_close_fiscal_year: {
+        Args: {
+          p_closed_by?: string | null
+          p_created_by?: string | null
+          p_fiscal_year_id: string
+        }
+        Returns: Json
+      }
+      fn_create_party_branch_identity: {
+        Args: {
+          p_branch_id: string
+          p_company_id: string
+          p_credit_limit?: number
+          p_entity_id?: string | null
+          p_name: string
+          p_payment_terms_days?: number
+          p_phone?: string | null
+          p_tax_number?: string | null
+          p_type: string
+        }
+        Returns: Json
+      }
+      fn_resolve_currency_eff_rate: {
+        Args: {
+          p_base_currency?: string
+          p_currency_code: string
+          p_exchange_rate: number
+        }
+        Returns: number
+      }
+      fn_validate_currency_rate: {
+        Args: {
+          p_company_id: string
+          p_currency_code: string
+          p_exchange_rate: number
+          p_tx_date?: string
+        }
+        Returns: number
+      }
       fn_revalue_foreign_currency: {
         Args: {
           p_account_id: string
+          p_branch_id?: string | null
           p_closing_rate: number
           p_company_id: string
-          p_created_by?: string
+          p_created_by?: string | null
           p_operator?: string
           p_period_date?: string
         }
@@ -14345,7 +14447,71 @@ export type Database = {
         Args: { p_company_id: string; p_currency: string; p_method: string }
         Returns: string
       }
-      get_cash_liquidity: { Args: { p_company_id: string }; Returns: number }
+      get_branch_mirror_delta: {
+        Args: {
+          p_branch_id: string | null
+          p_company_id: string
+          p_entity?: string
+          p_limit?: number
+          p_offset?: number
+          p_since?: string | null
+        }
+        Returns: Json
+      }
+      get_cash_liquidity: {
+        Args: { p_branch_id?: string | null; p_company_id: string }
+        Returns: number
+      }
+      get_currency_diffs_report: {
+        Args: {
+          p_as_of_date?: string
+          p_branch_id?: string | null
+          p_company_id: string
+        }
+        Returns: {
+          account_code: string
+          account_id: string
+          account_name: string
+          book_base_balance: number
+          closing_rate: number
+          currency_code: string
+          foreign_balance: number
+          market_base_balance: number
+          unrealized_diff: number
+        }[]
+      }
+      get_customer_credit_analytics_v1: {
+        Args: {
+          p_branch_id?: string | null
+          p_company_id: string
+          p_currency?: string
+          p_period_days?: number
+        }
+        Returns: Json
+      }
+      get_entity_360_profile: {
+        Args: {
+          p_branch_id?: string | null
+          p_company_id: string
+          p_date_from?: string | null
+          p_date_to?: string | null
+          p_entity_id: string
+          p_entity_type: string
+        }
+        Returns: Json
+      }
+      get_owner_reconciliation_report: {
+        Args: {
+          p_as_of_date?: string
+          p_branch_id?: string | null
+          p_company_id: string
+        }
+        Returns: Json
+      }
+      get_party_currencies_by_company_json: {
+        Args: { p_branch_id?: string | null; p_company_id: string }
+        Returns: Json
+      }
       get_changes_since: {
         Args: { p_company_id: string; p_since: string; p_tables?: string[] }
         Returns: Json
@@ -15063,6 +15229,7 @@ export type Database = {
       }
       get_statement_transaction_details: {
         Args: {
+          p_branch_id?: string | null
           p_company_id: string
           p_reference_id: string
           p_reference_type: string
@@ -15476,20 +15643,32 @@ export type Database = {
         }
         Returns: Json
       }
+      merge_sales_invoices_v1: {
+        Args: {
+          p_company_id: string
+          p_exchange_rate?: number | null
+          p_notes?: string | null
+          p_primary_invoice_id: string
+          p_secondary_invoice_ids: string[]
+          p_target_currency?: string | null
+        }
+        Returns: Json
+      }
       process_sales_return: {
         Args: {
-          p_company_id?: string
+          p_company_id?: string | null
           p_currency_code?: string
           p_exchange_rate?: number
-          p_invoice_id: string
+          p_idempotency_key?: string | null
+          p_invoice_id?: string | null
           p_issue_date?: string
           p_items?: Json
           p_notes?: string
-          p_party_id?: string
+          p_party_id?: string | null
           p_payment_method?: string
           p_return_reason?: string
           p_status?: string
-          p_user_id?: string
+          p_user_id?: string | null
         }
         Returns: Json
       }
@@ -15539,10 +15718,13 @@ export type Database = {
       record_quick_drawer_expense: {
         Args: {
           p_amount: number
-          p_branch_id?: string
+          p_branch_id?: string | null
           p_company_id: string
+          p_currency_code?: string | null
           p_description: string
+          p_exchange_rate?: number | null
           p_expense_date?: string
+          p_idempotency_key?: string | null
         }
         Returns: Json
       }
@@ -16070,6 +16252,19 @@ export type Database = {
         Returns: boolean
       }
       verify_company_access: { Args: { p_company_id: string }; Returns: string }
+      upsert_party_opening_balance_v1: {
+        Args: {
+          p_amount: number
+          p_branch_id?: string | null
+          p_company_id: string
+          p_currency_code?: string
+          p_direction?: string
+          p_entry_date?: string
+          p_notes?: string | null
+          p_party_id: string
+        }
+        Returns: Json
+      }
       void_bond: { Args: { p_payment_id: string }; Returns: undefined }
       void_expense: { Args: { p_expense_id: string }; Returns: Json }
       void_invoice: { Args: { p_invoice_id: string }; Returns: Json }

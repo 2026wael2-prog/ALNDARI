@@ -151,11 +151,12 @@ const useSavePurchaseQuotation = (
     savingRef.current = true;
     setSaving(true);
     try {
-      await purchaseQuotationsApi.createQuotation(
-        companyId,
-        userId,
-        buildQuotationPayload(params, validItems)
-      );
+      const { useBranchFilterStore } = await import('../../../../branches/store');
+      const activeBranchId = useBranchFilterStore.getState().activeBranchId ?? null;
+      await purchaseQuotationsApi.createQuotation(companyId, userId, {
+        ...buildQuotationPayload(params, validItems),
+        branchId: activeBranchId,
+      });
       clearDraft();
       onSuccess();
     } catch (error) {

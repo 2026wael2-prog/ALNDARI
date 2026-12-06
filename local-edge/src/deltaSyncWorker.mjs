@@ -70,7 +70,12 @@ export class DeltaSyncWorker {
     this.userTokens.clear();
   }
 
-  getAuthHeaders({ userId = null, allowServiceRole = true, strictUserOnly = false } = {}) {
+  getAuthHeaders({
+    userId = null,
+    allowServiceRole = true,
+    strictUserOnly = false,
+    preferServiceRole = false,
+  } = {}) {
     const mappedUserToken = userId ? this.userTokens.get(String(userId)) || null : null;
     if (strictUserOnly) {
       if (!userId || !mappedUserToken || !this.config.supabaseAnonKey) return null;
@@ -81,6 +86,7 @@ export class DeltaSyncWorker {
       };
     }
     const token =
+      (preferServiceRole && allowServiceRole && this.config.supabaseServiceRoleKey) ||
       mappedUserToken ||
       this.inMemoryBearerToken ||
       (allowServiceRole ? this.config.supabaseServiceRoleKey : '');
@@ -264,7 +270,7 @@ export class DeltaSyncWorker {
           p_offset: offset,
         },
         30_000,
-        { retryTransient: true }
+        { retryTransient: true, preferServiceRole: true }
       );
 
       if (res?.server_time) serverTime = String(res.server_time);
@@ -315,27 +321,32 @@ export class DeltaSyncWorker {
   }
 
   async sendHeartbeat(status = 'online') {
-    const headers = this.getAuthHeaders();
+    const headers = this.getAuthHeaders({ preferServiceRole: true });
     if (!headers) return;
     const stats = this.mirror.getStats();
     const rssMb = Math.round((process.memoryUsage().rss / 1024 / 1024) * 100) / 100;
     try {
-      await this.callRpc('upsert_branch_edge_heartbeat', {
-        p_company_id: this.config.companyId,
-        p_branch_id: this.config.branchId,
-        p_branch_code: this.config.branchCode,
-        p_payload: {
-          hostname: this.config.hostname,
-          edge_version: this.config.edgeVersion,
-          status: stats.failedOutboxCount > 0 ? 'degraded' : status,
-          pending_outbox_count: stats.pendingOutboxCount,
-          failed_outbox_count: stats.failedOutboxCount,
-          mirror_products_count: stats.productsCount,
-          mirror_parties_count: stats.partiesCount,
-          last_mirror_sync_at: stats.lastMirrorSyncAt,
-          memory_rss_mb: rssMb,
+      await this.callRpc(
+        'upsert_branch_edge_heartbeat',
+        {
+          p_company_id: this.config.companyId,
+          p_branch_id: this.config.branchId,
+          p_branch_code: this.config.branchCode,
+          p_payload: {
+            hostname: this.config.hostname,
+            edge_version: this.config.edgeVersion,
+            status: stats.failedOutboxCount > 0 ? 'degraded' : status,
+            pending_outbox_count: stats.pendingOutboxCount,
+            failed_outbox_count: stats.failedOutboxCount,
+            mirror_products_count: stats.productsCount,
+            mirror_parties_count: stats.partiesCount,
+            last_mirror_sync_at: stats.lastMirrorSyncAt,
+            memory_rss_mb: rssMb,
+          },
         },
-      });
+        20_000,
+        { preferServiceRole: true }
+      );
     } catch {
       // Heartbeat failure is non-fatal (for example before wave48 migration is applied)
     }
@@ -355,11 +366,7 @@ export class DeltaSyncWorker {
     try {
       const outboxResult = await this.replayOutbox();
       let mirrorResult = null;
-      const remainingNonAuthBlocked = Math.max(
-        0,
-        this.mirror.getStats().pendingOutboxCount - (outboxResult.authBlocked || 0)
-      );
-      if (remainingNonAuthBlocked === 0) {
+      if (this.mirror.getStats().pendingOutboxCount === 0) {
         mirrorResult = await this.pullMirrorDelta();
       }
       await this.sendHeartbeat('online');

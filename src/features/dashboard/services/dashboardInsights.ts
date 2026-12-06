@@ -27,7 +27,7 @@ export interface ProfitLossRowLike {
 export const sumTrialBalanceByPrefix = (rows: TrialBalanceRowLike[], prefix: string): number => {
   return rows.reduce((sum, row) => {
     const code = row.code ?? row.account_code ?? '';
-    if (String(code).startsWith(prefix)) {
+    if (code.startsWith(prefix)) {
       const value = Number(row.netBalance ?? row.balance);
       return sum + (Number.isFinite(value) ? value : 0);
     }
@@ -53,7 +53,7 @@ export const resolveNetProfit = (
   // while pre-normalized TrialBalanceItem arrays carry credit-normal positive netBalance for revenue.
   const hasSignedRawRevenue = trialBalanceRows.some(
     r =>
-      String(r.code ?? r.account_code ?? '').startsWith('4') &&
+      (r.code ?? r.account_code ?? '').startsWith('4') &&
       r.netBalance === undefined &&
       Number(r.balance) < 0
   );

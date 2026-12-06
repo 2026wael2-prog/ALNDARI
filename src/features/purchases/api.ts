@@ -78,9 +78,10 @@ const DUPLICATE_PURCHASE_SELECT =
 
 const findDuplicateByInvoiceNumber = async (
   companyId: string,
-  trimmedInvNum: string
+  trimmedInvNum: string,
+  branchId?: string | null
 ): Promise<{ reason: 'number'; invoice: DuplicatePurchaseInvoiceCandidate } | null> => {
-  const { data: numMatches } = await supabase
+  let query = supabase
     .from('invoices')
     .select(DUPLICATE_PURCHASE_SELECT)
     .eq('company_id', companyId)
@@ -88,8 +89,11 @@ const findDuplicateByInvoiceNumber = async (
     .eq('invoice_number', trimmedInvNum)
     .neq('status', 'void')
     .neq('status', 'cancelled')
-    .is('deleted_at', null)
-    .limit(1);
+    .is('deleted_at', null);
+  if (hasText(branchId)) {
+    query = query.eq('branch_id', branchId);
+  }
+  const { data: numMatches } = await query.limit(1);
   if (numMatches !== null && numMatches.length > 0) {
     return {
       reason: 'number',
@@ -103,9 +107,10 @@ const findDuplicateBySupplierDateTotal = async (
   companyId: string,
   supplierId: string,
   issueDate: string,
-  grandTotal: number
+  grandTotal: number,
+  branchId?: string | null
 ): Promise<{ reason: 'supplier_date_total'; invoice: DuplicatePurchaseInvoiceCandidate } | null> => {
-  const { data: sameDayMatches } = await supabase
+  let query = supabase
     .from('invoices')
     .select(DUPLICATE_PURCHASE_SELECT)
     .eq('company_id', companyId)
@@ -114,8 +119,11 @@ const findDuplicateBySupplierDateTotal = async (
     .eq('issue_date', issueDate)
     .neq('status', 'void')
     .neq('status', 'cancelled')
-    .is('deleted_at', null)
-    .limit(20);
+    .is('deleted_at', null);
+  if (hasText(branchId)) {
+    query = query.eq('branch_id', branchId);
+  }
+  const { data: sameDayMatches } = await query.limit(20);
   const candidates = (sameDayMatches ?? []) as unknown as DuplicatePurchaseInvoiceCandidate[];
   const matched = candidates.find(row => {
     const docAmt = row.total_document_amount ?? row.total_amount ?? 0;
@@ -344,7 +352,7 @@ export const purchasesApi = {
               throw new Error(`يجب إدخال سعر صرف صالح وموجب للعملة الأجنبية (${currencyCode})`);
             })();
 
-    const { data, error } = await (supabase.rpc as Function)('update_purchase_invoice_v2', {
+    const { data, error } = await supabase.rpc('update_purchase_invoice_v2', {
       p_invoice_id: payload.invoiceId,
       p_party_id: payload.partyId,
       p_invoice_date: payload.issueDate || new Date().toISOString().slice(0, 10),
@@ -498,6 +506,7 @@ export const purchasesApi = {
       supplierId?: string | null;
       issueDate?: string;
       grandTotal: number;
+      branchId?: string | null;
     }
   ): Promise<{
     reason: 'number' | 'supplier_date_total';
@@ -505,7 +514,7 @@ export const purchasesApi = {
   } | null> => {
     const trimmedInvNum = (params.invoiceNumber ?? '').trim();
     if (trimmedInvNum.length > 0) {
-      const byNum = await findDuplicateByInvoiceNumber(companyId, trimmedInvNum);
+      const byNum = await findDuplicateByInvoiceNumber(companyId, trimmedInvNum, params.branchId);
       if (byNum !== null) return byNum;
     }
 
@@ -514,7 +523,8 @@ export const purchasesApi = {
         companyId,
         params.supplierId,
         params.issueDate,
-        params.grandTotal
+        params.grandTotal,
+        params.branchId
       );
     }
 

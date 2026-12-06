@@ -10,7 +10,9 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
  */
 
 // Server-to-server webhook (Telegram calls it): no wildcard CORS for browsers.
-const corsHeaders: Record<string, string> = {};
+const corsHeaders: Record<string, string> = {
+  'Content-Type': 'application/json',
+};
 
 function escapeHtml(value: unknown): string {
   return String(value ?? '')
@@ -86,6 +88,7 @@ Deno.serve(async (req: Request) => {
       .select('company_id, telegram_bot_token, telegram_chat_id, telegram_enabled')
       .eq('telegram_chat_id', rawChatId)
       .eq('telegram_enabled', true)
+      .limit(1)
       .maybeSingle();
 
     if (!cfg || !cfg.telegram_bot_token) {
@@ -95,15 +98,19 @@ Deno.serve(async (req: Request) => {
     const companyId = cfg.company_id as string;
     const botToken = cfg.telegram_bot_token as string;
 
-    // 1) Handle inline approval callbacks
+    // 1) Handle inline approval callbacks (fail-closed: require explicit allowlist)
     if (callback?.data) {
       const approverIdsRaw = Deno.env.get('TELEGRAM_AUTHORIZED_APPROVER_IDS')?.trim() ?? '';
-      if (approverIdsRaw) {
-        const allowedApprovers = new Set(approverIdsRaw.split(',').map((s) => s.trim()).filter(Boolean));
-        const senderTelegramId = String(callback?.from?.id ?? '');
-        if (!senderTelegramId || !allowedApprovers.has(senderTelegramId)) {
-          return new Response(JSON.stringify({ error: 'Forbidden approver' }), { status: 403, headers: corsHeaders });
-        }
+      const allowedApprovers = new Set(approverIdsRaw.split(',').map((s) => s.trim()).filter(Boolean));
+      if (allowedApprovers.size === 0) {
+        return new Response(
+          JSON.stringify({ error: 'Approver allowlist is not configured' }),
+          { status: 403, headers: corsHeaders }
+        );
+      }
+      const senderTelegramId = String(callback?.from?.id ?? '');
+      if (!senderTelegramId || !allowedApprovers.has(senderTelegramId)) {
+        return new Response(JSON.stringify({ error: 'Forbidden approver' }), { status: 403, headers: corsHeaders });
       }
 
       const [action, recId] = String(callback.data).split(':');

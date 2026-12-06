@@ -6,8 +6,14 @@ import { safeOutboundFetch, SsrfBlockedError } from "../_shared/ssrf.ts";
 function getCorsHeaders(req: Request) {
     return buildCorsHeaders(req.headers.get('Origin'), {
         methods: 'POST, OPTIONS',
-        headers: 'authorization, x-client-info, apikey, content-type, x-application-name',
     });
+}
+
+function stripBase64DataUri(raw: string): string {
+    const trimmed = raw.trim();
+    if (!trimmed.startsWith('data:')) return trimmed;
+    const commaIdx = trimmed.indexOf(',');
+    return commaIdx >= 0 ? trimmed.slice(commaIdx + 1) : trimmed;
 }
 
 interface NotificationRequest {
@@ -43,7 +49,8 @@ async function sendTelegramText(botToken: string, chatId: string, message: strin
 async function sendTelegramPhoto(botToken: string, chatId: string, imageBase64: string, caption: string): Promise<{ ok: boolean; error?: string }> {
     try {
         const url = `https://api.telegram.org/bot${botToken}/sendPhoto`;
-        const imageBytes = Uint8Array.from(atob(imageBase64), c => c.charCodeAt(0));
+        const rawBase64 = stripBase64DataUri(imageBase64);
+        const imageBytes = Uint8Array.from(atob(rawBase64), c => c.charCodeAt(0));
         const blob = new Blob([imageBytes], { type: 'image/png' });
 
         const formData = new FormData();
@@ -71,7 +78,8 @@ async function sendTelegramDocument(
 ): Promise<{ ok: boolean; error?: string }> {
     try {
         const url = `https://api.telegram.org/bot${botToken}/sendDocument`;
-        const docBytes = Uint8Array.from(atob(docBase64), c => c.charCodeAt(0));
+        const rawBase64 = stripBase64DataUri(docBase64);
+        const docBytes = Uint8Array.from(atob(rawBase64), c => c.charCodeAt(0));
         const blob = new Blob([docBytes], { type: mimeType || 'application/octet-stream' });
 
         const formData = new FormData();
@@ -299,7 +307,8 @@ async function sendWhatsAppImage(apiUrl: string, apiKey: string, phone: string, 
             return { ok: true };
         }
 
-        const imageBytes = Uint8Array.from(atob(imageBase64), c => c.charCodeAt(0));
+        const rawImageBase64 = stripBase64DataUri(imageBase64);
+        const imageBytes = Uint8Array.from(atob(rawImageBase64), c => c.charCodeAt(0));
         const blob = new Blob([imageBytes], { type: 'image/png' });
 
         if (apiUrl.includes('graph.facebook.com')) {
@@ -583,7 +592,16 @@ Deno.serve(async (req: Request) => {
             });
         }
 
-        const { company_id, event_type, message, reference_id, recipient_phone, image_base64, document_base64, document_name, mime_type } = JSON.parse(bodyText) as NotificationRequest;
+        let parsedReq: NotificationRequest;
+        try {
+            parsedReq = JSON.parse(bodyText) as NotificationRequest;
+        } catch {
+            return new Response(JSON.stringify({ error: 'Invalid JSON in request body' }), {
+                status: 400,
+                headers: { ...cors, 'Content-Type': 'application/json' },
+            });
+        }
+        const { company_id, event_type, message, reference_id, recipient_phone, image_base64, document_base64, document_name, mime_type } = parsedReq;
 
         if (!company_id || !event_type || !message) {
             return new Response(JSON.stringify({ error: 'Missing required fields' }), {
@@ -612,7 +630,7 @@ Deno.serve(async (req: Request) => {
             .select('id, role')
             .eq('company_id', company_id)
             .eq('user_id', user.id)
-            .in('role', ['owner', 'admin', 'manager', 'accountant'])
+            .in('role', ['owner', 'admin', 'manager', 'accountant', 'sales', 'cashier'])
             .limit(1)
             .maybeSingle();
 
@@ -637,7 +655,7 @@ Deno.serve(async (req: Request) => {
                 status: 503,
                 headers: { ...cors, 'Content-Type': 'application/json' },
             });
-        } else if (isAllowed === false) {
+        } else if (isAllowed !== true) {
             return new Response(JSON.stringify({ error: 'Too Many Requests: Rate limit exceeded' }), {
                 status: 429,
                 headers: { ...cors, 'Content-Type': 'application/json', 'Retry-After': '60' },

@@ -3,6 +3,7 @@ import {
   computeEffectiveLineCost,
   computeEffectiveProductMarginPercent,
 } from '../../../core/utils/profitCalculation';
+import { fetchAllRpcPages } from '../../../core/utils/dataFetching';
 import { buildIlikeOrFilter } from '../../../core/utils/postgrestFilter';
 import type {
   PartyCompanionData,
@@ -18,7 +19,8 @@ export const accompanyingInfoService = {
    */
   fetchPartyInfo: async (
     partyId: string,
-    companyId: string
+    companyId: string,
+    branchId?: string | null
   ): Promise<PartyCompanionData | null> => {
     if (!partyId) return null;
     // 1. بيانات الطرف الأساسية
@@ -32,23 +34,62 @@ export const accompanyingInfoService = {
       .is('deleted_at', null)
       .maybeSingle();
 
-    if (partyErr || !party) {
+    if (partyErr) throw partyErr;
+    if (!party) {
       return null;
     }
 
-    // 2. جلب الأرصدة القانونية الموحدة للطرف بالعملة الأساسية ولكل عملة (من المحرك الخادم المعتمد)
-    const [{ data: baseBalanceRow }, { data: currencyBalanceRows }] = await Promise.all([
-      supabase
-        .from('party_balances')
-        .select('balance')
-        .eq('company_id', companyId)
-        .eq('party_id', partyId)
-        .maybeSingle(),
-      supabase
-        .from('party_balances_by_currency')
-        .select('currency_code, balance')
-        .eq('company_id', companyId)
-        .eq('party_id', partyId),
+    // 2. جلب الأرصدة القانونية الموحدة للطرف بالعملة الأساسية ولكل عملة (مع احترام عزل الفروع)
+    const [baseRes, currRes] = await Promise.all([
+      branchId
+        ? fetchAllRpcPages<{ party_id: string; net_base_balance: number }>(
+            supabase,
+            'fn_canonical_party_balances',
+            { p_company_id: companyId, p_branch_id: branchId },
+            ['party_id']
+          ).then(r => {
+            if (r.error !== null) throw new Error(r.error.message);
+            const hit = r.data.find(row => row.party_id === partyId);
+            return { balance: hit?.net_base_balance ?? 0 };
+          })
+        : supabase
+            .from('party_balances')
+            .select('balance')
+            .eq('company_id', companyId)
+            .eq('party_id', partyId)
+            .maybeSingle()
+            .then(r => {
+              if (r.error !== null) throw new Error(r.error.message);
+              return { balance: Number(r.data?.balance) || 0 };
+            }),
+      branchId
+        ? fetchAllRpcPages<{
+            party_id: string;
+            currency_code: string | null;
+            currency_balance: number | null;
+          }>(
+            supabase,
+            'fn_canonical_party_currency_balances',
+            { p_company_id: companyId, p_branch_id: branchId },
+            ['party_id', 'currency_code']
+          ).then(r => {
+            if (r.error !== null) throw new Error(r.error.message);
+            return r.data
+              .filter(row => row.party_id === partyId)
+              .map(row => ({
+                currency_code: row.currency_code ?? 'SAR',
+                balance: row.currency_balance ?? 0,
+              }));
+          })
+        : supabase
+            .from('party_balances_by_currency')
+            .select('currency_code, balance')
+            .eq('company_id', companyId)
+            .eq('party_id', partyId)
+            .then(r => {
+              if (r.error !== null) throw new Error(r.error.message);
+              return r.data;
+            }),
     ]);
 
     const currencies: CurrencyBalanceRow[] = [];
@@ -58,11 +99,8 @@ export const accompanyingInfoService = {
       USD: 'دولار أمريكي',
     };
 
-    const baseBalance = Math.round((Number(baseBalanceRow?.balance) || 0) * 100) / 100;
-    const rawCurrencyRows = (currencyBalanceRows || []) as Array<{
-      currency_code?: string | null;
-      balance?: number | null;
-    }>;
+    const baseBalance = Math.round(baseRes.balance * 100) / 100;
+    const rawCurrencyRows = currRes;
 
     currencies.push({
       currency_code: 'BASE',
@@ -89,12 +127,16 @@ export const accompanyingInfoService = {
     });
 
     // 4. جلب آخر فواتير للطرف
-    const { data: recentInvoices } = await supabase
+    let invQuery = supabase
       .from('invoices')
       .select('id, invoice_number, issue_date, total_amount, paid_amount, payment_method, status')
       .eq('company_id', companyId)
       .eq('party_id', partyId)
-      .is('deleted_at', null)
+      .is('deleted_at', null);
+    if (branchId) {
+      invQuery = invQuery.eq('branch_id', branchId);
+    }
+    const { data: recentInvoices } = await invQuery
       .order('issue_date', { ascending: false })
       .limit(5);
 
@@ -185,9 +227,9 @@ export const accompanyingInfoService = {
       }>) || [];
 
     const netTotal = inv.total_amount || 0;
-    const totalDocAmount = Number(inv.total_document_amount) || 0;
+    const totalDocAmount = inv.total_document_amount ?? 0;
     const invCurrency = (inv.currency_code || 'SAR').toUpperCase();
-    const rawRate = Number(inv.exchange_rate) || 1;
+    const rawRate = inv.exchange_rate ?? 1;
     const docToBase =
       invCurrency === 'SAR'
         ? 1
@@ -204,14 +246,14 @@ export const accompanyingInfoService = {
     let totalCost = 0;
 
     items.forEach(it => {
-      const q = Number(it.quantity) || 0;
+      const q = it.quantity || 0;
       totalQty += q;
-      const rawLineTotal = Number(it.total) || q * (Number(it.unit_price) || 0);
-      const lineTax = Number(it.tax_amount) || 0;
+      const rawLineTotal = it.total || q * (it.unit_price || 0);
+      const lineTax = it.tax_amount || 0;
       const lineNetBase = Math.max(0, rawLineTotal - lineTax) * docToBase;
       const prodCost =
         Number(it.product?.cost_price) || Number(it.product?.purchase_price) || 0;
-      const rawItemCost = Number(it.cost_price) || 0;
+      const rawItemCost = it.cost_price || 0;
       const unitCostBase =
         rawItemCost > 0
           ? invCurrency !== 'SAR' && q > 0 && rawItemCost * q > lineNetBase * 5

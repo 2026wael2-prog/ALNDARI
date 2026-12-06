@@ -47,8 +47,10 @@ async function fetchIncomeStatementData(
     totalExpense = expenses.reduce((sum, item) => sum + item.net_balance, 0);
     netIncome = totalRevenue - totalExpense;
   } else {
-    const detailMessage = String((detailError as { message?: string }).message ?? '');
-    if (!/does not exist|PGRST202|42883/i.test(detailMessage)) throw detailError;
+    const detailMessage = detailError.message || '';
+    if (!/does not exist|PGRST202|42883/i.test(detailMessage)) {
+      throw new Error(detailMessage || 'Failed to load detailed profit & loss report');
+    }
 
     logger.warn(
       'reportService',
@@ -227,7 +229,10 @@ async function fetchBalanceSheetData(
       }
     }
 
-    const priorEarnings = totalRetainedToDate - netIncome;
+    const existingRetainedBalance = equityTBI
+      .filter(item => item.code === '3200' || item.code.startsWith('3200'))
+      .reduce((sum, item) => sum + item.net_balance, 0);
+    const priorEarnings = totalRetainedToDate - netIncome - existingRetainedBalance;
 
     if (priorEarnings > 0.001 || priorEarnings < -0.001) {
       equityTBI.push({

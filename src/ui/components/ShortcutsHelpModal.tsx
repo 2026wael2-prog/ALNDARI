@@ -38,8 +38,13 @@ export const ShortcutsHelpModal: React.FC<ShortcutsHelpModalProps> = ({
         {/* Shortcuts list */}
         <div className="grid gap-2.5 sm:grid-cols-2">
           {shortcuts.map(item => {
-            const isCtrl = (item.modifiers ?? ['ctrl']).includes('ctrl');
-            const isShift = (item.modifiers ?? []).includes('shift');
+            const mods = item.modifiers ?? ['ctrl'];
+            const isCtrl = mods.includes('ctrl');
+            const isAlt = mods.includes('alt');
+            const isShift = mods.includes('shift');
+            const enPrefix = [isCtrl ? 'Ctrl' : '', isAlt ? 'Alt' : '', isShift ? 'Shift' : '']
+              .filter(Boolean)
+              .join(' + ');
 
             return (
               <div
@@ -63,6 +68,11 @@ export const ShortcutsHelpModal: React.FC<ShortcutsHelpModalProps> = ({
                         Ctrl
                       </kbd>
                     )}
+                    {isAlt && (
+                      <kbd className="rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-black text-slate-700 shadow-2xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                        Alt
+                      </kbd>
+                    )}
                     {isShift && (
                       <kbd className="rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-black text-slate-700 shadow-2xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
                         Shift
@@ -78,7 +88,7 @@ export const ShortcutsHelpModal: React.FC<ShortcutsHelpModalProps> = ({
                 {/* Direct Action trigger */}
                 <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2 text-xs dark:border-slate-800/80">
                   <span className="font-mono text-[10px] text-slate-600 dark:text-slate-300">
-                    {isCtrl ? `Ctrl + ${item.enKey.toUpperCase()}` : item.enKey}
+                    {enPrefix !== '' ? `${enPrefix} + ${item.enKey.toUpperCase()}` : item.enKey}
                   </span>
                   <button
                     onClick={() => {

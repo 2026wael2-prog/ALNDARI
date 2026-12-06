@@ -4,6 +4,7 @@ import { useReactToPrint } from 'react-to-print';
 import { AlertTriangle, Edit, Eye, FilePlus2, Loader2, Printer } from 'lucide-react';
 import { purchasesService } from '../service';
 import { useAuthStore } from '../../auth/store';
+import { useBranchFilter } from '../../branches/hooks/useBranchFilter';
 import { formatCurrency } from '@/core/utils';
 import { usePurchaseStore } from '../store';
 import { useCreatePurchase, usePurchaseDetails } from '../hooks';
@@ -61,7 +62,11 @@ const CreatePurchaseModal: React.FC<Props> = ({ onSuccess }) => {
   const { data: rawCashAccounts } = usePaymentAccounts();
   const { data: rawWarehouses } = useWarehouses();
   const { user } = useAuthStore();
+  const { branchId: activeBranchId } = useBranchFilter();
   const companyId = user?.company_id ?? '';
+  const typedWarehouses = (rawWarehouses ?? []) as Array<{ id: string; branch_id?: string | null }>;
+  const matchedWh = typedWarehouses.find(w => w.id === warehouseId);
+  const selectedWarehouseBranchId: string | null = matchedWh?.branch_id ?? activeBranchId ?? null;
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [editingPreviousId, setEditingPreviousId] = useState<string | null>(null);
   const navigation = useInvoiceNavigation('purchase');
@@ -75,6 +80,7 @@ const CreatePurchaseModal: React.FC<Props> = ({ onSuccess }) => {
     queryKey: [
       'purchase_duplicate_check',
       companyId,
+      selectedWarehouseBranchId ?? '',
       supplier?.id ?? '',
       trimmedInvNum,
       issueDate,
@@ -87,6 +93,7 @@ const CreatePurchaseModal: React.FC<Props> = ({ onSuccess }) => {
         supplierId: supplier?.id ?? null,
         issueDate,
         grandTotal: totals.grandTotal,
+        branchId: selectedWarehouseBranchId,
       });
     },
     enabled: Boolean(companyId) && !viewingInvoiceId && (trimmedInvNum.length > 0 || (Boolean(supplier?.id) && totals.grandTotal > 0)),

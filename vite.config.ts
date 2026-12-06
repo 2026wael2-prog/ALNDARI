@@ -62,8 +62,8 @@ export default defineConfig({
       resolveDependencies: (_filename, deps) =>
         deps.filter(dep => !/vendor-(export|xlsx|charts|qr|motion)-/.test(dep)),
     },
-    // ⚡ Hidden source maps produce server-side .map artifacts for Sentry/debugging without exposing sourceMappingURL to clients
-    sourcemap: 'hidden',
+    // Disable shipping public .map files into dist/assets/
+    sourcemap: false,
     rollupOptions: {
       output: {
         // ⚡ Improved and memory-efficient manual chunking strategy

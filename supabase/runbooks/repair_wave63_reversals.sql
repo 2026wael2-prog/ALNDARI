@@ -226,7 +226,7 @@ SET fiscal_year_id = (
   LIMIT 1
 )
 WHERE je.fiscal_year_id IS NULL
-  AND je.status = 'draft'
+  AND je.status IN ('draft', 'posted')
   AND je.deleted_at IS NULL;
 
 -- Note: For posted JEs missing fiscal_year_id or missing reposted JEs from Q2,

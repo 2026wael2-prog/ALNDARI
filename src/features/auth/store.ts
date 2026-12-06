@@ -196,8 +196,7 @@ export const useAuthStore = create<AuthState>()(
               message: sessionError.message,
             });
             await supabase.auth.signOut({ scope: 'local' });
-            queryClient.clear();
-            Promise.resolve(persister.removeClient()).catch(() => undefined);
+            clearSessionClientState();
             set({ user: null, isAuthenticated: false, isLoading: false, isReady: true });
           } else if (session?.user) {
             // 2. Fetch full profile with timeout
@@ -231,12 +230,23 @@ export const useAuthStore = create<AuthState>()(
 
             if (profile && typeof profile === 'object' && profile.id) {
               const nextUser = profile as unknown as AuthUser;
+              const tenantOrUserChanged =
+                persistedUser !== null &&
+                persistedUser !== undefined &&
+                (persistedUser.id !== nextUser.id ||
+                  persistedUser.company_id !== nextUser.company_id);
               const identityChanged =
                 !persistedUser ||
-                persistedUser.id !== nextUser.id ||
-                persistedUser.company_id !== nextUser.company_id ||
+                tenantOrUserChanged ||
                 persistedUser.role !== nextUser.role ||
                 persistedUser.branch_id !== nextUser.branch_id;
+
+              if (tenantOrUserChanged) {
+                partyCache.clearAll();
+                queryClient.clear();
+                Promise.resolve(syncStore.clear()).catch(() => undefined);
+                Promise.resolve(persister.removeClient()).catch(() => undefined);
+              }
 
               set({
                 user: nextUser,
@@ -244,10 +254,8 @@ export const useAuthStore = create<AuthState>()(
                 isLoading: false,
                 isReady: true,
               });
-              // Only invalidate active queries if the user identity/company/role/branch
-              // actually changed — avoids firing a duplicate request storm on every boot.
-              if (identityChanged) {
-                queryClient.invalidateQueries({ type: 'active' });
+              if (identityChanged && !tenantOrUserChanged) {
+                queryClient.clear();
               }
             } else if (!persistedUser) {
               // ⚡ Profile RPC failed — try direct query to get company_id before giving up
@@ -293,8 +301,7 @@ export const useAuthStore = create<AuthState>()(
           } else if (!persistedUser) {
             set({ user: null, isAuthenticated: false, isLoading: false, isReady: true });
           } else {
-            queryClient.clear();
-            Promise.resolve(persister.removeClient()).catch(() => undefined);
+            clearSessionClientState();
             set({ user: null, isAuthenticated: false, isLoading: false, isReady: true });
           }
 
@@ -365,12 +372,22 @@ export const useAuthStore = create<AuthState>()(
                     if (profile && typeof profile === 'object' && profile.id) {
                       const nextUser = profile as unknown as AuthUser;
                       const prevUser = get().user;
+                      const tenantOrUserChanged =
+                        prevUser !== null &&
+                        prevUser !== undefined &&
+                        (prevUser.id !== nextUser.id || prevUser.company_id !== nextUser.company_id);
                       const identityChanged =
                         !prevUser ||
-                        prevUser.id !== nextUser.id ||
-                        prevUser.company_id !== nextUser.company_id ||
+                        tenantOrUserChanged ||
                         prevUser.role !== nextUser.role ||
                         prevUser.branch_id !== nextUser.branch_id;
+
+                      if (tenantOrUserChanged) {
+                        partyCache.clearAll();
+                        queryClient.clear();
+                        Promise.resolve(syncStore.clear()).catch(() => undefined);
+                        Promise.resolve(persister.removeClient()).catch(() => undefined);
+                      }
 
                       set({
                         user: nextUser,
@@ -378,9 +395,8 @@ export const useAuthStore = create<AuthState>()(
                         isLoading: false,
                         isReady: true,
                       });
-                      // ⚡ لا نبطل الاستعلامات النشطة إلا إذا تغيرت هوية المستخدم أو الشركة أو الفرع
-                      if (identityChanged) {
-                        queryClient.invalidateQueries({ type: 'active' });
+                      if (identityChanged && !tenantOrUserChanged) {
+                        queryClient.clear();
                       }
                     }
                   } catch {
@@ -415,8 +431,7 @@ export const useAuthStore = create<AuthState>()(
           } catch {
             /* best effort */
           }
-          queryClient.clear();
-          Promise.resolve(persister.removeClient()).catch(() => undefined);
+          clearSessionClientState();
           set({ user: null, isAuthenticated: false, isLoading: false, isReady: true });
         } finally {
           isInitializingGlobal = false;

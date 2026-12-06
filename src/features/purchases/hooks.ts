@@ -38,20 +38,33 @@ export interface UsePurchasesOptions {
   enabled?: boolean | undefined;
 }
 
+const hasNonEmptyStr = (v?: string | null): boolean => v !== undefined && v !== null && v.trim() !== '';
+
+const hasPurchaseSearchFilters = (options?: UsePurchasesOptions): boolean =>
+  hasNonEmptyStr(options?.searchTerm) ||
+  hasNonEmptyStr(options?.dateFrom) ||
+  hasNonEmptyStr(options?.dateTo) ||
+  hasNonEmptyStr(options?.status) ||
+  hasNonEmptyStr(options?.paymentMethod);
+
+const resolvePurchaseBranchId = (
+  canSwitchBranches: boolean,
+  customBranchId: string | null | undefined,
+  globalBranchId: string | null,
+  contextBranchId: string | null | undefined
+): string | null | undefined => {
+  if (!canSwitchBranches) return contextBranchId;
+  if (customBranchId !== undefined) return customBranchId;
+  return globalBranchId ?? contextBranchId;
+};
+
 // Fix: Enhanced usePurchases hook to support server-side historical search across items/products/dates
 export const usePurchases = (options?: UsePurchasesOptions): UseQueryResult<PurchaseList> => {
   const { user } = useAuthStore();
   const companyId = user?.company_id;
   const { branchId } = useBranchFilter();
   const hasCompany = companyId !== undefined && companyId !== '';
-
-  const isSearchMode = Boolean(
-    (options?.searchTerm && options.searchTerm.trim() !== '') ||
-    options?.dateFrom ||
-    options?.dateTo ||
-    options?.status ||
-    options?.paymentMethod
-  );
+  const isSearchMode = hasPurchaseSearchFilters(options);
 
   return useQuery<PurchaseList>({
     queryKey: ['purchases', companyId, branchId, options],
@@ -90,13 +103,12 @@ export const usePurchaseStats = (
   const { branchId: contextBranchId, canSwitchBranches } = useBranchFilter();
 
   const globalFilters = useAnalyticsFilterStore();
-  const effectiveBranchId = canSwitchBranches
-    ? customFilters?.branchId !== undefined
-      ? customFilters.branchId
-      : globalFilters.branchId !== null
-        ? globalFilters.branchId
-        : contextBranchId
-    : contextBranchId;
+  const effectiveBranchId = resolvePurchaseBranchId(
+    canSwitchBranches,
+    customFilters?.branchId,
+    globalFilters.branchId,
+    contextBranchId
+  );
 
   const filters: PurchaseStatsFilters = {
     branchId: effectiveBranchId,
@@ -144,18 +156,21 @@ export const usePurchaseDetails = (
     staleTime: 1000 * 60 * 5,
     placeholderData: previousData => {
       if (previousData) return previousData;
-      if (!purchaseId) return undefined;
+      if (purchaseId === null || purchaseId === '') return undefined;
 
-      const allQueries = queryClient.getQueriesData<any[]>({ queryKey: ['purchases'] });
+      type PurchaseDetailsData = Awaited<ReturnType<typeof purchasesApi.getPurchaseDetails>>['data'];
+      const allQueries = queryClient.getQueriesData<Array<Record<string, unknown>>>({
+        queryKey: ['purchases'],
+      });
       for (const [, list] of allQueries) {
         if (Array.isArray(list)) {
-          const found = list.find((inv: any) => inv?.id === purchaseId);
-          if (found) {
+          const found = list.find(inv => inv.id === purchaseId);
+          if (found !== undefined) {
             return {
               ...found,
-              party: found.party ? found.party : undefined,
-              invoice_items: found.invoice_items || [],
-            } as any;
+              party: found.party ?? undefined,
+              invoice_items: Array.isArray(found.invoice_items) ? found.invoice_items : [],
+            } as unknown as PurchaseDetailsData;
           }
         }
       }
@@ -286,13 +301,12 @@ export const usePurchasesAnalytics = (
   const { branchId: contextBranchId, canSwitchBranches } = useBranchFilter();
 
   const globalFilters = useAnalyticsFilterStore();
-  const effectiveBranchId = canSwitchBranches
-    ? customFilters?.branchId !== undefined
-      ? customFilters.branchId
-      : globalFilters.branchId !== null
-        ? globalFilters.branchId
-        : contextBranchId
-    : contextBranchId;
+  const effectiveBranchId = resolvePurchaseBranchId(
+    canSwitchBranches,
+    customFilters?.branchId,
+    globalFilters.branchId,
+    contextBranchId
+  );
 
   const filters: PurchaseStatsFilters = {
     branchId: effectiveBranchId,
@@ -322,7 +336,11 @@ export const useSupplierSearch = (query: string): ReturnType<typeof usePartySear
   return usePartySearch('supplier', query);
 };
 
-export const useUpdatePurchase = () => {
+export const useUpdatePurchase = (): UseMutationResult<
+  Awaited<ReturnType<typeof purchasesApi.updatePurchaseInvoice>>,
+  unknown,
+  Parameters<typeof purchasesApi.updatePurchaseInvoice>[0]
+> => {
   const queryClient = useQueryClient();
   const { showToast } = useFeedbackStore();
 
@@ -346,8 +364,7 @@ export const useDeletePurchase = (): UseMutationResult<string, unknown, string> 
 
   return useMutation({
     mutationFn: async (id: string): Promise<string> => {
-      const { error } = await purchasesApi.deletePurchase(id);
-      if (error) throw error;
+      await purchasesApi.deletePurchase(id);
       return id;
     },
     onSuccess: (): void => {

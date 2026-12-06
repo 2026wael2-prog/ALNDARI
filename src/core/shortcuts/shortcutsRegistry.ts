@@ -105,10 +105,10 @@ export function matchesKeyboardShortcut(
   const wantsAlt = requiredModifiers.includes('alt');
   const wantsMeta = requiredModifiers.includes('meta');
 
-  // Check Ctrl/Meta modifier
+  // Check Ctrl/Meta modifier (strictly reject Ctrl+Alt / AltGr when Ctrl/Meta is not requested)
   if (wantsCtrl) {
     if (!hasCtrlOrMeta) return false;
-  } else if (!wantsMeta && hasCtrlOrMeta && !shortcut.allowInInputs) {
+  } else if (!wantsMeta && hasCtrlOrMeta) {
     return false;
   }
 

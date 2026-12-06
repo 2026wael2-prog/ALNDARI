@@ -26,9 +26,12 @@ interface SupabaseErrorBody {
   name?: string | undefined;
 }
 
-const isSupabaseUrl = (input: RequestInfo | URL | undefined): boolean =>
-  typeof input === 'string' &&
-  (input.includes('supabase') || input.includes('rest/v1') || input.includes('rpc/'));
+const isSupabaseUrl = (input: RequestInfo | URL | undefined): boolean => {
+  if (input === undefined) return false;
+  const url =
+    typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  return url.includes('supabase') || url.includes('rest/v1') || url.includes('rpc/');
+};
 
 const handleFailedSupabaseResponse = async (response: Response): Promise<Response> => {
   try {
@@ -64,10 +67,15 @@ const handleFailedSupabaseResponse = async (response: Response): Promise<Respons
       ? { ...raw, message: 'حدث خطأ غير متوقع أثناء معالجة البيانات، المرجو المحاولة لاحقاً.' }
       : raw;
 
+    const safeHeaders = new Headers(response.headers);
+    safeHeaders.delete('content-length');
+    safeHeaders.delete('content-encoding');
+    safeHeaders.set('content-type', 'application/json; charset=utf-8');
+
     return new Response(JSON.stringify(payload), {
       status: response.status,
       statusText: response.statusText,
-      headers: response.headers,
+      headers: safeHeaders,
     });
   } catch {
     return response;

@@ -70,43 +70,39 @@ interface ProductsQueryResult {
   refetch: () => void;
 }
 
+const buildSearchableProductText = (p: Product): string =>
+  normalizeSearch(
+    [
+      p.name,
+      p.name_ar,
+      p.sku,
+      p.brand,
+      p.part_number,
+      p.barcode,
+      p.alternative_numbers,
+      p.size,
+      p.specifications,
+    ]
+      .filter(Boolean)
+      .join(' ')
+  );
+
 /** Filter + stats computation for the products list. */
 const useFilteredProducts = (
   data: Product[] | undefined,
   searchTerm: string,
   limitNum?: number
 ): { products: Product[]; stats: { count: number; totalValue: number; lowStockCount: number } } => {
-  // Pre-compute normalized search text once per data array instead of on every keystroke
-  const indexedProducts = useMemo(() => {
-    const products = data ?? [];
-    return products.map(p => ({
-      product: p,
-      searchableText: normalizeSearch(
-        [
-          p.name,
-          p.name_ar,
-          p.sku,
-          p.brand,
-          p.part_number,
-          p.barcode,
-          p.alternative_numbers,
-          p.size,
-          p.specifications,
-        ]
-          .filter(Boolean)
-          .join(' ')
-      ),
-    }));
-  }, [data]);
+  const indexedProducts = useMemo(
+    () => (data ?? []).map(p => ({ product: p, searchableText: buildSearchableProductText(p) })),
+    [data]
+  );
 
   const filteredProducts = useMemo(() => {
     if (searchTerm.trim() === '') return data ?? [];
-
     const searchTokens = normalizeSearch(searchTerm).split(/\s+/).filter(Boolean);
-
     const matched: Product[] = [];
-    for (let i = 0; i < indexedProducts.length; i++) {
-      const entry = indexedProducts[i];
+    for (const entry of indexedProducts) {
       if (searchTokens.every(token => entry.searchableText.includes(token))) {
         matched.push(entry.product);
       }
@@ -123,9 +119,10 @@ const useFilteredProducts = (
     [filteredProducts]
   );
 
-  const slicedProducts = useMemo(() => {
-    return filteredProducts.slice(0, limitNum ?? 100);
-  }, [filteredProducts, limitNum]);
+  const slicedProducts = useMemo(
+    () => filteredProducts.slice(0, limitNum ?? 100),
+    [filteredProducts, limitNum]
+  );
 
   return { products: slicedProducts, stats };
 };

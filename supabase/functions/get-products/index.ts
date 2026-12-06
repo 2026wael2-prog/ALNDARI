@@ -7,7 +7,6 @@ import { buildCorsHeaders } from '../_shared/cors.ts';
 const corsHeaders = (req: Request) =>
   buildCorsHeaders(req.headers.get('Origin'), {
     methods: 'GET, POST, OPTIONS',
-    headers: 'authorization, x-client-info, apikey, content-type',
   });
 
 const jsonResponse = (body: unknown, status: number, req: Request) =>

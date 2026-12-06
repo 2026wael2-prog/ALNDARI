@@ -1,9 +1,15 @@
 import { supabase } from '../../../lib/supabaseClient';
 import { fetchAllQueryPages, runOrderedRangeQuery } from '../../../core/utils/dataFetching';
+import { toBaseCurrency } from '../../../core/utils/currencyUtils';
 
 /** Analytics and reporting functions */
 export const analyticsApi = {
-  getInventoryAnalytics: async (companyId: string, from?: string, to?: string) => {
+  getInventoryAnalytics: async (
+    companyId: string,
+    from?: string,
+    to?: string,
+    branchId?: string | null
+  ) => {
     return await fetchAllQueryPages<Record<string, unknown>>(async (rangeFrom, rangeTo) => {
       let query = supabase
         .from('invoice_items')
@@ -13,15 +19,20 @@ export const analyticsApi = {
         quantity,
         unit_price,
         total,
+        cost_price,
         product_id,
         products!inner(id, name_ar, sku, purchase_price, cost_price),
-        invoices!inner(id, issue_date, type, status)
+        invoices!inner(id, issue_date, type, status, currency_code, exchange_rate, branch_id)
       `
         )
         .eq('invoices.company_id', companyId)
         .is('invoices.deleted_at', null)
-        .neq('invoices.status', 'void')
+        .not('invoices.status', 'in', '("void","cancelled","draft")')
         .in('invoices.type', ['sale', 'sale_return', 'return_sale', 'sales_return']);
+
+      if (branchId) {
+        query = query.eq('invoices.branch_id', branchId);
+      }
 
       if (from) {
         query = query.gte('invoices.issue_date', from);
@@ -99,9 +110,10 @@ export const analyticsApi = {
       const qty = Number(row.quantity) || 0;
       const lineTotal = Number(row.total) || 0;
       const lineCost = Number(row.cost_price) || 0;
+      const currency = (row.invoices?.currency_code || 'SAR').toUpperCase().trim();
       const rate = Number(row.invoices?.exchange_rate) || 1;
-      const isYer = row.invoices?.currency_code === 'YER' && rate > 1;
-      const toBase = (val: number) => (isYer ? val / rate : row.invoices?.currency_code && row.invoices.currency_code !== 'SAR' ? val * rate : val);
+      const toBase = (val: number): number =>
+        toBaseCurrency({ amount: val, currency_code: currency, exchange_rate: rate });
 
       if (invType === 'sale' || invType === 'sale_return' || invType === 'return_sale') {
         const mult = invType === 'sale' ? 1 : -1;

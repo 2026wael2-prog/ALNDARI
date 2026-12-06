@@ -166,6 +166,8 @@ export const purchasesService = {
           costPrice: i.costPrice,
         })),
         issueDate: data.issueDate,
+        ...(data.currency ? { currencyCode: data.currency } : {}),
+        ...(data.exchangeRate !== undefined ? { exchangeRate: data.exchangeRate } : {}),
       })
     );
 
@@ -418,6 +420,7 @@ export const purchasesService = {
       supplierId?: string | null;
       issueDate?: string;
       grandTotal: number;
+      branchId?: string | null;
     }
   ) => purchasesApi.findDuplicatePurchaseInvoice(companyId, params),
 

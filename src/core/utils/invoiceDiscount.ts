@@ -29,16 +29,25 @@ function reconcileNetRoundingDrift(
   targetNetTotal: number
 ): NetUnitLine[] {
   const actualNetTotal = adjusted.reduce(
-    (sum, item) => sum + (item.quantity > 0 ? item.quantity : 0) * Math.max(0, item.unitPrice),
+    (sum, item) =>
+      sum +
+      new Decimal(item.quantity > 0 ? item.quantity : 0)
+        .times(Math.max(0, item.unitPrice))
+        .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+        .toNumber(),
     0
   );
-  const residual = targetNetTotal - actualNetTotal;
+  const residual = new Decimal(targetNetTotal)
+    .minus(actualNetTotal)
+    .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+    .toNumber();
   if (Math.abs(residual) < 0.005) return adjusted;
 
   let bestIdx = -1;
   let bestQty = Infinity;
   adjusted.forEach((item, idx) => {
-    if (item.quantity > 0 && item.unitPrice > 0 && item.quantity < bestQty) {
+    const canAbsorb = residual >= 0 || item.unitPrice * item.quantity + residual >= -0.0001;
+    if (item.quantity > 0 && canAbsorb && item.quantity < bestQty) {
       bestQty = item.quantity;
       bestIdx = idx;
     }

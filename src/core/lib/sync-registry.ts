@@ -17,7 +17,13 @@ export const processSyncMutation = async (
 ) => {
   const [feature, action] = mutationKey;
   const vars = (variables ?? {}) as Record<string, unknown>;
-  const meta = (metadata ?? {}) as { last_updated_at?: string };
+  const meta = (metadata ?? {}) as { last_updated_at?: string; idempotencyKey?: string };
+  const resolvedIdempotencyKey =
+    (typeof vars.idempotency_key === 'string' && vars.idempotency_key !== ''
+      ? vars.idempotency_key
+      : typeof vars.idempotencyKey === 'string' && vars.idempotencyKey !== ''
+        ? vars.idempotencyKey
+        : meta.idempotencyKey) ?? undefined;
 
   // Inventory Sync
   if (feature === 'products' && action === 'save') {
@@ -70,9 +76,16 @@ export const processSyncMutation = async (
 
   if (feature === 'inventory' && (action === 'save_audit_progress' || action === 'audit')) {
     const { inventoryService } = await import('../../features/inventory/service');
-    const items = Array.isArray(variables) ? variables : vars.items;
+    const sessionId =
+      typeof vars.sessionId === 'string'
+        ? vars.sessionId
+        : typeof vars.session_id === 'string'
+          ? vars.session_id
+          : undefined;
+    const payload = Array.isArray(variables) ? variables : (vars.items ?? vars);
     return inventoryService.saveAuditProgress(
-      cast<Parameters<typeof inventoryService.saveAuditProgress>[0]>(items)
+      cast<Parameters<typeof inventoryService.saveAuditProgress>[0]>(payload),
+      sessionId
     );
   }
 
@@ -106,7 +119,10 @@ export const processSyncMutation = async (
     return salesService.processNewSale(
       company_id as string,
       user_id as string,
-      cast<Parameters<typeof salesService.processNewSale>[2]>(data)
+      cast<Parameters<typeof salesService.processNewSale>[2]>({
+        ...data,
+        ...(resolvedIdempotencyKey ? { idempotencyKey: resolvedIdempotencyKey } : {}),
+      })
     );
   }
 
@@ -115,7 +131,10 @@ export const processSyncMutation = async (
     const { expensesService } = await import('../../features/expenses/service');
     const { company_id, user_id, ...data } = vars;
     return expensesService.processNewExpense(
-      cast<Parameters<typeof expensesService.processNewExpense>[0]>(data),
+      cast<Parameters<typeof expensesService.processNewExpense>[0]>({
+        ...data,
+        ...(resolvedIdempotencyKey ? { idempotency_key: resolvedIdempotencyKey } : {}),
+      }),
       company_id as string,
       user_id as string
     );
@@ -126,7 +145,10 @@ export const processSyncMutation = async (
     const { purchasesService } = await import('../../features/purchases/service');
     const { company_id, user_id, ...data } = vars;
     return purchasesService.processPurchase(
-      cast<Parameters<typeof purchasesService.processPurchase>[0]>(data),
+      cast<Parameters<typeof purchasesService.processPurchase>[0]>({
+        ...data,
+        ...(resolvedIdempotencyKey ? { idempotencyKey: resolvedIdempotencyKey } : {}),
+      }),
       company_id as string,
       user_id as string
     );
@@ -136,7 +158,10 @@ export const processSyncMutation = async (
     const { purchasesApi } = await import('../../features/purchases/service');
     const { company_id, user_id, ...data } = vars;
     return purchasesApi.createSupplierPayment(
-      cast<Parameters<typeof purchasesApi.createSupplierPayment>[0]>(data),
+      cast<Parameters<typeof purchasesApi.createSupplierPayment>[0]>({
+        ...data,
+        ...(resolvedIdempotencyKey ? { idempotencyKey: resolvedIdempotencyKey } : {}),
+      }),
       company_id as string,
       user_id as string
     );
@@ -156,8 +181,12 @@ export const processSyncMutation = async (
     const { journalService } = await import('../../features/accounting/services/journalService');
     const { companyId, company_id, userId, user_id, branchId, branch_id, data } = vars;
     const effectiveBranchId = (branchId ?? branch_id ?? null) as string | null;
+    const rawJournal = (data ?? vars) as Record<string, unknown>;
     return journalService.createJournal(
-      cast<Parameters<typeof journalService.createJournal>[0]>(data ?? vars),
+      cast<Parameters<typeof journalService.createJournal>[0]>({
+        ...rawJournal,
+        ...(resolvedIdempotencyKey ? { idempotency_key: resolvedIdempotencyKey } : {}),
+      }),
       (companyId ?? company_id) as string,
       (userId ?? user_id) as string,
       effectiveBranchId
@@ -173,6 +202,7 @@ export const processSyncMutation = async (
       user_id as string,
       cast<Parameters<typeof bondsService.createBond>[2]>({
         ...data,
+        ...(resolvedIdempotencyKey ? { idempotencyKey: resolvedIdempotencyKey } : {}),
         ...(typeof effectiveBranchId === 'string' && effectiveBranchId !== '' ? { branchId: effectiveBranchId } : {}),
       })
     );

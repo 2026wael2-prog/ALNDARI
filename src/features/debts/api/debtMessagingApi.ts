@@ -227,7 +227,7 @@ export const debtMessagingApi = {
   upsertOpeningBalance: async (
     payload: PartyOpeningBalanceInsert
   ): Promise<PartyOpeningBalance> => {
-    const rpcRes = await (supabase.rpc as Function)('upsert_party_opening_balance_v1', {
+    const rpcRes = await supabase.rpc('upsert_party_opening_balance_v1', {
       p_company_id: payload.company_id,
       p_party_id: payload.party_id,
       p_amount: payload.amount,

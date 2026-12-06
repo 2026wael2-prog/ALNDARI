@@ -28,9 +28,10 @@ export const calculateLineItem = (item: SalesItemInput): LineItemCalculation => 
   const discount = safeDecimal(item.discount);
   const taxRate = safeDecimal(item.taxRate);
 
-  // Step-by-step calculation for auditability
+  // Step-by-step calculation for auditability (clamp taxable amount >= 0)
   const subtotal = qty.times(price);
-  const taxableAmount = subtotal.minus(discount);
+  const cappedDiscount = Decimal.min(Decimal.max(discount, 0), Decimal.max(subtotal, 0));
+  const taxableAmount = Decimal.max(0, subtotal.minus(cappedDiscount));
   const taxAmount = taxableAmount.times(taxRate.dividedBy(100));
   const total = taxableAmount.plus(taxAmount);
 
@@ -66,9 +67,22 @@ export const calculateInvoiceSummary = (input: InvoiceSummaryInput): InvoiceSumm
     .reduce((sum, line) => sum.plus(line.discountAmount), new Decimal(0))
     .plus(globalDiscount);
 
-  const totalTax = lineCalculations.reduce((sum, line) => sum.plus(line.taxAmount), new Decimal(0));
+  const lineTaxSum = lineCalculations.reduce(
+    (sum, line) => sum.plus(line.taxAmount),
+    new Decimal(0)
+  );
+  const lineTaxableSum = lineCalculations.reduce(
+    (sum, line) => sum.plus(line.taxableAmount),
+    new Decimal(0)
+  );
+  const totalTax =
+    globalDiscount.gt(0) && lineTaxableSum.gt(0)
+      ? lineTaxSum.times(
+          Decimal.max(0, lineTaxableSum.minus(globalDiscount)).dividedBy(lineTaxableSum)
+        )
+      : lineTaxSum;
 
-  const grandTotal = subtotal.minus(totalDiscount).plus(totalTax);
+  const grandTotal = Decimal.max(0, subtotal.minus(totalDiscount)).plus(totalTax);
 
   const summaryHash = generateCalculationHash({
     subtotal: subtotal.toString(),
@@ -136,6 +150,30 @@ export const assertJournalBalanced = (
   }
 };
 
+const computeDirectionalConvertedAmount = (params: {
+  amount: Decimal;
+  rate: Decimal;
+  fromCurr: string;
+  toCurr: string;
+  exchangeOperator?: 'multiply' | 'divide' | undefined;
+}): Decimal => {
+  const { amount, rate, fromCurr, toCurr, exchangeOperator } = params;
+  if (exchangeOperator === 'divide') {
+    const divisor = rate.lt(1) ? new Decimal(1).dividedBy(rate) : rate;
+    return amount.dividedBy(divisor);
+  }
+  if (exchangeOperator === 'multiply') {
+    return amount.times(rate);
+  }
+  if (fromCurr === 'YER' && toCurr !== 'YER') {
+    return rate.gt(1) ? amount.dividedBy(rate) : amount.times(rate);
+  }
+  if (toCurr === 'YER' && fromCurr !== 'YER') {
+    return rate.gt(1) ? amount.times(rate) : amount.dividedBy(rate);
+  }
+  return amount.times(rate);
+};
+
 /**
  * Performs currency conversion with audit trail
  */
@@ -145,10 +183,7 @@ export const convertCurrency = (input: CurrencyConversionInput): CurrencyConvers
   const toCurr = input.toCurrency.trim().toUpperCase();
 
   if (fromCurr === toCurr) {
-    const conversionHash = generateCalculationHash({
-      amount: input.amount,
-      exchangeRate: 1,
-    });
+    const conversionHash = generateCalculationHash({ amount: input.amount, exchangeRate: 1 });
     return {
       originalAmount: amount.toDecimalPlaces(CURRENCY_PRECISION),
       convertedAmount: amount.toDecimalPlaces(CURRENCY_PRECISION),
@@ -164,14 +199,13 @@ export const convertCurrency = (input: CurrencyConversionInput): CurrencyConvers
     throw new Error('سعر الصرف غير صالح للتحويل بين العملات (يجب أن يكون أكبر من صفر)');
   }
 
-  const isDivide =
-    input.exchangeOperator === 'divide' ||
-    (input.exchangeOperator === undefined && fromCurr === 'YER' && rate.gt(1));
-
-  // If divide operator is passed with an inverse fraction (< 1, e.g. 0.002439 = 1/410),
-  // convert to real divisor (410) so dividing never inflates the amount.
-  const effectiveRate = isDivide && rate.lt(1) ? new Decimal(1).dividedBy(rate) : rate;
-  const convertedAmount = isDivide ? amount.dividedBy(effectiveRate) : amount.times(effectiveRate);
+  const convertedAmount = computeDirectionalConvertedAmount({
+    amount,
+    rate,
+    fromCurr,
+    toCurr,
+    exchangeOperator: input.exchangeOperator,
+  });
 
   const conversionHash = generateCalculationHash({
     amount: input.amount,

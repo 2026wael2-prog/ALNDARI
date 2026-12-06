@@ -1,4 +1,4 @@
-/* eslint-disable complexity, max-lines-per-function, @typescript-eslint/strict-boolean-expressions, @typescript-eslint/prefer-optional-chain, @typescript-eslint/no-unnecessary-condition, @typescript-eslint/consistent-type-definitions, @typescript-eslint/no-explicit-any */
+/* eslint-disable complexity, max-lines-per-function, @typescript-eslint/strict-boolean-expressions, @typescript-eslint/prefer-optional-chain, @typescript-eslint/no-unnecessary-condition, @typescript-eslint/consistent-type-definitions, @typescript-eslint/no-explicit-any, @typescript-eslint/explicit-function-return-type */
 import type { PostgrestError } from '@supabase/supabase-js';
 import { supabase } from '../../lib/supabaseClient';
 import type { PartyFormData, PartyType } from './types';
@@ -14,14 +14,14 @@ async function fetchMirrorPartiesFallback(
     const requestedType = typeFilter.length === 1 ? typeFilter[0] : undefined;
     const rows = await edgeClient.listParties('', requestedType, 2000);
     const mapped = rows
-      .filter(r => !typeFilter.length || typeFilter.includes(String(r.type ?? 'customer')))
+      .filter(r => !typeFilter.length || typeFilter.includes(typeof r.type === 'string' ? r.type : 'customer'))
       .map(r => {
         const balancesObj = (r.balances ?? {}) as Record<string, number>;
         const currencyList = Object.entries(balancesObj).map(([currency, balance]) => ({
           currency,
-          balance: Number(balance) || 0,
+          balance: balance || 0,
         }));
-        const sarBalance = Number(balancesObj.SAR ?? 0);
+        const sarBalance = balancesObj.SAR ?? 0;
         return {
           id: r.id,
           company_id: companyId,
@@ -81,20 +81,49 @@ async function fetchPartyCurrencies(
   }
 
   if (rows === null) {
-    const { data: jsonData, error: jsonError } = await (
-      supabase.rpc as unknown as JsonRpcFn
-    )('get_party_currencies_by_company_json', { p_company_id: companyId });
+    const { data: canonRows, error: canonError } = await fetchAllRpcPages<{
+      party_id: string;
+      currency_code: string;
+      currency_balance: number;
+      transaction_count: number;
+    }>(
+      supabase,
+      'fn_canonical_party_currency_balances',
+      {
+        p_company_id: companyId,
+        p_branch_id: branchId ?? null,
+      },
+      ['party_id', 'currency_code']
+    );
 
-    if (!jsonError && Array.isArray(jsonData)) {
-      rows = jsonData as Array<Record<string, unknown>>;
+    if (!canonError) {
+      rows = canonRows.map(r => ({
+        party_id: r.party_id,
+        currency_code: r.currency_code,
+        balance: r.currency_balance,
+        transaction_count: r.transaction_count,
+      }));
+    } else if (branchId) {
+      throw new Error(canonError.message);
     } else {
-      const { data } = await fetchAllRpcPages(
-        supabase,
-        'get_party_currencies_by_company',
-        { p_company_id: companyId },
-        ['party_id', 'currency_code']
-      );
-      rows = data;
+      const { data: jsonData, error: jsonError } = await (
+        supabase.rpc as unknown as JsonRpcFn
+      )('get_party_currencies_by_company_json', {
+        p_company_id: companyId,
+        p_branch_id: branchId ?? null,
+      });
+
+      if (!jsonError && Array.isArray(jsonData)) {
+        rows = jsonData as Array<Record<string, unknown>>;
+      } else {
+        const { data } = await fetchAllRpcPages(
+          supabase,
+          'get_party_currencies_by_company',
+          { p_company_id: companyId },
+          ['party_id', 'currency_code']
+        );
+        rows = data;
+      }
     }
   }
 

@@ -216,7 +216,13 @@ serve(async req => {
       jsonMode,
       provider,
     } = body;
-    const selectedProvider = provider || 'openrouter';
+    const selectedProvider = typeof provider === 'string' && provider.trim() ? provider.trim() : 'openrouter';
+    if (!Object.hasOwn(ALLOWED_MODELS_BY_PROVIDER, selectedProvider)) {
+      return new Response(
+        JSON.stringify({ error: 'Unsupported AI provider', code: 'PROVIDER_NOT_ALLOWED' }),
+        { status: 400, headers: { ...headers, 'Content-Type': 'application/json' } }
+      );
+    }
 
     // 4. Setup AI Client based on provider
     let apiKey: string | undefined;
@@ -269,7 +275,9 @@ serve(async req => {
       finalMessages.push({ role: 'user', content: prompt });
     }
 
-    const allowedSet = ALLOWED_MODELS_BY_PROVIDER[selectedProvider] ?? ALLOWED_MODELS_BY_PROVIDER.openrouter;
+    const allowedSet = Object.hasOwn(ALLOWED_MODELS_BY_PROVIDER, selectedProvider)
+      ? ALLOWED_MODELS_BY_PROVIDER[selectedProvider]!
+      : ALLOWED_MODELS_BY_PROVIDER.openrouter!;
     const defaultModel = selectedProvider === 'deepseek' ? 'deepseek-chat' : 'google/gemini-2.5-flash';
     const requestedModel = typeof model === 'string' ? model.trim() : '';
     if (requestedModel && !allowedSet.has(requestedModel)) {

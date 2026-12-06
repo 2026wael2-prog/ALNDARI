@@ -15,14 +15,18 @@ import { safeOutboundFetch, SsrfBlockedError } from '../_shared/ssrf.ts';
 // (No Access-Control-Allow-Origin header = browsers refuse cross-origin calls.)
 const cors: Record<string, string> = {};
 
-function timingSafeEqualStr(a: string, b: string): boolean {
+async function timingSafeEqualStr(a: string, b: string): Promise<boolean> {
+  if (!a || !b) return false;
   const enc = new TextEncoder();
-  const ab = enc.encode(a);
-  const bb = enc.encode(b);
-  if (ab.length !== bb.length) return false;
+  const [ha, hb] = await Promise.all([
+    crypto.subtle.digest('SHA-256', enc.encode(a)),
+    crypto.subtle.digest('SHA-256', enc.encode(b)),
+  ]);
+  const va = new Uint8Array(ha);
+  const vb = new Uint8Array(hb);
   let diff = 0;
-  for (let i = 0; i < ab.length; i++) {
-    diff |= ab[i] ^ bb[i];
+  for (let i = 0; i < va.length; i += 1) {
+    diff |= va[i]! ^ vb[i]!;
   }
   return diff === 0;
 }
@@ -325,7 +329,7 @@ Deno.serve(async (req: Request) => {
   const allowQuerySecret = Deno.env.get('WHATSAPP_ALLOW_QUERY_SECRET') === 'true';
   const querySecret = allowQuerySecret ? (new URL(req.url).searchParams.get('secret')?.trim() ?? '') : '';
   const providedSecret = headerSecret || bearerToken || querySecret;
-  if (!providedSecret || !timingSafeEqualStr(providedSecret, expectedSecret)) {
+  if (!providedSecret || !(await timingSafeEqualStr(providedSecret, expectedSecret))) {
     return json({ error: 'Unauthorized' }, 401);
   }
 
@@ -367,11 +371,9 @@ Deno.serve(async (req: Request) => {
 
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
 
-    // 3. Tenant binding: require explicit WHATSAPP_COMPANY_ID / x-company-id or single enabled tenant
-    const boundCompanyId =
-      Deno.env.get('WHATSAPP_COMPANY_ID')?.trim() ||
-      req.headers.get('x-company-id')?.trim() ||
-      '';
+    // 3. Tenant binding: require explicit server-side WHATSAPP_COMPANY_ID or single enabled tenant
+    // (never trust caller-supplied x-company-id header for tenant routing).
+    const boundCompanyId = Deno.env.get('WHATSAPP_COMPANY_ID')?.trim() || '';
 
     let targetCompanyId = '';
     if (boundCompanyId) {

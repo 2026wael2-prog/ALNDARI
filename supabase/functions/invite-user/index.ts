@@ -16,7 +16,6 @@ const ALLOWED_ROLES = new Set([
 function getCorsHeaders(req: Request) {
   return buildCorsHeaders(req.headers.get('Origin'), {
     methods: 'POST, OPTIONS',
-    headers: 'authorization, x-client-info, apikey, content-type, x-application-name',
   });
 }
 
@@ -66,7 +65,21 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    const { email, role, company_id, branch_id } = JSON.parse(bodyText);
+    let parsedBody: Record<string, unknown>;
+    try {
+      parsedBody = JSON.parse(bodyText) as Record<string, unknown>;
+    } catch {
+      return new Response(JSON.stringify({ error: 'Invalid JSON in request body' }), {
+        status: 400,
+        headers: { ...cors, 'Content-Type': 'application/json' },
+      });
+    }
+    const { email, role, company_id, branch_id } = parsedBody as {
+      email?: string;
+      role?: string;
+      company_id?: string;
+      branch_id?: string | null;
+    };
 
     if (!email || !role || !company_id) {
       return new Response(JSON.stringify({ error: 'Missing required fields' }), {
@@ -82,13 +95,17 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // 3. Verify permissions (Is user admin or manager?)
-    const { data: userRoleData, error: roleError } = await userSupabase
+    // 3. Verify permissions (Is user owner, admin, or manager?)
+    const { data: userRoles, error: roleError } = await userSupabase
       .from('user_company_roles')
       .select('role, branch_id')
       .eq('company_id', company_id)
-      .eq('user_id', user.id)
-      .maybeSingle();
+      .eq('user_id', user.id);
+
+    const rolePriority: Record<string, number> = { owner: 1, admin: 2, manager: 3 };
+    const userRoleData = (userRoles ?? [])
+      .slice()
+      .sort((a, b) => (rolePriority[a.role] ?? 99) - (rolePriority[b.role] ?? 99))[0] ?? null;
 
     if (roleError || !userRoleData) {
       return new Response(
@@ -176,7 +193,7 @@ Deno.serve(async (req: Request) => {
         }
       );
     }
-    if (isAllowed === false) {
+    if (isAllowed !== true) {
       return new Response(
         JSON.stringify({ error: 'Too Many Requests: Invite rate limit exceeded' }),
         {

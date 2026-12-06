@@ -28,11 +28,12 @@ export const useParties = (
   const companyId = user?.company_id;
   const { branchId: activeBranchId } = useBranchFilter();
   const { branchId: customerBranchId } = useCustomerBranchScope();
-  const branchId = options?.allBranches
-    ? null
-    : type === 'customer' || type === 'supplier' || type === 'both' || type === 'all'
-      ? customerBranchId
-      : (activeBranchId ?? customerBranchId);
+  const branchId =
+    options?.allBranches === true
+      ? null
+      : type === 'customer' || type === 'supplier' || type === 'both' || type === 'all'
+        ? customerBranchId
+        : (activeBranchId ?? customerBranchId);
 
   const expectedScope = buildQueryScopeMeta(companyId, branchId).scopeToken;
   const query = useQuery({
@@ -67,17 +68,19 @@ export const useParties = (
     const timer = setTimeout(() => {
       setDebouncedSearch(searchTerm);
     }, 200);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+    };
   }, [searchTerm]);
 
   const filteredData = useMemo(() => {
-    const data = query.data || [];
+    const data = query.data ?? [];
     if (!debouncedSearch) return data;
     return filterPartiesSmart(data, debouncedSearch);
   }, [query.data, debouncedSearch]);
 
   const stats = useMemo(() => {
-    return partiesService.calculateStats(query.data || [], type);
+    return partiesService.calculateStats(query.data ?? [], type);
   }, [query.data, type]);
 
   return { ...query, data: filteredData, stats };
@@ -141,11 +144,9 @@ export const usePartyMutations = (type: PartyType) => {
       return partiesService.saveParty(user.company_id, data, id, scopedBranchId);
     },
     onSuccess: () => {
-      // Read the *current* user instead of the render-closure value: if the user
-      // logged out/in between render and callback, invalidate the right key.
       const currentUser = useAuthStore.getState().user;
       partyCache.clearAll();
-      queryClient.invalidateQueries({ queryKey: ['parties', currentUser?.company_id] });
+      void queryClient.invalidateQueries({ queryKey: ['parties', currentUser?.company_id] });
       invalidateByPreset(queryClient, 'party');
       showToast('تم حفظ البيانات بنجاح', 'success');
     },
@@ -153,17 +154,16 @@ export const usePartyMutations = (type: PartyType) => {
       err: Error & { status?: number },
       variables: { data: PartyFormData; id?: string }
     ) => {
-      // If it's a network error, enqueue for offline processing. Use the current
-      // auth state so we never sync under a stale company_id after logout.
       const currentUser = useAuthStore.getState().user;
-      if (!navigator.onLine || err.message?.includes('Failed to fetch') || err.status === 0) {
-        syncStore.enqueue({
+      if (!navigator.onLine || err.message.includes('Failed to fetch') || err.status === 0) {
+        const explicitBranch = (variables.data as { branch_id?: string | null }).branch_id;
+        void syncStore.enqueue({
           mutationKey: ['parties', 'save'],
           variables: {
             ...variables.data,
             branch_id:
-              (variables.data as { branch_id?: string | null })?.branch_id ||
-              scopedBranchId ||
+              (explicitBranch !== undefined && explicitBranch !== '' ? explicitBranch : null) ??
+              scopedBranchId ??
               null,
             id: variables.id,
             company_id: currentUser?.company_id,
@@ -188,7 +188,7 @@ export const usePartyMutations = (type: PartyType) => {
     onSuccess: () => {
       const currentUser = useAuthStore.getState().user;
       partyCache.clearAll();
-      queryClient.invalidateQueries({ queryKey: ['parties', currentUser?.company_id] });
+      void queryClient.invalidateQueries({ queryKey: ['parties', currentUser?.company_id] });
       invalidateByPreset(queryClient, 'party');
       showToast('تم حذف السجل نهائياً', 'success');
     },
@@ -216,15 +216,15 @@ export const useCategoryMutations = (type: PartyType) => {
     },
     onSuccess: () => {
       const currentUser = useAuthStore.getState().user;
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ['party_categories', currentUser?.company_id, type],
       });
       showToast('تم حفظ الفئة بنجاح', 'success');
     },
     onError: (err: Error & { status?: number }, variables: { name: string; id?: string }) => {
       const currentUser = useAuthStore.getState().user;
-      if (!navigator.onLine || err.message?.includes('Failed to fetch') || err.status === 0) {
-        syncStore.enqueue({
+      if (!navigator.onLine || err.message.includes('Failed to fetch') || err.status === 0) {
+        void syncStore.enqueue({
           mutationKey: ['parties', 'save_category'],
           variables: {
             name: variables.name,
@@ -248,7 +248,7 @@ export const useCategoryMutations = (type: PartyType) => {
     },
     onSuccess: () => {
       const currentUser = useAuthStore.getState().user;
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ['party_categories', currentUser?.company_id, type],
       });
       showToast('تم حذف الفئة', 'info');

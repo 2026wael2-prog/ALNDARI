@@ -15,15 +15,10 @@ const json = (body: unknown, status = 200, extraHeaders: Record<string, string> 
     });
 
 // ZATCA Fatoora API URL (must be explicitly configured via environment variable; no hardcoded sandbox fallback)
-const ZATCA_API_URL = Deno.env.get('ZATCA_API_URL')?.trim() || '';
+const ZATCA_API_URL = (Deno.env.get('ZATCA_API_URL')?.trim() || '').replace(/\/+$/, '');
 
 // Helper for TLV Base64 QR Code
 function generateTLVQRCodeData(sellerName: string, vatNumber: string, timestamp: string, totalStr: string, vatTotalStr: string): string {
-    const toHexLength = (val: string) => {
-        const len = new TextEncoder().encode(val).length;
-        return String.fromCharCode(len);
-    };
-
     const tags = [
         { id: 1, value: sellerName },
         { id: 2, value: vatNumber },
@@ -34,7 +29,16 @@ function generateTLVQRCodeData(sellerName: string, vatNumber: string, timestamp:
 
     let tlvBuffer = new Uint8Array(0);
     for (const tag of tags) {
-        const valBytes = new TextEncoder().encode(tag.value);
+        const rawBytes = new TextEncoder().encode(tag.value);
+        // ZATCA TLV tag length is a single byte (0..255). Avoid splitting UTF-8 sequences if truncated.
+        let valBytes = rawBytes;
+        if (valBytes.length > 255) {
+            let end = 255;
+            while (end > 0 && (valBytes[end]! & 0b1100_0000) === 0b1000_0000) {
+                end -= 1;
+            }
+            valBytes = valBytes.slice(0, end);
+        }
         const tagBuf = new Uint8Array([tag.id, valBytes.length, ...valBytes]);
         const newBuf = new Uint8Array(tlvBuffer.length + tagBuf.length);
         newBuf.set(tlvBuffer);
@@ -192,8 +196,8 @@ serve(async (req) => {
         if (!invoice) {
             return json({ error: 'Invoice not found', code: 'INVOICE_NOT_FOUND' }, 404, headers);
         }
-        if (invoice.deleted_at !== null || invoice.status === 'void' || invoice.status === 'cancelled') {
-            return json({ error: 'Cannot submit voided or deleted invoice to ZATCA', code: 'INVOICE_VOID_OR_DELETED' }, 422, headers);
+        if (invoice.deleted_at !== null || invoice.status === 'void' || invoice.status === 'cancelled' || invoice.status === 'draft') {
+            return json({ error: 'Cannot submit draft, voided, or deleted invoice to ZATCA', code: 'INVOICE_NOT_FINALIZED' }, 422, headers);
         }
 
         const { data: company, error: compErr } = await supabase

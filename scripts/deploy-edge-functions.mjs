@@ -21,10 +21,15 @@ const HARDENED_EDGE_FUNCTIONS = [
   { name: 'whatsapp-inbound-webhook', verifyJwt: false },
   { name: 'telegram-intelligence-webhook', verifyJwt: false },
   { name: 'csp-report', verifyJwt: false },
-  { name: 'send-notification', verifyJwt: false },
-  { name: 'invite-user', verifyJwt: true },
   { name: 'debt-reminder-dispatch', verifyJwt: false },
   { name: 'debt-push-dispatch', verifyJwt: false },
+  { name: 'autonomous-intelligence-worker', verifyJwt: false },
+  { name: 'send-notification', verifyJwt: true },
+  { name: 'invite-user', verifyJwt: true },
+  { name: 'zatca-integration', verifyJwt: true },
+  { name: 'fetch-exchange-rates-aden', verifyJwt: true },
+  { name: 'part-search', verifyJwt: true },
+  { name: 'vin-parts', verifyJwt: true },
   { name: 'ai-proxy', verifyJwt: true },
   { name: 'vin-decode', verifyJwt: true },
   { name: 'car-ai-assistant', verifyJwt: true },
@@ -88,6 +93,7 @@ function main() {
     console.log(`[deploy-edge-functions] Deploying ${fn.name} -> ${PROJECT_REF} ...`);
     const res = spawnSync(npxCmd, args, {
       stdio: 'inherit',
+      shell: process.platform === 'win32',
       env: { ...process.env, SUPABASE_ACCESS_TOKEN: token },
     });
     if (res.status !== 0) {

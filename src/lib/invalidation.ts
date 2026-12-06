@@ -34,6 +34,7 @@ const DOMAIN_KEYS = {
     'purchases_analytics',
     'purchase_returns',
     'purchase_returns_stats',
+    'purchase_quotations',
   ],
   // Bonds related (Receipt & Payment)
   bonds: [
@@ -66,6 +67,10 @@ const DOMAIN_KEYS = {
     'item_movement',
     'warehouse_distribution',
     'branch_inventory',
+    'product_analytics',
+    'inventory_analytics',
+    'low_stock_products',
+    'inventory_value_by_category',
   ],
   // Expenses related
   expenses: ['expenses', 'expense_categories', 'next_expense_number'],
@@ -126,6 +131,9 @@ const DOMAIN_KEYS = {
     'operational_expenses',
     'financial_health',
     'currency_diffs',
+    'owner_reconciliation',
+    'entity_360_profile',
+    'daily_reconciliation',
   ],
   // AI insights
   ai: ['ai_insights', 'pos_ai_suggestions'],

@@ -63,42 +63,38 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
     const hasError = error !== undefined && error !== '';
     const hasLabel = label !== undefined && label !== '';
     const hasIcon = icon !== undefined && icon !== null;
-    const combinedRef = (ref || inputRef) as React.RefObject<HTMLInputElement>;
+    const combinedRef = (ref ?? inputRef) as React.Ref<HTMLInputElement> | undefined;
     const resolvedStep = type === 'number' && step === undefined ? 'any' : step;
 
-    // Handle keyboard navigation between inputs and decimal comma support for numbers
+    // Handle keyboard navigation between inputs
     const handleKeyDown = useCallback(
       (e: React.KeyboardEvent<HTMLInputElement>) => {
-        if (type === 'number' && (e.key === ',' || e.key === '،' || e.key === '٫')) {
-          e.preventDefault();
+        if (type !== 'number' && (e.key === '،' || e.key === '٫')) {
           const target = e.currentTarget;
           if (!target.value.includes('.')) {
-            target.value = target.value + '.';
+            e.preventDefault();
+            target.value = `${target.value}.`;
             target.dispatchEvent(new Event('input', { bubbles: true }));
+            return;
           }
-          return;
         }
 
         if (e.key === 'Enter' && !e.shiftKey) {
-          // Find next input in the parent form
-          const form = combinedRef.current?.closest('form');
+          const currentEl = e.currentTarget;
+          const form = currentEl.closest('form');
           if (form) {
             const inputs = form.querySelectorAll<HTMLInputElement>(
               'input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), button:not([disabled])'
             );
-            const currentIndex = Array.from(inputs).findIndex(
-              input => input === combinedRef.current
-            );
+            const currentIndex = Array.from(inputs).findIndex(input => input === currentEl);
 
             if (currentIndex !== -1 && currentIndex < inputs.length - 1) {
               e.preventDefault();
               const nextInput = inputs[currentIndex + 1];
-              // If next is a button, click it, otherwise focus it
               if (nextInput.tagName === 'BUTTON') {
                 (nextInput as HTMLButtonElement).click();
               } else {
                 nextInput.focus();
-                // Select all text if it's an input or textarea
                 if (nextInput.tagName === 'INPUT' || nextInput.tagName === 'TEXTAREA') {
                   nextInput.select();
                 }
@@ -109,7 +105,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
 
         onKeyDown?.(e);
       },
-      [combinedRef, onKeyDown, type]
+      [onKeyDown, type]
     );
 
     return (

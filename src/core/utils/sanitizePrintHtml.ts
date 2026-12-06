@@ -1,3 +1,4 @@
+/* eslint-disable no-control-regex */
 /**
  * HTML escaping & DOMParser-based sanitization for print/PDF HTML sinks.
  * Preserves safe invoice/report layout markup, inline styles, and raster QR data URLs
@@ -7,6 +8,7 @@
 
 const FORBIDDEN_TAGS = new Set([
   'script',
+  'style',
   'iframe',
   'object',
   'embed',
@@ -20,7 +22,18 @@ const FORBIDDEN_TAGS = new Set([
   'applet',
 ]);
 
-const URL_ATTRIBUTES = new Set(['href', 'src', 'xlink:href', 'action', 'formaction']);
+const URL_ATTRIBUTES = new Set([
+  'href',
+  'src',
+  'srcset',
+  'xlink:href',
+  'action',
+  'formaction',
+  'poster',
+  'data',
+  'background',
+  'ping',
+]);
 
 const SAFE_DATA_IMAGE_RE = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-z0-9+/=]+$/i;
 
@@ -34,13 +47,16 @@ export function escapeHtmlText(value: string): string {
 }
 
 export function isSafeAttributeUrl(rawValue: string): boolean {
-  const normalized = rawValue.replace(/\s+/g, '').trim().toLowerCase();
+  // Strip C0/C1 control characters and whitespace (browsers ignore leading \x00-\x20 before schemes)
+  // eslint-disable-next-line no-control-regex
+  const stripped = rawValue.replace(/[\u0000-\u001f\u007f-\u009f\s]+/g, '');
+  const normalized = stripped.toLowerCase();
   if (normalized === '') return true;
   if (normalized.startsWith('#') || normalized.startsWith('/')) return true;
   if (normalized.startsWith('http://') || normalized.startsWith('https://')) return true;
   if (normalized.startsWith('blob:')) return true;
   if (normalized.startsWith('data:')) {
-    return SAFE_DATA_IMAGE_RE.test(rawValue.trim());
+    return SAFE_DATA_IMAGE_RE.test(stripped);
   }
   if (normalized.startsWith('javascript:') || normalized.startsWith('vbscript:')) {
     return false;
@@ -50,16 +66,23 @@ export function isSafeAttributeUrl(rawValue: string): boolean {
 
 export function sanitizeInlineStyle(styleValue: string): string {
   if (styleValue === '') return '';
-  let cleaned = styleValue.replace(/\/\*[\s\S]*?\*\//g, '');
-  if (/(@import|expression\s*\(|javascript\s*:|vbscript\s*:|-moz-binding)/i.test(cleaned)) {
-    cleaned = cleaned
-      .replace(/@import[^;]*;?/gi, '')
-      .replace(/expression\s*\([^)]*\)/gi, '')
-      .replace(/javascript\s*:[^;]*/gi, '')
-      .replace(/vbscript\s*:[^;]*/gi, '')
-      .replace(/-moz-binding\s*:[^;]*/gi, '');
-  }
-  return cleaned.trim();
+  // Strip CSS comments and CSS backslash hex escapes before scanning dangerous tokens
+  const cleaned = styleValue
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\\[0-9a-f]{1,6}\s?/gi, '')
+    .replace(/\\/g, '');
+
+  const safeDecls = cleaned
+    .split(';')
+    .map(decl => decl.trim())
+    .filter(decl => {
+      if (decl === '') return false;
+      return !/(@import|expression\s*\(|url\s*\(|javascript\s*:|vbscript\s*:|-moz-binding|behavior\s*:)/i.test(
+        decl
+      );
+    });
+
+  return safeDecls.join('; ');
 }
 
 function sanitizeElementAttributes(el: Element): void {
@@ -101,16 +124,16 @@ export function sanitizePrintHtml(html: string): string {
   if (typeof DOMParser === 'undefined') {
     return html
       .replace(
-        /<\s*(script|iframe|object|embed|form|base|meta|link|template|noscript|foreignobject)[^>]*>[\s\S]*?<\/\s*\1\s*>/gi,
+        /<\s*(script|style|iframe|object|embed|form|base|meta|link|template|noscript|foreignobject|applet)[^>]*>[\s\S]*?<\/\s*\1\s*>/gi,
         ''
       )
       .replace(
-        /<\s*(script|iframe|object|embed|form|base|meta|link|template|noscript|foreignobject)[^>]*\/?>/gi,
+        /<\s*(script|style|iframe|object|embed|form|base|meta|link|template|noscript|foreignobject|applet)[^>]*\/?>/gi,
         ''
       )
       .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
       .replace(
-        /\s+(href|src|xlink:href|action|formaction)\s*=\s*(?:"\s*(?:javascript|vbscript|data:text\/html)[^"]*"|'\s*(?:javascript|vbscript|data:text\/html)[^']*')/gi,
+        /\s+(href|src|srcset|xlink:href|action|formaction|poster|data|background|ping)\s*=\s*(?:"[\s\u0000-\u001f]*(?:javascript|vbscript|data:text\/html)[^"]*"|'[\s\u0000-\u001f]*(?:javascript|vbscript|data:text\/html)[^']*')/gi,
         ''
       );
   }

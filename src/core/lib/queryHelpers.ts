@@ -18,11 +18,14 @@ export function buildQueryScopeMeta(
 export function keepPreviousDataIfSameScope(
   companyId?: string | null,
   branchId?: string | null
-) {
+): <T>(
+  previousData: T | undefined,
+  previousQuery?: { meta?: Record<string, unknown> | undefined }
+) => T | undefined {
   const expectedToken = `${companyId ?? ''}:${branchId ?? 'all'}`;
   return <T>(
     previousData: T | undefined,
-    previousQuery?: { meta?: Record<string, unknown> | undefined } | undefined
+    previousQuery?: { meta?: Record<string, unknown> | undefined }
   ): T | undefined => {
     if (previousData === undefined || previousQuery === undefined) return undefined;
     const prevToken = (previousQuery.meta as { scopeToken?: string } | undefined)?.scopeToken;

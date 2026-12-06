@@ -59,24 +59,22 @@ const validateCurrencyPayload = (
   currencyCode?: string,
   exchangeRate?: number
 ): void => {
-  if (!currencyCode) return;
+  if (currencyCode === undefined || currencyCode.trim() === '') return;
   const code = currencyCode.toUpperCase().trim();
-  if (!code || code === 'SAR') return;
+  if (code === 'SAR') return;
 
-  if (exchangeRate !== undefined) {
-    if (!Number.isFinite(exchangeRate) || exchangeRate <= 0) {
-      errors.push({
-        field: 'exchangeRate',
-        message: `سعر الصرف للعملة ${code} يجب أن يكون رقماً موجباً`,
-      });
-      return;
-    }
-    if (code === 'YER' && exchangeRate === 1) {
-      errors.push({
-        field: 'exchangeRate',
-        message: 'لا يمكن قبول سعر صرف 1 للريال اليمني (YER) مقابل الريال السعودي',
-      });
-    }
+  if (exchangeRate === undefined || !Number.isFinite(exchangeRate) || exchangeRate <= 0) {
+    errors.push({
+      field: 'exchangeRate',
+      message: `سعر الصرف للعملة ${code} يجب أن يكون رقماً موجباً`,
+    });
+    return;
+  }
+  if (code === 'YER' && exchangeRate === 1) {
+    errors.push({
+      field: 'exchangeRate',
+      message: 'لا يمكن قبول سعر صرف 1 للريال اليمني (YER) مقابل الريال السعودي',
+    });
   }
 };
 
@@ -92,7 +90,7 @@ export const validateSalePayload = (payload: {
 }): ValidationError[] => {
   const errors = validateInvoiceItems(payload.items);
 
-  if (!payload.paymentMethod) {
+  if (payload.paymentMethod === undefined || payload.paymentMethod.trim() === '') {
     errors.push({ field: 'paymentMethod', message: 'يجب تحديد طريقة الدفع' });
   }
 
@@ -113,7 +111,7 @@ export const validatePurchasePayload = (payload: {
 }): ValidationError[] => {
   const errors = validateInvoiceItems(payload.items.map(i => ({ ...i, unitPrice: i.costPrice })));
 
-  if (!payload.issueDate) {
+  if (payload.issueDate === undefined || payload.issueDate.trim() === '') {
     errors.push({ field: 'issueDate', message: 'يجب تحديد تاريخ الفاتورة' });
   }
 

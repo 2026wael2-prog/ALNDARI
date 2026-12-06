@@ -145,7 +145,7 @@ export const useSalesReturns = (filters?: {
         `
           )
           .eq('company_id', companyId)
-          .eq('type', 'sale_return')
+          .in('type', ['sale_return', 'return_sale'])
           .not('status', 'in', '("void","cancelled")')
           .is('deleted_at', null);
 
@@ -240,23 +240,30 @@ export const useSalesReturnsStats = () => {
         return { returnCount: 0, totalReturns: 0, avgReturn: 0, pendingCount: 0 };
       }
 
-      let query = supabase
-        .from('invoices')
-        .select('id, total_amount, status, currency_code, exchange_rate')
-        .eq('company_id', user.company_id)
-        .eq('type', 'sale_return')
-        .neq('status', 'void')
-        .neq('status', 'cancelled')
-        .is('deleted_at', null);
+      const { data: returns, error } = await fetchAllQueryPages<{
+        id: string;
+        total_amount: number | null;
+        status: string | null;
+        currency_code: string | null;
+        exchange_rate: number | null;
+      }>(async (from, to) => {
+        let query = supabase
+          .from('invoices')
+          .select('id, total_amount, status, currency_code, exchange_rate')
+          .eq('company_id', user.company_id!)
+          .in('type', ['sale_return', 'return_sale'])
+          .neq('status', 'void')
+          .neq('status', 'cancelled')
+          .is('deleted_at', null);
 
-      if (branchId) {
-        query = query.eq('branch_id', branchId);
-      }
+        if (branchId) {
+          query = query.eq('branch_id', branchId);
+        }
 
-      const { data, error } = await query;
+        return await runOrderedRangeQuery(query.order('id', { ascending: true }), from, to, '');
+      });
 
       if (error) throw error;
-      const returns = data || [];
       const returnCount = returns.length;
       const totalReturns = returns.reduce(
         (sum: number, r: any) => sum + (Number(r.total_amount) || 0),

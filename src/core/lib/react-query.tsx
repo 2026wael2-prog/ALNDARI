@@ -15,7 +15,7 @@ import {
   QUERY_PERSIST_BUSTER,
 } from '../../lib/queryClient';
 import { useNetworkStatus } from '../../lib/hooks/useNetworkStatus';
-import { syncStore } from './sync-store';
+import { syncStore, SYNC_STORE_CHANGED_EVENT } from './sync-store';
 import { logger } from '../utils/logger';
 import { invalidateByPreset } from '../../lib/invalidation';
 
@@ -154,7 +154,7 @@ export function subscribeSyncQueueProcessing(
   };
 }
 
-const FATAL_SYNC_STATUSES = new Set([400, 401, 403, 422]);
+const FATAL_SYNC_STATUSES = new Set([400, 403, 422]);
 
 function isFatalSyncError(err: unknown): boolean {
   if (err === null || typeof err !== 'object') return false;
@@ -257,17 +257,50 @@ async function runSyncQueueBatch(queryClient: QueryClient): Promise<void> {
 
 const useSyncQueue = (queryClient: QueryClient): void => {
   const { isOnline } = useNetworkStatus();
+  const isOnlineRef = useRef(isOnline);
+  isOnlineRef.current = isOnline;
   const isProcessingRef = useRef(false);
+  const needsRerunRef = useRef(false);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const scheduleRetryIfPending = async (): Promise<void> => {
+    if (retryTimerRef.current !== null) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+    if (!isOnlineRef.current) return;
+    const remaining = await syncStore.getPending();
+    if (remaining.length === 0) return;
+    const maxRetry = remaining.reduce((acc, item) => Math.max(acc, item.retryCount), 0);
+    const delayMs = Math.min(30_000, 2_000 * Math.pow(2, Math.min(maxRetry, 4)));
+    retryTimerRef.current = setTimeout(() => {
+      retryTimerRef.current = null;
+      if (isOnlineRef.current) {
+        void processQueue();
+      }
+    }, delayMs);
+  };
 
   const processQueue = async (): Promise<void> => {
-    if (isProcessingRef.current) return;
+    if (!isOnlineRef.current) return;
+    if (isProcessingRef.current) {
+      needsRerunRef.current = true;
+      return;
+    }
     await withSyncQueueLock(async () => {
-      if (isProcessingRef.current) return;
+      if (isProcessingRef.current) {
+        needsRerunRef.current = true;
+        return;
+      }
       isProcessingRef.current = true;
       try {
-        await runSyncQueueBatch(queryClient);
+        do {
+          needsRerunRef.current = false;
+          await runSyncQueueBatch(queryClient);
+        } while (needsRerunRef.current && isOnlineRef.current);
       } finally {
         isProcessingRef.current = false;
+        void scheduleRetryIfPending();
       }
     });
   };
@@ -275,9 +308,32 @@ const useSyncQueue = (queryClient: QueryClient): void => {
   useEffect(() => {
     if (isOnline) {
       void processQueue();
+    } else if (retryTimerRef.current !== null) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOnline]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const handleStoreChanged = (): void => {
+      if (isOnlineRef.current && !isProcessingRef.current) {
+        void processQueue();
+      } else if (isOnlineRef.current) {
+        needsRerunRef.current = true;
+      }
+    };
+    window.addEventListener(SYNC_STORE_CHANGED_EVENT, handleStoreChanged);
+    return () => {
+      window.removeEventListener(SYNC_STORE_CHANGED_EVENT, handleStoreChanged);
+      if (retryTimerRef.current !== null) {
+        clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = null;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 };
 
 // Persist ONLY static non-PII, non-balance metadata to IndexedDB so
@@ -285,11 +341,13 @@ const useSyncQueue = (queryClient: QueryClient): void => {
 // or exposed in plaintext client storage across sessions/branches.
 const PERSISTED_ALLOWLIST_PREFIXES = new Set([
   'supported_currencies',
+  'exchange_rates',
   'company',
   'company_profile',
   'branches',
   'warehouses',
   'product_categories',
+  'inventory_categories',
   'expense_categories',
   'tax_rates',
   'user_preferences',

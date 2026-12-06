@@ -2,6 +2,7 @@
 import { supabase } from '../../../lib/supabaseClient';
 import { formatLocalDate } from '../../../core/utils';
 import { fetchAllQueryPages, runOrderedRangeQuery } from '../../../core/utils/dataFetching';
+import { toBaseCurrency } from '../../../core/utils/currencyUtils';
 import { inventoryApi } from '../api';
 
 const toAnalyticsError = (err: unknown): Error => {
@@ -38,12 +39,24 @@ export const analyticsService = {
   /**
    * Get low stock products
    */
-  getLowStockProducts: async (companyId: string, threshold = 10) => {
+  getLowStockProducts: async (companyId: string, threshold = 10, branchId?: string | null) => {
+    let allowedWarehouseIds: Set<string> | null = null;
+    if (branchId) {
+      const { data: whRows } = await supabase
+        .from('warehouses')
+        .select('id')
+        .eq('company_id', companyId)
+        .eq('branch_id', branchId)
+        .is('deleted_at', null);
+      allowedWarehouseIds = new Set((whRows ?? []).map(w => w.id));
+    }
+
     const { data, error } = await fetchAllQueryPages<Record<string, unknown>>(async (from, to) => {
       const q = supabase
         .from('products')
-        .select('id, name_ar, sku, product_stock(quantity)')
+        .select('id, name_ar, sku, product_stock(quantity, warehouse_id)')
         .eq('company_id', companyId)
+        .is('deleted_at', null)
         .order('id', { ascending: true });
       return await runOrderedRangeQuery<Record<string, unknown>>(q, from, to, '');
     });
@@ -54,14 +67,16 @@ export const analyticsService = {
         id: string;
         name_ar: string;
         sku: string;
-        product_stock?: Array<{ quantity?: number }>;
+        product_stock?: Array<{ quantity?: number; warehouse_id?: string }>;
       }>) || []
     )
       .map(p => {
-        const productStock = p.product_stock;
+        const productStock = (p.product_stock ?? []).filter(
+          s => !allowedWarehouseIds || (s.warehouse_id && allowedWarehouseIds.has(s.warehouse_id))
+        );
         return {
           ...p,
-          totalStock: productStock?.reduce((sum: number, s) => sum + (s.quantity || 0), 0) || 0,
+          totalStock: productStock.reduce((sum: number, s) => sum + (s.quantity || 0), 0),
         };
       })
       .filter(p => p.totalStock <= threshold)
@@ -76,12 +91,24 @@ export const analyticsService = {
   /**
    * Get inventory value by category
    */
-  getInventoryValueByCategory: async (companyId: string) => {
+  getInventoryValueByCategory: async (companyId: string, branchId?: string | null) => {
+    let allowedWarehouseIds: Set<string> | null = null;
+    if (branchId) {
+      const { data: whRows } = await supabase
+        .from('warehouses')
+        .select('id')
+        .eq('company_id', companyId)
+        .eq('branch_id', branchId)
+        .is('deleted_at', null);
+      allowedWarehouseIds = new Set((whRows ?? []).map(w => w.id));
+    }
+
     const { data, error } = await fetchAllQueryPages<Record<string, unknown>>(async (from, to) => {
       const q = supabase
         .from('products')
-        .select('id, cost_price, category_id, categories(name_ar), product_stock(quantity)')
+        .select('id, cost_price, category_id, categories(name_ar), product_stock(quantity, warehouse_id)')
         .eq('company_id', companyId)
+        .is('deleted_at', null)
         .order('id', { ascending: true });
       return await runOrderedRangeQuery<Record<string, unknown>>(q, from, to, '');
     });
@@ -93,8 +120,12 @@ export const analyticsService = {
       const categoryId = (p.category_id as string) || 'uncategorized';
       const categories = p.categories as { name_ar?: string } | undefined;
       const categoryName = categories?.name_ar || 'غير مصنف';
-      const productStock = p.product_stock as Array<{ quantity?: number }> | undefined;
-      const stock = productStock?.reduce((sum: number, s) => sum + (s.quantity || 0), 0) || 0;
+      const productStock = (
+        (p.product_stock as Array<{ quantity?: number; warehouse_id?: string }> | undefined) ?? []
+      ).filter(
+        s => !allowedWarehouseIds || (s.warehouse_id && allowedWarehouseIds.has(s.warehouse_id))
+      );
+      const stock = productStock.reduce((sum: number, s) => sum + (s.quantity || 0), 0);
       const value = stock * ((p.cost_price as number) || 0);
 
       const existing = categoryMap.get(categoryId) || { name: categoryName, value: 0, quantity: 0 };
@@ -194,12 +225,18 @@ export const analyticsService = {
   /**
    * Advanced Inventory Analytics with ABC Analysis and Forecasting
    */
-  getInventoryAnalytics: async (companyId: string, from?: string, to?: string) => {
+  getInventoryAnalytics: async (
+    companyId: string,
+    from?: string,
+    to?: string,
+    branchId?: string | null
+  ) => {
     // 1. Fetch Sales Data
     const { data: salesData, error } = await inventoryApi.getInventoryAnalytics(
       companyId,
       from,
-      to
+      to,
+      branchId
     );
     if (error !== null && error !== undefined) throw toAnalyticsError(error);
 
@@ -248,13 +285,26 @@ export const analyticsService = {
     sales.forEach(item => {
       const pid = item.product_id as string;
       const qty = (item.quantity as number) || 0;
-      const rev = (item.total as number) || 0;
+      const rawTotal = (item.total as number) || 0;
+      const invMeta = item.invoices as
+        | { currency_code?: string | null; exchange_rate?: number | null }
+        | undefined;
+      const rev = toBaseCurrency({
+        amount: rawTotal,
+        currency_code: (invMeta?.currency_code || 'SAR').toUpperCase().trim(),
+        exchange_rate: Number(invMeta?.exchange_rate) || 1,
+      });
       const products = item.products as
         | { cost_price?: number; purchase_price?: number; name_ar?: string; sku?: string }
         | undefined;
       const productInfo = allProducts.find(p => p.id === pid);
+      const lineCostBase = Number(item.cost_price) || 0;
       const unitCost =
-        products?.cost_price || products?.purchase_price || productInfo?.cost_price || 0;
+        lineCostBase ||
+        products?.cost_price ||
+        products?.purchase_price ||
+        productInfo?.cost_price ||
+        0;
       const cost = unitCost * qty;
 
       // Handle Returns (negative qty/rev)

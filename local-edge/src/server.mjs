@@ -100,6 +100,16 @@ function extractBearer(req) {
   return null;
 }
 
+function safeDecodeUriComponent(value) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    const err = new Error('invalid_uri');
+    err.httpStatus = 400;
+    throw err;
+  }
+}
+
 export function createEdgeServer({ config, mirror, syncWorker, backupWorker }) {
   const server = http.createServer(async (req, res) => {
     const origin = req.headers.origin || null;
@@ -155,10 +165,13 @@ export function createEdgeServer({ config, mirror, syncWorker, backupWorker }) {
       }
     }
 
-    if (isProtectedApi) {
-      const token = extractBearer(req);
-      const userId = req.headers['x-edge-user-id'] ? String(req.headers['x-edge-user-id']) : null;
-      if (token) syncWorker.setBearerToken(token, userId);
+    const token = isProtectedApi ? extractBearer(req) : null;
+    const userId =
+      isProtectedApi && req.headers['x-edge-user-id']
+        ? String(req.headers['x-edge-user-id'])
+        : null;
+    if (token) {
+      syncWorker.setBearerToken(token, userId);
     }
 
     try {
@@ -207,7 +220,7 @@ export function createEdgeServer({ config, mirror, syncWorker, backupWorker }) {
         const warehouseId = reqUrl.searchParams.get('warehouseId') || null;
         const limit = Number(reqUrl.searchParams.get('limit') || 30);
         const rows = mirror.searchProducts(q, { warehouseId, limit });
-        return sendJson(res, 200, { rows }, origin);
+        return sendJson(res, 200, { rows }, origin, config);
       }
 
       if (req.method === 'GET' && pathname === '/mirror/parties') {
@@ -215,36 +228,36 @@ export function createEdgeServer({ config, mirror, syncWorker, backupWorker }) {
         const type = reqUrl.searchParams.get('type') || null;
         const limit = Number(reqUrl.searchParams.get('limit') || 100);
         const rows = mirror.listParties({ query: q, type, limit });
-        return sendJson(res, 200, { rows }, origin);
+        return sendJson(res, 200, { rows }, origin, config);
       }
 
       if (req.method === 'GET' && pathname.startsWith('/mirror/reference/')) {
-        const key = pathname.slice('/mirror/reference/'.length);
+        const key = safeDecodeUriComponent(pathname.slice('/mirror/reference/'.length));
         const value = mirror.getReference(key);
-        return sendJson(res, 200, { key, value }, origin);
+        return sendJson(res, 200, { key, value }, origin, config);
       }
 
       if (req.method === 'GET' && pathname === '/mirror/recent-invoices') {
         const limit = Number(reqUrl.searchParams.get('limit') || 50);
-        return sendJson(res, 200, { rows: mirror.listRecentInvoices(limit) }, origin);
+        return sendJson(res, 200, { rows: mirror.listRecentInvoices(limit) }, origin, config);
       }
 
       if (req.method === 'POST' && pathname === '/outbox/sales-invoice') {
         const body = await readJsonBody(req);
         const out = mirror.enqueueSalesInvoice(body.rpcParams || body, userId || body.userId || null);
-        return sendJson(res, 200, out, origin);
+        return sendJson(res, 200, out, origin, config);
       }
 
       if (req.method === 'POST' && pathname === '/outbox/payment') {
         const body = await readJsonBody(req);
         const out = mirror.enqueueBond(body.rpcParams || body, userId || body.userId || null);
-        return sendJson(res, 200, out, origin);
+        return sendJson(res, 200, out, origin, config);
       }
 
       if (req.method === 'POST' && pathname === '/outbox/requisition') {
         const body = await readJsonBody(req);
         const out = mirror.enqueueRequisition(body.rpcParams || body, userId || body.userId || null);
-        return sendJson(res, 200, out, origin);
+        return sendJson(res, 200, out, origin, config);
       }
 
       if (req.method === 'GET' && pathname === '/outbox/list') {
@@ -253,34 +266,35 @@ export function createEdgeServer({ config, mirror, syncWorker, backupWorker }) {
           res,
           200,
           { rows: mirror.listOutbox(limit), stats: mirror.getStats() },
-          origin
+          origin,
+          config
         );
       }
 
       if (req.method === 'POST' && pathname.startsWith('/outbox/retry/')) {
-        const id = decodeURIComponent(pathname.slice('/outbox/retry/'.length));
+        const id = safeDecodeUriComponent(pathname.slice('/outbox/retry/'.length));
         const ok = mirror.retryOutboxItem(id);
-        return sendJson(res, ok ? 200 : 404, { ok }, origin);
+        return sendJson(res, ok ? 200 : 404, { ok }, origin, config);
       }
 
       if (req.method === 'POST' && pathname === '/sync/now') {
         const result = await syncWorker.runFullCycle(token, userId);
-        return sendJson(res, 200, result, origin);
+        return sendJson(res, 200, result, origin, config);
       }
 
       if (req.method === 'POST' && pathname === '/backup/run') {
         const result = await backupWorker.runBackup({ triggerType: 'manual', bearerToken: token, userId });
-        return sendJson(res, 200, result, origin);
+        return sendJson(res, 200, result, origin, config);
       }
 
       if (req.method === 'GET' && pathname === '/config/backup') {
-        return sendJson(res, 200, loadRuntimeBackupConfig(config), origin);
+        return sendJson(res, 200, loadRuntimeBackupConfig(config), origin, config);
       }
 
       if (req.method === 'POST' && pathname === '/config/backup') {
         const body = await readJsonBody(req);
         const saved = saveRuntimeBackupConfig(config, body);
-        return sendJson(res, 200, saved, origin);
+        return sendJson(res, 200, saved, origin, config);
       }
 
       if (req.method === 'GET' && pathname === '/backup/status') {
@@ -293,17 +307,21 @@ export function createEdgeServer({ config, mirror, syncWorker, backupWorker }) {
             backupDir: config.backupDir,
             lastRun: backupWorker.lastRun,
           },
-          origin
+          origin,
+          config
         );
       }
 
       // Serve built SPA static assets from ../dist so LAN devices work 100% offline
       if (req.method === 'GET' && fs.existsSync(config.distDir)) {
         const distRoot = path.resolve(config.distDir);
-        const rawRel = pathname === '/' ? 'index.html' : decodeURIComponent(pathname).replace(/^[/\\]+/, '');
+        const rawRel = pathname === '/' ? 'index.html' : safeDecodeUriComponent(pathname).replace(/^[/\\]+/, '');
         let targetFile = path.resolve(distRoot, rawRel);
         if (targetFile !== distRoot && !targetFile.startsWith(distRoot + path.sep)) {
-          return sendJson(res, 403, { error: 'forbidden_path' }, origin);
+          return sendJson(res, 403, { error: 'forbidden_path' }, origin, config);
+        }
+        if (path.extname(targetFile).toLowerCase() === '.map') {
+          return sendJson(res, 404, { error: 'not_found' }, origin, config);
         }
         if (!fs.existsSync(targetFile) || fs.statSync(targetFile).isDirectory()) {
           targetFile = path.join(distRoot, 'index.html');
@@ -320,10 +338,10 @@ export function createEdgeServer({ config, mirror, syncWorker, backupWorker }) {
         }
       }
 
-      return sendJson(res, 404, { error: 'not_found' }, origin);
+      return sendJson(res, 404, { error: 'not_found' }, origin, config);
     } catch (err) {
       const status = Number(err?.httpStatus) || (err instanceof SyntaxError ? 400 : 500);
-      return sendJson(res, status, { error: err?.message || 'internal_error' }, origin);
+      return sendJson(res, status, { error: err?.message || 'internal_error' }, origin, config);
     }
   });
 

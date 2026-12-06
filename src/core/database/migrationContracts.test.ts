@@ -277,4 +277,41 @@ describe('Wave 41 & Wave 42 SQL Migration Contracts', () => {
     expect(sql68).toMatch(/CREATE OR REPLACE FUNCTION public\.get_customer_credit_analytics_v1\([\s\S]*'sale_return'/i);
     expect(sql68).toMatch(/CREATE OR REPLACE FUNCTION public\.audit_accounting_consistency\([\s\S]*gl_control_accounts/i);
   });
+
+  it('Wave 69 remediates sync_* tenant RLS, FX quote normalization, Trial Balance FY closing parity, update_purchase_invoice_v2, void_bond IDOR, and single-signature reconciliation RPCs', () => {
+    const wave69Path = path.join(
+      migrationsDir,
+      '20261206000002_wave69_forensic_remediation.sql'
+    );
+    const sql69 = fs.readFileSync(wave69Path, 'utf8');
+    const executableSql69 = sql69
+      .split(/\r?\n/)
+      .filter(line => !line.trim().startsWith('--'))
+      .join('\n');
+
+    expect(executableSql69).not.toMatch(/pg_get_functiondef/i);
+
+    // 1. Tenant-scoped RLS on sync_* tables (no open USING (true))
+    expect(sql69).toMatch(/allow_service_and_owner_%s[\s\S]*ucr\.company_id = %I\.company_id/i);
+    expect(executableSql69).not.toMatch(/USING\s*\(\s*true\s*\)/i);
+
+    // 2. FX market quote normalization + fn_to_base_amount conversion
+    expect(sql69).toMatch(/CREATE OR REPLACE FUNCTION public\.fn_validate_currency_rate\([\s\S]*fn_resolve_currency_eff_rate/i);
+    expect(sql69).toMatch(/\[currency_inversion\]/i);
+
+    // 3. Trial Balance excludes fiscal_year_closing across equity (3200) as well
+    expect(sql69).toMatch(/CREATE OR REPLACE FUNCTION public\.report_trial_balance\([\s\S]*'fiscal_year_closing'/i);
+
+    // 4. Canonical 12-arg update_purchase_invoice_v2 + anon revocation
+    expect(sql69).toMatch(/CREATE OR REPLACE FUNCTION public\.update_purchase_invoice_v2\(/i);
+    expect(sql69).toMatch(/REVOKE ALL ON FUNCTION public\.update_purchase_invoice_v2\(uuid, uuid, date, date, jsonb, text, text, text, numeric, uuid, uuid, numeric\) FROM PUBLIC, anon/i);
+
+    // 5. void_bond enforces company, branch, and open accounting period checks + 'receipt' ref_type
+    expect(sql69).toMatch(/CREATE OR REPLACE FUNCTION public\.void_bond\([\s\S]*fn_assert_branch_access/i);
+    expect(sql69).toMatch(/CREATE OR REPLACE FUNCTION public\.void_bond\([\s\S]*fn_assert_open_accounting_period/i);
+
+    // 6. Duplicate reconciliation RPC overloads dropped in favor of single DEFAULT-backed signatures
+    expect(sql69).toMatch(/DROP FUNCTION IF EXISTS public\.commit_daily_reconciliation\(uuid, date, uuid, numeric, numeric, jsonb, numeric, numeric, numeric, text, text\)/i);
+    expect(sql69).toMatch(/DROP FUNCTION IF EXISTS public\.record_quick_drawer_expense\(uuid, numeric, text, uuid, date\)/i);
+  });
 });

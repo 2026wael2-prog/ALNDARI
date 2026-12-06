@@ -6,7 +6,7 @@ import { toBaseCurrency } from '../../../core/utils';
 import { logger } from '../../../core/utils/logger';
 
 export const toBondBaseAmount = (b: Bond): number => {
-  if (b.base_amount !== undefined && b.base_amount !== null) return b.base_amount;
+  if (typeof b.base_amount === 'number' && Number.isFinite(b.base_amount)) return b.base_amount;
   const currencyCode = (b.currency_code || 'SAR').toUpperCase().trim();
   if (currencyCode === 'SAR') {
     return b.amount || 0;
@@ -105,7 +105,7 @@ export function useBondsTotals(
     ) {
       const netAmount =
         nestedTotals?.netAmount !== undefined
-          ? Number(nestedTotals.netAmount)
+          ? nestedTotals.netAmount
           : Math.round((serverReceiptAmount - serverPaymentAmount) * 100) / 100;
       return {
         receiptCount: serverReceiptCount,

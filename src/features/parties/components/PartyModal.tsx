@@ -49,6 +49,7 @@ const PartyModal: React.FC<PartyModalProps> = ({
 
   useEffect(() => {
     const effectiveType: PartyFormData['type'] = partyType === 'all' ? 'customer' : partyType;
+    const defaultBranchId = customerBranchId || activeBranches[0]?.id || '';
     if (isOpen) {
       if (initialData) {
         reset({
@@ -60,7 +61,7 @@ const PartyModal: React.FC<PartyModalProps> = ({
           type: (initialData.type as PartyFormData['type']) || effectiveType,
           status: initialData.status || 'active',
           category_id: initialData.category_id || '',
-          branch_id: initialData.branch_id || customerBranchId || '',
+          branch_id: initialData.branch_id || defaultBranchId,
         });
       } else if (prefillData) {
         reset({
@@ -72,7 +73,7 @@ const PartyModal: React.FC<PartyModalProps> = ({
           address: prefillData.address || '',
           status: prefillData.status || 'active',
           category_id: prefillData.category_id || '',
-          branch_id: prefillData.branch_id || customerBranchId || '',
+          branch_id: prefillData.branch_id || defaultBranchId,
         });
       } else {
         reset({
@@ -84,11 +85,11 @@ const PartyModal: React.FC<PartyModalProps> = ({
           address: '',
           status: 'active',
           category_id: '',
-          branch_id: customerBranchId || '',
+          branch_id: defaultBranchId,
         });
       }
     }
-  }, [isOpen, initialData, prefillData, partyType, customerBranchId, reset]);
+  }, [isOpen, initialData, prefillData, partyType, customerBranchId, activeBranches, reset]);
 
   const entityType =
     partyType === 'customer' ? t('customer') : partyType === 'employee' ? 'موظف' : t('supplier');

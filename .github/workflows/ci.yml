@@ -31,6 +31,9 @@ jobs:
       - name: Check UTF-8 encoding
         run: npm run check:encoding
 
+      - name: Check i18n keys parity
+        run: npm run check:i18n-keys
+
       - name: Check SQL migration timestamps
         run: npm run check:migrations
 
@@ -42,6 +45,9 @@ jobs:
 
       - name: Check layer boundaries
         run: npm run check:layers
+
+      - name: Check lint ratchet baseline
+        run: node scripts/check-lint-ratchet.mjs
 
       - name: Type-check application
         run: npm run type-check

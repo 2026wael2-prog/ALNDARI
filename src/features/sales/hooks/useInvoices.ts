@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/explicit-function-return-type */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { salesService } from '../service';
 import { useAuthStore } from '@/features/auth/store';
@@ -23,24 +24,36 @@ export interface UseInvoicesOptions {
   limit?: number | undefined;
 }
 
+const hasNonEmptyStr = (v?: string | null): v is string =>
+  v !== undefined && v !== null && v.trim() !== '';
+
+const hasInvoiceSearchFilters = (options?: UseInvoicesOptions): boolean =>
+  hasNonEmptyStr(options?.searchTerm) ||
+  hasNonEmptyStr(options?.dateFrom) ||
+  hasNonEmptyStr(options?.dateTo) ||
+  hasNonEmptyStr(options?.status) ||
+  hasNonEmptyStr(options?.paymentMethod);
+
+const getErrMsg = (error: unknown, fallback: string): string => {
+  if (error instanceof Error && error.message.trim() !== '') return error.message;
+  if (typeof error === 'object' && error !== null && 'message' in error) {
+    const msg = (error as { message?: unknown }).message;
+    if (typeof msg === 'string' && msg.trim() !== '') return msg;
+  }
+  return fallback;
+};
+
 export const useInvoices = (options?: UseInvoicesOptions) => {
   const { user } = useAuthStore();
   const companyId = user?.company_id;
   const { branchId } = useBranchFilter();
-
-  const isSearchMode = Boolean(
-    (options?.searchTerm && options.searchTerm.trim() !== '') ||
-    options?.dateFrom ||
-    options?.dateTo ||
-    options?.status ||
-    options?.paymentMethod
-  );
+  const isSearchMode = hasInvoiceSearchFilters(options);
 
   return useQuery({
     queryKey: ['invoices', companyId, branchId, options],
     meta: buildQueryScopeMeta(companyId, branchId),
     queryFn: () => {
-      if (!companyId) return Promise.resolve([]);
+      if (!hasNonEmptyStr(companyId)) return Promise.resolve([]);
       const effectiveLimit = options?.limit ?? 50;
       if (isSearchMode) {
         return salesService.searchSalesInvoices(companyId, {
@@ -62,13 +75,12 @@ export const useInvoices = (options?: UseInvoicesOptions) => {
         effectiveLimit
       );
     },
-    enabled: !!companyId,
+    enabled: hasNonEmptyStr(companyId),
     staleTime: isSearchMode ? 60 * 1000 : 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
     placeholderData: keepPreviousDataIfSameScope(companyId, branchId),
     retry: (failureCount, error) => shouldRetryQuery(failureCount, error),
     retryDelay: attemptIndex => Math.min(1000 * 2 ** attemptIndex, 10000),
-    // منع إعادة الجلب التلقائية عند التبديل بين نوافذ المتصفح (مكلف للـ RPC)
     refetchOnWindowFocus: false,
   });
 };
@@ -162,6 +174,37 @@ const invalidateInvoiceMutationQueries = (queryClient: ReturnType<typeof useQuer
   void queryClient.invalidateQueries({ queryKey: ['journals'] });
 };
 
+const patchUpdatedInvoiceRow = (params: {
+  row: Record<string, unknown>;
+  vars: UpdateInvoicePayload;
+  newCurrency: string;
+  newBaseTotal: number;
+  newDocTotal: number;
+  rpcRes: { exchange_rate?: number; status?: string };
+}): Record<string, unknown> => {
+  const { row, vars, newCurrency, newBaseTotal, newDocTotal, rpcRes } = params;
+  if (row.id !== vars.invoiceId) return row;
+  const isForeign = newCurrency !== 'SAR';
+  const displayTotal =
+    isForeign && Number.isFinite(newDocTotal) && newDocTotal > 0 ? newDocTotal : newBaseTotal;
+  return {
+    ...row,
+    currencyCode: newCurrency,
+    currency_code: newCurrency,
+    ...(rpcRes.exchange_rate !== undefined && rpcRes.exchange_rate > 0
+      ? { exchange_rate: rpcRes.exchange_rate }
+      : {}),
+    total: displayTotal,
+    baseTotal: newBaseTotal,
+    total_amount: newBaseTotal,
+    total_document_amount:
+      Number.isFinite(newDocTotal) && newDocTotal > 0 ? newDocTotal : newBaseTotal,
+    ...(hasNonEmptyStr(rpcRes.status) ? { status: rpcRes.status } : {}),
+    paymentMethod: vars.paymentMethod,
+    payment_method: vars.paymentMethod,
+  };
+};
+
 export const useUpdateInvoice = () => {
   const queryClient = useQueryClient();
   const { showToast } = useFeedbackStore();
@@ -173,7 +216,6 @@ export const useUpdateInvoice = () => {
     onSuccess: (res, vars) => {
       showToast('تم تعديل الفاتورة وتحديث القيود والمخزون بنجاح', 'success');
 
-      // Immediate cache patch so Sales Log & details show the new total without waiting for network
       const rpcRes = (res ?? {}) as {
         total_amount?: number;
         total_document_amount?: number;
@@ -183,45 +225,25 @@ export const useUpdateInvoice = () => {
       };
       const newBaseTotal = Number(rpcRes.total_amount);
       const newDocTotal = Number(rpcRes.total_document_amount);
-      const newCurrency = (rpcRes.currency_code || vars.currency || 'SAR').toUpperCase();
-      const hasNewTotal = Number.isFinite(newBaseTotal) && newBaseTotal >= 0;
+      const fallbackCurr = hasNonEmptyStr(vars.currency) ? vars.currency : 'SAR';
+      const newCurrency = (rpcRes.currency_code ?? fallbackCurr).toUpperCase();
 
-      if (hasNewTotal) {
+      if (Number.isFinite(newBaseTotal) && newBaseTotal >= 0) {
         queryClient.setQueriesData<unknown>({ queryKey: ['invoices'] }, (old: unknown) => {
           if (!Array.isArray(old)) return old;
-          return old.map((row: Record<string, unknown>) => {
-            if (row?.id !== vars.invoiceId) return row;
-            const isForeign = newCurrency !== 'SAR';
-            const displayTotal =
-              isForeign && Number.isFinite(newDocTotal) && newDocTotal > 0
-                ? newDocTotal
-                : newBaseTotal;
-            return {
-              ...row,
-              currencyCode: newCurrency,
-              currency_code: newCurrency,
-              ...(rpcRes.exchange_rate ? { exchange_rate: rpcRes.exchange_rate } : {}),
-              total: displayTotal,
-              baseTotal: newBaseTotal,
-              total_amount: newBaseTotal,
-              total_document_amount:
-                Number.isFinite(newDocTotal) && newDocTotal > 0 ? newDocTotal : newBaseTotal,
-              ...(rpcRes.status ? { status: rpcRes.status } : {}),
-              paymentMethod: vars.paymentMethod,
-              payment_method: vars.paymentMethod,
-            };
-          });
+          return old.map((row: Record<string, unknown>) =>
+            patchUpdatedInvoiceRow({ row, vars, newCurrency, newBaseTotal, newDocTotal, rpcRes })
+          );
         });
       }
 
-      // Drop stale invoice_details cache so re-opening details/edit fetches fresh items & totals
       queryClient.removeQueries({ queryKey: ['invoice_details', vars.invoiceId] });
       void queryClient.invalidateQueries({ queryKey: ['invoice_nav_boundaries'] });
       void queryClient.invalidateQueries({ queryKey: ['invoice_nav_adjacent'] });
       invalidateInvoiceMutationQueries(queryClient);
     },
-    onError: (error: any) => {
-      showToast(error?.message || 'فشل في تعديل الفاتورة', 'error');
+    onError: (error: unknown) => {
+      showToast(getErrMsg(error, 'فشل في تعديل الفاتورة'), 'error');
     },
   });
 };
@@ -246,13 +268,13 @@ export const useMergeInvoices = () => {
         queryClient.removeQueries({ queryKey: ['invoice_details', id] });
       });
       showToast(
-        `تم دمج ${res.merged_count} فواتير بنجاح في الفاتورة #${res.primary_invoice_number}`,
+        `تم دمج ${String(res.merged_count)} فواتير بنجاح في الفاتورة #${res.primary_invoice_number}`,
         'success'
       );
       invalidateInvoiceMutationQueries(queryClient);
     },
-    onError: (error: any) => {
-      showToast(error?.message || 'فشل في دمج الفواتير المحددة', 'error');
+    onError: (error: unknown) => {
+      showToast(getErrMsg(error, 'فشل في دمج الفواتير المحددة'), 'error');
     },
   });
 };
@@ -274,13 +296,13 @@ export const useBulkConvertInvoicesCurrency = () => {
         queryClient.removeQueries({ queryKey: ['invoice_details', id] });
       });
       showToast(
-        `تم تحويل عملة ${res.converted_count} فاتورة إلى ${res.target_currency} بنجاح`,
+        `تم تحويل عملة ${String(res.converted_count)} فاتورة إلى ${res.target_currency} بنجاح`,
         'success'
       );
       invalidateInvoiceMutationQueries(queryClient);
     },
-    onError: (error: any) => {
-      showToast(error?.message || 'فشل في تحويل عملة الفواتير المحددة', 'error');
+    onError: (error: unknown) => {
+      showToast(getErrMsg(error, 'فشل في تحويل عملة الفواتير المحددة'), 'error');
     },
   });
 };

@@ -316,6 +316,9 @@ export class GoogleDriveBackupWorker {
   async *streamSnapshotChunks(headers) {
     let totalRows = 0;
     const exportedAt = new Date().toISOString();
+    if (headers && !String(this.config.companyId || '').trim()) {
+      throw new Error('EDGE_COMPANY_ID is required for cloud backup');
+    }
     yield `{"version":"3.0-stream","companyId":${JSON.stringify(this.config.companyId)},"branchCode":${JSON.stringify(this.config.branchCode)},"exportedAt":${JSON.stringify(exportedAt)},"tables":{`;
 
     if (headers) {
@@ -392,7 +395,7 @@ export class GoogleDriveBackupWorker {
   }
 
   async logBackupRun(payload) {
-    const headers = this.syncWorker.getAuthHeaders();
+    const headers = this.syncWorker.getAuthHeaders({ preferServiceRole: true });
     if (!headers) return;
     try {
       await this.fetchImpl(`${this.config.supabaseUrl}/rest/v1/system_backup_runs`, {
@@ -431,7 +434,7 @@ export class GoogleDriveBackupWorker {
     let localArchiveReady = false;
 
     try {
-      const headers = this.syncWorker.getAuthHeaders();
+      const headers = this.syncWorker.getAuthHeaders({ preferServiceRole: true, userId });
       this._lastExportedRowCount = 0;
 
       const source = Readable.from(this.streamSnapshotChunks(headers));

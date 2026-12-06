@@ -27,8 +27,6 @@
   "src/core/store/connectionStore.ts": 0,
   "src/core/store/navigationStore.ts": 7,
   "src/core/store/searchStore.ts": 0,
-  "src/core/sync/offlineMutationQueue.test.ts": 11,
-  "src/core/sync/offlineMutationQueue.ts": 20,
   "src/core/types.ts": 0,
   "src/core/types/common.ts": 1,
   "src/core/types/supabase-helpers.ts": 0,

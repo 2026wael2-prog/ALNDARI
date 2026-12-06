@@ -369,18 +369,17 @@ export const resolveAutoExchangeRate = (
   ratesList: Array<{ currency_code: string; rate_to_base: number }> = [],
   currencyList?: Array<{ code: string; exchange_operator?: 'multiply' | 'divide' }>
 ): number => {
-  if (!currencyCode) return 1;
+  if (currencyCode === null || currencyCode === undefined || currencyCode.trim() === '') return 1;
   const code = currencyCode.toUpperCase().trim();
   if (code === 'SAR') return 1;
 
   const currencyConfig = currencyList?.find(c => c.code.toUpperCase() === code);
-  const operator = currencyConfig?.exchange_operator || getDefaultExchangeOperator(code);
+  const operator = currencyConfig?.exchange_operator ?? getDefaultExchangeOperator(code);
 
   const rateRow = ratesList.find(r => r.currency_code.toUpperCase() === code);
-  if (rateRow && Number(rateRow.rate_to_base) > 0) {
-    const rawRate = Number(rateRow.rate_to_base);
+  if (rateRow && rateRow.rate_to_base > 0) {
+    const rawRate = rateRow.rate_to_base;
     if (operator === 'divide') {
-      // If stored as inverse (e.g. 0.002439 or 0.002326 for 1/market_rate)
       return rawRate < 1 ? Math.round(1 / rawRate) : rawRate;
     }
     return rawRate;

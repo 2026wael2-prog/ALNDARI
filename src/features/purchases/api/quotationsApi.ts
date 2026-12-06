@@ -107,6 +107,7 @@ export const purchaseQuotationsApi = {
         p_delivery_terms: dto.deliveryTerms ?? null,
         p_payment_terms: dto.paymentTerms ?? null,
         p_rfq_group_id: rfqGroupId,
+        p_branch_id: dto.branchId ?? null,
       });
 
       if (!rpcError && rpcData) {
@@ -128,6 +129,7 @@ export const purchaseQuotationsApi = {
 
     const headerPayload: Database['public']['Tables']['quotations']['Insert'] = {
       company_id: companyId,
+      branch_id: dto.branchId ?? null,
       quotation_number: quotationNumber,
       type: 'purchase',
       status: 'draft',

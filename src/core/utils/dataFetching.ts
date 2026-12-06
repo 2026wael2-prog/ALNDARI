@@ -161,20 +161,33 @@ const normalizeRpcPagesOptions = <T>(
   };
 };
 
+export interface RpcPaginationError {
+  message?: string;
+  code?: string;
+  details?: string;
+  hint?: string;
+}
+
+export type RpcCapableClient =
+  | SupabaseClient
+  | { rpc: (fn: string, args: Record<string, unknown>) => unknown };
+
 interface RpcPageQueryHandle {
   order?: (col: string, opts: { ascending: boolean }) => unknown;
   range?: (from: number, to: number) => Promise<{ data: unknown; error: unknown }>;
 }
 
 const runSingleRpcPage = async (params: {
-  client: SupabaseClient;
+  client: RpcCapableClient;
   fnName: string;
   args: Record<string, unknown>;
   orderColumns: string[];
   from: number;
   pageSize: number;
 }): Promise<{ data: unknown; error: unknown }> => {
-  let query = params.client.rpc(params.fnName, params.args) as unknown as RpcPageQueryHandle;
+  let query = (
+    params.client as { rpc: (fn: string, a: Record<string, unknown>) => unknown }
+  ).rpc(params.fnName, params.args) as RpcPageQueryHandle;
   for (const col of params.orderColumns) {
     if (typeof query.order === 'function') {
       query = query.order(col, { ascending: true }) as RpcPageQueryHandle;
@@ -193,11 +206,11 @@ const hasRpcError = (error: unknown): boolean => error !== null && error !== und
  * ordering so large datasets (e.g. >1,000 party balances/currencies) are never truncated.
  */
 export const fetchAllRpcPages = async <T = Record<string, unknown>>(
-  client: SupabaseClient,
+  client: RpcCapableClient,
   fnName: string,
   args: Record<string, unknown>,
   orderOrOptions: string[] | FetchRpcPagesOptions<T> = ['party_id']
-): Promise<{ data: T[]; error: unknown }> => {
+): Promise<{ data: T[]; error: RpcPaginationError | null }> => {
   const { orderColumns, pageSize, mapRow } = normalizeRpcPagesOptions(orderOrOptions);
   const allRows: T[] = [];
   let from = 0;
@@ -214,7 +227,7 @@ export const fetchAllRpcPages = async <T = Record<string, unknown>>(
     });
 
     if (hasRpcError(error)) {
-      return { data: allRows, error: allRows.length > 0 ? null : error };
+      return { data: allRows, error: error as RpcPaginationError };
     }
     const rawBatch = Array.isArray(data) ? data : [];
     const batch = mapRow
@@ -255,7 +268,7 @@ export const fetchAllQueryPages = async <T>(
     const { data, error } = await buildPageQuery(from, to);
 
     if (hasRpcError(error)) {
-      return { data: allRows, error: allRows.length > 0 ? null : error };
+      return { data: allRows, error };
     }
 
     const batch = Array.isArray(data) ? data : [];

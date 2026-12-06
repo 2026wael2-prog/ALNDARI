@@ -491,7 +491,10 @@ async function decodeWithAI(vin: string, provider?: string, model?: string) {
   let apiKey: string | undefined;
   let baseURL: string;
   let defaultHeaders: Record<string, string> = {};
-  let selectedProvider = provider ?? 'openrouter';
+  let selectedProvider = typeof provider === 'string' && provider.trim() ? provider.trim() : 'openrouter';
+  if (selectedProvider !== 'deepseek' && selectedProvider !== 'openrouter') {
+    selectedProvider = 'openrouter';
+  }
 
   if (selectedProvider === 'deepseek') {
     apiKey = Deno.env.get('DEEPSEEK_API_KEY');
@@ -526,7 +529,9 @@ async function decodeWithAI(vin: string, provider?: string, model?: string) {
       'anthropic/claude-3.5-sonnet',
     ]),
   };
-  const allowedSet = ALLOWED_MODELS_BY_PROVIDER[selectedProvider] ?? ALLOWED_MODELS_BY_PROVIDER.openrouter;
+  const allowedSet = Object.hasOwn(ALLOWED_MODELS_BY_PROVIDER, selectedProvider)
+    ? ALLOWED_MODELS_BY_PROVIDER[selectedProvider]!
+    : ALLOWED_MODELS_BY_PROVIDER.openrouter!;
   const defaultModel = selectedProvider === 'deepseek' ? 'deepseek-chat' : 'google/gemini-2.5-flash';
   const requestedModel = typeof model === 'string' ? model.trim() : '';
   const modelId = requestedModel && allowedSet.has(requestedModel) ? requestedModel : defaultModel;

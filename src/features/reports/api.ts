@@ -102,69 +102,45 @@ export const reportsApi = {
    * Fetch accounting data with journal lines
    */
   getAccountingData: async (companyId: string, branchId?: string | null) => {
-    let accountsQuery = supabase
-      .from('accounts')
-      .select(
-        `
-          id, code, name_ar, type,
-          journal_entry_lines (
-            debit_amount, credit_amount, deleted_at,
-            journal_entries!inner ( entry_date, status, branch_id, deleted_at, reference_type, description )
-          )
-        `
-      )
-      .eq('company_id', companyId)
-      .is('deleted_at', null)
-      .is('journal_entry_lines.deleted_at', null)
-      .is('journal_entry_lines.journal_entries.deleted_at', null)
-      .eq('journal_entry_lines.journal_entries.status', 'posted');
-
-    if (branchId) {
-      accountsQuery = accountsQuery.eq('journal_entry_lines.journal_entries.branch_id', branchId);
-    }
-
-    const [{ data: accounts }, balancesRes] = await Promise.all([
-      accountsQuery,
-      branchId
-        ? Promise.resolve({ data: null })
-        : supabase.from('account_balances').select('account_id, balance').eq('company_id', companyId),
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const [{ data: accounts, error: accErr }, tbRes] = await Promise.all([
+      supabase
+        .from('accounts')
+        .select('id, code, name_ar, type')
+        .eq('company_id', companyId)
+        .is('deleted_at', null),
+      fetchAllRpcPages<{
+        account_id: string;
+        balance: number;
+      }>(
+        supabase,
+        'report_trial_balance',
+        {
+          p_company_id: companyId,
+          p_from: '1970-01-01',
+          p_to: todayStr,
+          ...(branchId !== undefined && branchId !== null && branchId !== ''
+            ? { p_branch_id: branchId }
+            : {}),
+        },
+        ['account_code', 'account_id']
+      ),
     ]);
 
-    if (!accounts) return { data: null, error: { message: 'Failed to fetch accounts' } };
+    if (accErr !== null) {
+      return { data: null, error: { message: accErr.message } };
+    }
+    if (tbRes.error !== null && tbRes.error !== undefined) {
+      return { data: null, error: tbRes.error as { message: string } };
+    }
 
-    const balanceMap = new Map(
-      (balancesRes.data ?? []).map(b => [b.account_id, Number(b.balance)])
-    );
+    const balanceMap = new Map(tbRes.data.map(b => [b.account_id, b.balance || 0]));
 
-    const merged = accounts.map(a => {
-      if (branchId) {
-        const lines = (a.journal_entry_lines ?? []) as Array<{
-          debit_amount: number | null;
-          credit_amount: number | null;
-          deleted_at?: string | null;
-          journal_entries?: {
-            deleted_at?: string | null;
-            reference_type?: string | null;
-            description?: string | null;
-          } | null;
-        }>;
-        const net = lines.reduce((sum, l) => {
-          if (l.deleted_at != null || l.journal_entries?.deleted_at != null) return sum;
-          if (
-            l.journal_entries?.reference_type === 'opening' &&
-            (l.journal_entries.description ?? '').includes('ترحيل إقفال')
-          ) {
-            return sum;
-          }
-          return sum + Number(l.debit_amount ?? 0) - Number(l.credit_amount ?? 0);
-        }, 0);
-        return { ...a, balance: net };
-      }
-      return {
-        ...a,
-        balance: (balanceMap.get(a.id) ?? 0) !== 0 ? (balanceMap.get(a.id) ?? 0) : 0,
-      };
-    });
+    const merged = accounts.map(a => ({
+      ...a,
+      journal_entry_lines: [],
+      balance: balanceMap.get(a.id) ?? 0,
+    }));
 
     return {
       data: merged as AccountWithLines[],
@@ -194,7 +170,9 @@ export const reportsApi = {
         p_company_id: companyId,
         p_from: fromDate,
         p_to: toDate,
-        ...(branchId ? { p_branch_id: branchId } : {}),
+        ...(branchId !== undefined && branchId !== null && branchId !== ''
+          ? { p_branch_id: branchId }
+          : {}),
       },
       ['account_code', 'account_id']
     );
@@ -203,31 +181,42 @@ export const reportsApi = {
 
   // جلب كشف حساب لجهة معينة (عميل أو مورد)
   getPartyLedger: async (partyId: string) => {
-    const [{ data: invoices }, { data: journals }] = await Promise.all([
+    const [{ data: invoices }, { data: rawJournals }] = await Promise.all([
       fetchAllQueryPages<PartyInvoice>(async (from, to) => {
         const firstOrd = supabase
           .from('invoices')
           .select('id, invoice_number, issue_date, total_amount, type, status')
           .eq('party_id', partyId)
+          .is('deleted_at', null)
           .neq('status', 'void')
+          .neq('status', 'cancelled')
           .order('issue_date', { ascending: true });
         return await runOrderedRangeQuery<PartyInvoice>(firstOrd, from, to);
       }),
-      fetchAllQueryPages<PartyJournal>(async (from, to) => {
-        const firstOrd = supabase
-          .from('journal_entry_lines')
-          .select(
-            `
+      fetchAllQueryPages<PartyJournal & { journal_entries?: { reference_type?: string | null; description?: string | null } }>(
+        async (from, to) => {
+          const firstOrd = supabase
+            .from('journal_entry_lines')
+            .select(
+              `
         id, debit_amount, credit_amount, description,
-        journal_entries!inner ( entry_number, entry_date, description, status )
+        journal_entries!inner ( entry_number, entry_date, description, status, reference_type )
       `
-          )
-          .eq('party_id', partyId)
-          .eq('journal_entries.status', 'posted')
-          .order('journal_entries(entry_date)', { ascending: true });
-        return await runOrderedRangeQuery<PartyJournal>(firstOrd, from, to);
-      }),
+            )
+            .eq('party_id', partyId)
+            .is('deleted_at', null)
+            .is('journal_entries.deleted_at', null)
+            .eq('journal_entries.status', 'posted')
+            .order('journal_entries(entry_date)', { ascending: true });
+          return await runOrderedRangeQuery(firstOrd, from, to);
+        }
+      ),
     ]);
+
+    const journals = rawJournals.filter(j => {
+      const je = j.journal_entries;
+      return !(je.reference_type === 'opening' && (je.description ?? '').includes('ترحيل إقفال'));
+    });
 
     return { invoices, journals };
   },
@@ -251,9 +240,11 @@ export const reportsApi = {
       .eq('journal.company_id', companyId)
       .eq('journal.status', 'posted');
 
-    if (branchId) query = query.eq('journal.branch_id', branchId);
-    if (fromDate) query = query.gte('journal.entry_date', fromDate);
-    if (toDate) query = query.lte('journal.entry_date', toDate);
+    if (branchId !== undefined && branchId !== null && branchId !== '') {
+      query = query.eq('journal.branch_id', branchId);
+    }
+    if (fromDate !== undefined && fromDate !== '') query = query.gte('journal.entry_date', fromDate);
+    if (toDate !== undefined && toDate !== '') query = query.lte('journal.entry_date', toDate);
 
     return (await query) as unknown as {
       data: JournalLineRaw[] | null;
@@ -292,25 +283,34 @@ export const reportsApi = {
 
     const fetchBalancesFast = async (): Promise<{
       data: Array<{ party_id: string; balance: number }> | null;
+      error: unknown;
     }> => {
-      if (branchId) {
-        const { data: canonData, error: canonErr } = await (
-          supabase.rpc as unknown as (
-            fn: string,
-            args: Record<string, unknown>
-          ) => PromiseLike<{ data: unknown; error: { code?: string } | null }>
-        )('fn_canonical_party_balances', {
+      const { data: canonData, error: canonErr } = await fetchAllRpcPages<{
+        party_id: string;
+        net_base_balance: number;
+      }>(
+        supabase,
+        'fn_canonical_party_balances',
+        {
           p_company_id: companyId,
-          p_branch_id: branchId,
-        });
-        if (!canonErr && Array.isArray(canonData)) {
-          return {
-            data: (canonData as Array<{ party_id: string; net_base_balance: number }>).map(r => ({
-              party_id: r.party_id,
-              balance: Number(r.net_base_balance) || 0,
-            })),
-          };
-        }
+          p_branch_id: branchId ?? null,
+        },
+        ['party_id']
+      );
+
+      if (!canonErr) {
+        return {
+          data: canonData.map(r => ({
+            party_id: r.party_id,
+            balance: Number(r.net_base_balance) || 0,
+          })),
+          error: null,
+        };
+      }
+
+      // Never fall back to company-wide balances when filtering a single branch
+      if (branchId) {
+        return { data: null, error: canonErr };
       }
 
       const { data: jsonData, error: jsonErr } = await (
@@ -321,7 +321,7 @@ export const reportsApi = {
       )('get_party_balances_by_company_json', { p_company_id: companyId });
 
       if (!jsonErr && Array.isArray(jsonData)) {
-        return { data: jsonData as Array<{ party_id: string; balance: number }> };
+        return { data: jsonData as Array<{ party_id: string; balance: number }>, error: null };
       }
 
       return await fetchAllRpcPages<{ party_id: string; balance: number }>(
@@ -332,12 +332,15 @@ export const reportsApi = {
       );
     };
 
-    const [{ data: parties }, { data: balances }] = await Promise.all([
-      fetchAllPartiesRows(),
-      fetchBalancesFast(),
-    ]);
+    const [{ data: parties, error: partiesErr }, { data: balances, error: balancesErr }] =
+      await Promise.all([fetchAllPartiesRows(), fetchBalancesFast()]);
 
-    if (!parties) return { data: null, error: { message: 'Failed to fetch parties' } };
+    if (partiesErr || !parties) {
+      return { data: null, error: partiesErr ?? { message: 'Failed to fetch parties' } };
+    }
+    if (balancesErr) {
+      return { data: null, error: balancesErr as { message: string } };
+    }
 
     const balanceMap = new Map((balances ?? []).map(b => [b.party_id, Number(b.balance)]));
 
@@ -510,7 +513,7 @@ export const reportsApi = {
         } catch (convErr) {
           logger.error(
             'reportsApi',
-            `Invalid FX rate for unallocated receipt party=${r.party_id} currency=${curr}:`,
+            `Invalid FX rate for unallocated receipt party=${r.party_id ?? 'unknown'} currency=${curr}:`,
             convErr
           );
           return null;
@@ -551,7 +554,7 @@ export const reportsApi = {
         .not('invoice_number', 'ilike', '%-INT')
         .gte('issue_date', fromDateISO);
 
-      if (branchId) {
+      if (branchId !== undefined && branchId !== null && branchId !== '') {
         query = query.eq('branch_id', branchId);
       }
 
@@ -585,7 +588,9 @@ export const reportsApi = {
       p_company_id: companyId,
       p_from: fromDateISO,
       p_to: toDateISO,
-      ...(branchId ? { p_branch_id: branchId } : {}),
+      ...(branchId !== undefined && branchId !== null && branchId !== ''
+        ? { p_branch_id: branchId }
+        : {}),
     });
   },
 
@@ -594,7 +599,23 @@ export const reportsApi = {
     fromDateISO: string,
     branchId?: string | null
   ) => {
-    const res = await fetchAllQueryPages<any>(async (from, to) => {
+    interface ExpenseLineRow {
+      id: string;
+      debit_amount: number;
+      credit_amount: number;
+      description: string | null;
+      branch_id: string | null;
+      account: { id: string; code: string; name_ar: string; type: string };
+      journal: {
+        id: string;
+        entry_date: string;
+        status: string;
+        company_id: string;
+        branch_id: string | null;
+        reference_type?: string | null;
+      };
+    }
+    const res = await fetchAllQueryPages<ExpenseLineRow>(async (from, to) => {
       let query = supabase
         .from('journal_entry_lines')
         .select(
@@ -613,26 +634,23 @@ export const reportsApi = {
         .not('account.code', 'like', '51%')
         .gte('journal.entry_date', fromDateISO);
 
-      if (branchId) {
+      if (branchId !== undefined && branchId !== null && branchId !== '') {
         query = query.eq('journal.branch_id', branchId);
       }
 
-      return await runOrderedRangeQuery(
+      return await runOrderedRangeQuery<ExpenseLineRow>(
         query.order('id', { ascending: true }),
         from,
         to,
         ''
       );
     });
-    if (res.error || !Array.isArray(res.data)) {
+    if (res.error !== null && res.error !== undefined) {
       return res;
     }
-    // Exclude year-end closing entries (NULL-safe) so closed fiscal years don't zero out operational expenses
     return {
       ...res,
-      data: res.data.filter(
-        (row: any) => row?.journal?.reference_type !== 'fiscal_year_closing'
-      ),
+      data: res.data.filter(row => row.journal.reference_type !== 'fiscal_year_closing'),
     };
   },
 };

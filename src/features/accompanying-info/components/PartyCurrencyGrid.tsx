@@ -43,12 +43,12 @@ export const PartyCurrencyGrid: React.FC<PartyCurrencyGridProps> = ({ data }) =>
 
               {/* شبكة الإكسل لبيانات العملة */}
               <div className="grid grid-cols-2 gap-y-2 pe-2 font-mono text-xs">
-                <span className="text-slate-600 dark:text-slate-400">مجموع مدين:</span>
+                <span className="text-slate-600 dark:text-slate-400">صافي مدين:</span>
                 <span className="text-end font-semibold text-blue-600 dark:text-blue-400">
                   {curr.total_debit.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                 </span>
 
-                <span className="text-slate-600 dark:text-slate-400">مجموع دائن:</span>
+                <span className="text-slate-600 dark:text-slate-400">صافي دائن:</span>
                 <span className="text-end font-semibold text-emerald-600 dark:text-emerald-400">
                   {curr.total_credit.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                 </span>

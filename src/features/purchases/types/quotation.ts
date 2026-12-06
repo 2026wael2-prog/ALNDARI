@@ -57,6 +57,7 @@ export interface CreatePurchaseQuotationDTO {
   currencyCode?: string | undefined;
   exchangeRate?: number | undefined;
   rfqGroupId?: string | undefined;
+  branchId?: string | null | undefined;
 }
 
 /**

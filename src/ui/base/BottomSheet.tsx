@@ -24,33 +24,33 @@ const heightMap: Record<string, string> = {
 
 function useBottomSheetEffect(
   isOpen: boolean,
-  onClose: () => void,
+  onCloseRef: React.RefObject<() => void>,
   setIsAnimating: (animating: boolean) => void
 ): void {
   useEffect(() => {
     if (isOpen) {
       setIsAnimating(true);
+      const prevOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
       const handleKeyDown = (e: KeyboardEvent): void => {
         if (e.key === 'Escape') {
           e.stopPropagation();
-          onClose();
+          onCloseRef.current();
         }
       };
       window.addEventListener('keydown', handleKeyDown);
       return (): void => {
         window.removeEventListener('keydown', handleKeyDown);
-        document.body.style.overflow = '';
+        document.body.style.overflow = prevOverflow;
       };
     }
     const timer = setTimeout(() => {
       setIsAnimating(false);
     }, 300);
-    document.body.style.overflow = '';
     return (): void => {
       clearTimeout(timer);
     };
-  }, [isOpen, onClose, setIsAnimating]);
+  }, [isOpen, onCloseRef, setIsAnimating]);
 }
 
 const BottomSheet: React.FC<BottomSheetProps> = ({
@@ -64,21 +64,27 @@ const BottomSheet: React.FC<BottomSheetProps> = ({
   const [isAnimating, setIsAnimating] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const touchStartY = useRef(0);
   const touchMoveY = useRef(0);
+  const swipeClosedRef = useRef(false);
 
-  useBottomSheetEffect(isOpen, onClose, setIsAnimating);
+  useBottomSheetEffect(isOpen, onCloseRef, setIsAnimating);
 
   if (!isOpen && !isAnimating) return null;
 
   const handleTouchStart = (e: React.TouchEvent): void => {
     touchStartY.current = e.touches[0].clientY;
+    swipeClosedRef.current = false;
   };
 
   const handleTouchMove = (e: React.TouchEvent): void => {
+    if (swipeClosedRef.current) return;
     touchMoveY.current = e.touches[0].clientY;
     const delta = touchMoveY.current - touchStartY.current;
     if ((contentRef.current?.scrollTop ?? 0) <= 0 && delta > 80) {
+      swipeClosedRef.current = true;
       onClose();
     }
   };

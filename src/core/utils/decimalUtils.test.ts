@@ -361,4 +361,14 @@ describe('decimalUtils convertCurrency', () => {
       })
     ).toThrow(/سعر الصرف/);
   });
+
+  it('multiplies SAR to YER when given market rate 410 (directional symmetry)', () => {
+    const res = convertCurrency({
+      amount: 100,
+      exchangeRate: 410,
+      fromCurrency: 'SAR',
+      toCurrency: 'YER',
+    });
+    expect(res.convertedAmount.toNumber()).toBe(41000);
+  });
 });

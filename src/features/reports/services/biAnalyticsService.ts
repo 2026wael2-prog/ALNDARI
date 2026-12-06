@@ -163,7 +163,8 @@ export const biAnalyticsService = {
     entityType: 'customer' | 'supplier' | 'product',
     entityId: string,
     dateFrom?: string,
-    dateTo?: string
+    dateTo?: string,
+    branchId?: string | null
   ): Promise<Entity360Profile | null> => {
     const { data, error } = await rpc('get_entity_360_profile', {
       p_company_id: companyId,
@@ -171,6 +172,7 @@ export const biAnalyticsService = {
       p_entity_id: entityId,
       p_date_from: dateFrom || null,
       p_date_to: dateTo || null,
+      p_branch_id: branchId || null,
     });
 
     if (error) {

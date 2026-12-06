@@ -198,6 +198,8 @@ export const salesService = {
           unitPrice: i.unitPrice,
         })),
         paymentMethod: payload.paymentMethod,
+        ...(payload.currency ? { currencyCode: payload.currency } : {}),
+        ...(payload.exchangeRate !== undefined ? { exchangeRate: payload.exchangeRate } : {}),
       })
     );
 

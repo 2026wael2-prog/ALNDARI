@@ -33,6 +33,28 @@ interface Size {
 }
 
 let openModalStackCounter = 0;
+const activeModalStack: number[] = [];
+
+function registerActiveModal(order: number): void {
+  const existingIdx = activeModalStack.indexOf(order);
+  if (existingIdx !== -1) {
+    activeModalStack.splice(existingIdx, 1);
+  }
+  activeModalStack.push(order);
+}
+
+function unregisterActiveModal(order: number): void {
+  const existingIdx = activeModalStack.indexOf(order);
+  if (existingIdx !== -1) {
+    activeModalStack.splice(existingIdx, 1);
+  }
+}
+
+function isTopmostActiveModal(order: number): boolean {
+  return (
+    activeModalStack.length > 0 && activeModalStack[activeModalStack.length - 1] === order
+  );
+}
 
 /**
  * Allocates the next ascending z-index for custom overlay dialogs (e.g. ProductDetailModal)
@@ -102,9 +124,8 @@ function useModalFocusTrap(
       if (focusables.length > 0) focusables[0].focus();
     }
 
-    const handleTrapKeyDown = createModalFocusTrapHandler(
-      dialogEl,
-      () => stackOrder === openModalStackCounter
+    const handleTrapKeyDown = createModalFocusTrapHandler(dialogEl, () =>
+      isTopmostActiveModal(stackOrder)
     );
     window.addEventListener('keydown', handleTrapKeyDown);
     return (): void => {
@@ -160,19 +181,30 @@ const Modal: React.FC<ModalProps> = ({
     initialY: number;
   } | null>(null);
 
-  // Reset state & assign ascending stack z-index when modal opens so child modals always appear above fullscreen parent modals
+  // Reset state & maintain active modal stack so closing a child modal restores parent Escape/focus-trap
   useEffect(() => {
-    if (isOpen && !wasOpenRef.current) {
+    if (!isOpen) {
+      wasOpenRef.current = false;
+      return undefined;
+    }
+
+    let order = stackOrder;
+    if (!wasOpenRef.current || order === 0) {
       openModalStackCounter += 1;
-      setStackOrder(openModalStackCounter);
+      order = openModalStackCounter;
+      setStackOrder(order);
     }
-    if (isOpen) {
-      setPosition(null);
-      setCustomSize(null);
-      setIsMaximized(size === 'full');
-    }
-    wasOpenRef.current = isOpen;
-  }, [isOpen, size]);
+
+    registerActiveModal(order);
+    setPosition(null);
+    setCustomSize(null);
+    setIsMaximized(size === 'full');
+    wasOpenRef.current = true;
+
+    return () => {
+      unregisterActiveModal(order);
+    };
+  }, [isOpen, size, stackOrder]);
 
   // Trap Tab focus inside topmost modal and restore prior focus on close
   useModalFocusTrap(isOpen, modalRef, stackOrder);
@@ -181,7 +213,7 @@ const Modal: React.FC<ModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && stackOrder === openModalStackCounter) {
+      if (e.key === 'Escape' && isTopmostActiveModal(stackOrder)) {
         e.stopPropagation();
         onCloseRef.current();
       }

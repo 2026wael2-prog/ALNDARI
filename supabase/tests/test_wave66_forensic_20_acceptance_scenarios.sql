@@ -165,10 +165,9 @@ BEGIN
 
   -- 4 & 5. Purchase credit & cash + single JE verification
   v_pur_id := (public.commit_purchase_invoice(
-    p_company_id := v_company, p_party_id := v_supp1, p_branch_id := v_b1,
-    p_invoice_date := '2026-06-03', p_payment_method := 'credit',
-    p_items := jsonb_build_array(jsonb_build_object('product_id', v_prod, 'quantity', 5, 'cost_price', 60)),
-    p_idempotency_key := 'f-credit-pur-1'
+    p_company_id := v_company, p_user_id := v_user, p_supplier_id := v_supp1, p_branch_id := v_b1,
+    p_issue_date := '2026-06-03', p_payment_method := 'credit',
+    p_items := jsonb_build_array(jsonb_build_object('product_id', v_prod, 'quantity', 5, 'cost_price', 60))
   )->>'id')::uuid;
 
   SELECT net_base_balance INTO v_bal FROM public.fn_canonical_party_balances(v_company, v_b1, '2026-12-31') WHERE party_id = v_supp1;
@@ -398,9 +397,28 @@ BEGIN
     IF (v_audit_res -> 'gl_control_accounts') IS NULL THEN
       RAISE EXCEPTION 'Scenario 24 FAIL: audit_accounting_consistency missing gl_control_accounts';
     END IF;
+
+    -- Scenario 25: Closed FY 2025 Trial Balance must remain strictly balanced (DR = CR)
+    SELECT COALESCE(SUM(total_debit), 0), COALESCE(SUM(total_credit), 0)
+    INTO v_tb_dr, v_tb_cr
+    FROM public.report_trial_balance(v_company, '2025-01-01', '2025-12-31', NULL);
+    IF ABS(v_tb_dr - v_tb_cr) > 0.01 THEN
+      RAISE EXCEPTION 'Scenario 25 FAIL: Closed FY 2025 Trial Balance unbalanced: DR=% CR=%', v_tb_dr, v_tb_cr;
+    END IF;
+
+    -- Scenario 26: update_purchase_invoice_v2 updates AP & stock atomically
+    PERFORM public.update_purchase_invoice_v2(
+      v_pur_id, v_supp1, '2026-06-03', NULL,
+      jsonb_build_array(jsonb_build_object('product_id', v_prod, 'quantity', 6, 'unit_price', 60)),
+      'credit', 'تعديل فاتورة مشتريات', 'SAR', 1, v_b1, NULL, 0
+    );
+    SELECT net_base_balance INTO v_bal FROM public.fn_canonical_party_balances(v_company, v_b1, '2026-12-31') WHERE party_id = v_supp1;
+    IF ROUND(COALESCE(v_bal, 0), 2) <> -360.00 THEN
+      RAISE EXCEPTION 'Scenario 26 FAIL: Expected supplier AP -360.00 after update_purchase_invoice_v2, got %', v_bal;
+    END IF;
   END;
 
-  RAISE NOTICE 'ALL 24 FORENSIC ACCEPTANCE SCENARIOS PASSED!';
+  RAISE NOTICE 'ALL 26 FORENSIC ACCEPTANCE SCENARIOS PASSED!';
 END $forensic$;
 
 ROLLBACK;

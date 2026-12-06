@@ -3,6 +3,11 @@ import { Layers, Plus, Search, Trash2 } from 'lucide-react';
 import { useProductSearch, type ProductSearchResult } from '../../hooks/useProductSearch';
 import { cn, formatCurrency } from '../../../../core/utils';
 import { EntityInfoDot } from '../../../entity-inspector';
+import {
+  focusGridCell,
+  focusGridCellAfterRender,
+  shouldNavigateHorizontally,
+} from '../../../../core/utils/gridKeyboardNav';
 import { CalculatorInput } from '@/ui/common/CalculatorInput';
 import {
   TableSettingsButton,
@@ -184,57 +189,50 @@ export const EditInvoiceItemsSection: React.FC<EditInvoiceItemsSectionProps> = (
     const colIndex = navigationFields.indexOf(field);
 
     const target = e.target as HTMLInputElement;
-    const isReadOnly = target.readOnly;
-    const hasFullSelection =
-      target.selectionStart === 0 && target.selectionEnd === target.value.length;
-    const isAtStart = target.selectionStart === 0 && target.selectionEnd === 0;
-    const isAtEnd =
-      target.selectionStart === target.value.length && target.selectionEnd === target.value.length;
-    const isEmpty = target.value.trim() === '';
 
     switch (e.key) {
       case 'ArrowUp':
         e.preventDefault();
-        moveFocus(Math.max(0, rowIndex - 1), field);
+        focusGridCell(tableRef.current, Math.max(0, rowIndex - 1), field);
         break;
       case 'ArrowDown':
         e.preventDefault();
         if (rowIndex === items.length - 1) {
           const newIdx = onAddEmptyRow();
-          setTimeout(() => moveFocus(newIdx, 'name'), 50);
+          focusGridCellAfterRender(() => tableRef.current, newIdx, 'name');
         } else {
-          moveFocus(rowIndex + 1, field);
+          focusGridCell(tableRef.current, rowIndex + 1, field);
         }
         break;
       case 'ArrowLeft':
-        if (isReadOnly || hasFullSelection || isAtEnd || isEmpty || e.ctrlKey || e.altKey) {
+        if (shouldNavigateHorizontally(target, 'ArrowLeft', e)) {
           e.preventDefault();
           if (colIndex < navigationFields.length - 1) {
-            moveFocus(rowIndex, navigationFields[colIndex + 1]);
+            focusGridCell(tableRef.current, rowIndex, navigationFields[colIndex + 1]);
           } else if (rowIndex < items.length - 1) {
-            moveFocus(rowIndex + 1, navigationFields[0]);
+            focusGridCell(tableRef.current, rowIndex + 1, navigationFields[0]);
           }
         }
         break;
       case 'ArrowRight':
-        if (isReadOnly || hasFullSelection || isAtStart || isEmpty || e.ctrlKey || e.altKey) {
+        if (shouldNavigateHorizontally(target, 'ArrowRight', e)) {
           e.preventDefault();
           if (colIndex > 0) {
-            moveFocus(rowIndex, navigationFields[colIndex - 1]);
+            focusGridCell(tableRef.current, rowIndex, navigationFields[colIndex - 1]);
           } else if (rowIndex > 0) {
-            moveFocus(rowIndex - 1, navigationFields[navigationFields.length - 1]);
+            focusGridCell(tableRef.current, rowIndex - 1, navigationFields[navigationFields.length - 1]);
           }
         }
         break;
       case 'Enter':
         e.preventDefault();
         if (colIndex < navigationFields.length - 1) {
-          moveFocus(rowIndex, navigationFields[colIndex + 1]);
+          focusGridCell(tableRef.current, rowIndex, navigationFields[colIndex + 1]);
         } else if (rowIndex === items.length - 1) {
           const newIdx = onAddEmptyRow();
-          setTimeout(() => moveFocus(newIdx, 'name'), 50);
+          focusGridCellAfterRender(() => tableRef.current, newIdx, 'name');
         } else {
-          moveFocus(rowIndex + 1, navigationFields[0]);
+          focusGridCell(tableRef.current, rowIndex + 1, navigationFields[0]);
         }
         break;
       case 'Tab': {

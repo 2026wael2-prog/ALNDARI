@@ -11,6 +11,11 @@ import {
 import { cn } from '../../../../core/utils';
 import { logger } from '../../../../core/utils/logger';
 import { STORAGE_KEYS } from '../../../../core/constants';
+import {
+  focusGridCell,
+  focusGridCellAfterRender,
+  shouldNavigateHorizontally,
+} from '../../../../core/utils/gridKeyboardNav';
 import InvoiceRow from './InvoiceRow';
 
 const ProductSelectionModal = lazy(() => import('./ProductSelectionModal'));
@@ -189,24 +194,14 @@ const InteractiveInvoiceTable: React.FC = () => {
     const colIndex = navigationFields.indexOf(field);
 
     const moveFocus = (row: number, colField: keyof SalesCartItem | 'total') => {
-      setTimeout(() => {
-        const nextCell =
-          tableRef.current?.querySelector<HTMLInputElement>(
-            `[data-row-index="${row}"][data-col-field="${colField}"]`
-          ) ?? null;
-        nextCell?.focus();
-        if (nextCell) nextCell.select();
-      }, 20);
+      focusGridCell(tableRef.current, row, colField);
+    };
+
+    const moveFocusNewRow = (row: number, colField: keyof SalesCartItem | 'total') => {
+      focusGridCellAfterRender(() => tableRef.current, row, colField);
     };
 
     const target = e.target as HTMLInputElement;
-    const isReadOnly = target.readOnly;
-    const hasFullSelection =
-      target.selectionStart === 0 && target.selectionEnd === target.value.length;
-    const isAtStart = target.selectionStart === 0 && target.selectionEnd === 0;
-    const isAtEnd =
-      target.selectionStart === target.value.length && target.selectionEnd === target.value.length;
-    const isEmpty = target.value.trim() === '';
 
     switch (e.key) {
       case 'ArrowUp':
@@ -218,9 +213,7 @@ const InteractiveInvoiceTable: React.FC = () => {
         e.preventDefault();
         if (rowIndex === items.length - 1) {
           addItem();
-          setTimeout(() => {
-            moveFocus(rowIndex + 1, 'name');
-          }, 60);
+          moveFocusNewRow(rowIndex + 1, 'name');
         } else {
           moveFocus(rowIndex + 1, field);
         }
@@ -228,15 +221,13 @@ const InteractiveInvoiceTable: React.FC = () => {
 
       case 'ArrowLeft':
         // In RTL: Left arrow navigates forward (name -> quantity -> price -> discount -> total)
-        if (isReadOnly || hasFullSelection || isAtEnd || isEmpty || e.ctrlKey || e.altKey) {
+        if (shouldNavigateHorizontally(target, 'ArrowLeft', e)) {
           e.preventDefault();
           if (colIndex < navigationFields.length - 1) {
             moveFocus(rowIndex, navigationFields[colIndex + 1]);
           } else if (rowIndex === items.length - 1) {
             addItem();
-            setTimeout(() => {
-              moveFocus(rowIndex + 1, 'name');
-            }, 60);
+            moveFocusNewRow(rowIndex + 1, 'name');
           } else {
             moveFocus(rowIndex + 1, navigationFields[0]);
           }
@@ -245,7 +236,7 @@ const InteractiveInvoiceTable: React.FC = () => {
 
       case 'ArrowRight':
         // In RTL: Right arrow navigates backward (total -> discount -> price -> quantity -> name)
-        if (isReadOnly || hasFullSelection || isAtStart || isEmpty || e.ctrlKey || e.altKey) {
+        if (shouldNavigateHorizontally(target, 'ArrowRight', e)) {
           e.preventDefault();
           if (colIndex > 0) {
             moveFocus(rowIndex, navigationFields[colIndex - 1]);
@@ -261,9 +252,7 @@ const InteractiveInvoiceTable: React.FC = () => {
           moveFocus(rowIndex, navigationFields[colIndex + 1]);
         } else if (rowIndex === items.length - 1) {
           addItem();
-          setTimeout(() => {
-            moveFocus(rowIndex + 1, 'name');
-          }, 60);
+          moveFocusNewRow(rowIndex + 1, 'name');
         } else {
           moveFocus(rowIndex + 1, navigationFields[0]);
         }
@@ -276,9 +265,7 @@ const InteractiveInvoiceTable: React.FC = () => {
           moveFocus(rowIndex, navigationFields[nextColIndex]);
         } else if (!e.shiftKey && rowIndex === items.length - 1) {
           addItem();
-          setTimeout(() => {
-            moveFocus(rowIndex + 1, 'name');
-          }, 60);
+          moveFocusNewRow(rowIndex + 1, 'name');
         } else if (!e.shiftKey) {
           moveFocus(rowIndex + 1, navigationFields[0]);
         } else if (e.shiftKey && rowIndex > 0) {

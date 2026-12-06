@@ -3,6 +3,11 @@ import { useCallback, useState } from 'react';
 import type React from 'react';
 import type { PurchaseInvoiceItem } from '../../store';
 import type { Product } from '../../../inventory/types';
+import {
+  focusGridCell,
+  focusGridCellAfterRender,
+  shouldNavigateHorizontally,
+} from '../../../../core/utils/gridKeyboardNav';
 
 interface ModalState {
   isOpen: boolean;
@@ -24,10 +29,7 @@ interface UsePurchaseTableKeyboardArgs {
 export type PurchaseNavigationField = keyof PurchaseInvoiceItem | 'total';
 
 const focusCell = (tableRef: TableRef, row: number, field: PurchaseNavigationField): void => {
-  const selector = `[data-row-index="${row.toString()}"][data-col-field="${field}"]`;
-  const cell = tableRef.current?.querySelector<HTMLInputElement>(selector);
-  cell?.focus();
-  cell?.select();
+  focusGridCell(tableRef.current, row, field);
 };
 
 export const usePurchaseTableKeyboard = ({
@@ -81,16 +83,11 @@ export const usePurchaseTableKeyboard = ({
       const move = (row: number, nextField: PurchaseNavigationField): void => {
         focusCell(tableRef, row, nextField);
       };
+      const moveNewRow = (row: number, nextField: PurchaseNavigationField): void => {
+        focusGridCellAfterRender(() => tableRef.current, row, nextField);
+      };
 
       const target = event.target as HTMLInputElement;
-      const isReadOnly = target.readOnly;
-      const hasFullSelection =
-        target.selectionStart === 0 && target.selectionEnd === target.value.length;
-      const isAtStart = target.selectionStart === 0 && target.selectionEnd === 0;
-      const isAtEnd =
-        target.selectionStart === target.value.length &&
-        target.selectionEnd === target.value.length;
-      const isEmpty = target.value.trim() === '';
 
       switch (event.key) {
         case 'ArrowUp':
@@ -102,9 +99,7 @@ export const usePurchaseTableKeyboard = ({
           event.preventDefault();
           if (rowIndex === itemCount - 1) {
             addItem();
-            window.setTimeout(() => {
-              move(rowIndex + 1, 'name');
-            }, 60);
+            moveNewRow(rowIndex + 1, 'name');
           } else {
             move(rowIndex + 1, field);
           }
@@ -112,22 +107,13 @@ export const usePurchaseTableKeyboard = ({
 
         case 'ArrowLeft':
           // In RTL layout, moving Left is forward: name -> quantity -> costPrice -> (discount) -> total
-          if (
-            isReadOnly ||
-            hasFullSelection ||
-            isAtEnd ||
-            isEmpty ||
-            event.ctrlKey ||
-            event.altKey
-          ) {
+          if (shouldNavigateHorizontally(target, 'ArrowLeft', event)) {
             event.preventDefault();
             if (columnIndex < fieldsOrder.length - 1) {
               move(rowIndex, fieldsOrder[columnIndex + 1]);
             } else if (rowIndex === itemCount - 1) {
               addItem();
-              window.setTimeout(() => {
-                move(rowIndex + 1, 'name');
-              }, 60);
+              moveNewRow(rowIndex + 1, 'name');
             } else {
               move(rowIndex + 1, fieldsOrder[0]);
             }
@@ -136,14 +122,7 @@ export const usePurchaseTableKeyboard = ({
 
         case 'ArrowRight':
           // In RTL layout, moving Right is backward: total -> (discount) -> costPrice -> quantity -> name
-          if (
-            isReadOnly ||
-            hasFullSelection ||
-            isAtStart ||
-            isEmpty ||
-            event.ctrlKey ||
-            event.altKey
-          ) {
+          if (shouldNavigateHorizontally(target, 'ArrowRight', event)) {
             event.preventDefault();
             if (columnIndex > 0) {
               move(rowIndex, fieldsOrder[columnIndex - 1]);
@@ -159,9 +138,7 @@ export const usePurchaseTableKeyboard = ({
             move(rowIndex, fieldsOrder[columnIndex + 1]);
           } else if (rowIndex === itemCount - 1) {
             addItem();
-            window.setTimeout(() => {
-              move(rowIndex + 1, 'name');
-            }, 60);
+            moveNewRow(rowIndex + 1, 'name');
           } else {
             move(rowIndex + 1, fieldsOrder[0]);
           }
@@ -174,9 +151,7 @@ export const usePurchaseTableKeyboard = ({
             move(rowIndex, fieldsOrder[nextColumn]);
           } else if (!event.shiftKey && rowIndex === itemCount - 1) {
             addItem();
-            window.setTimeout(() => {
-              move(rowIndex + 1, fieldsOrder[0]);
-            }, 60);
+            moveNewRow(rowIndex + 1, fieldsOrder[0]);
           } else if (!event.shiftKey) {
             move(rowIndex + 1, fieldsOrder[0]);
           } else if (rowIndex > 0) {

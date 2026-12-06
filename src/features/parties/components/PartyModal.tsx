@@ -1,5 +1,5 @@
 /* eslint-disable complexity, max-lines-per-function, @typescript-eslint/strict-boolean-expressions, @typescript-eslint/prefer-nullish-coalescing, @typescript-eslint/no-unnecessary-condition, @typescript-eslint/explicit-function-return-type, @typescript-eslint/no-misused-promises, @typescript-eslint/restrict-template-expressions, @typescript-eslint/no-non-null-assertion */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { User, ShieldCheck, Zap, Plus, Phone, Globe, Copy } from 'lucide-react';
 import type { PartyFormData, Party, PartyType } from '../types';
@@ -39,6 +39,7 @@ const PartyModal: React.FC<PartyModalProps> = ({
     reset,
     watch,
     setValue,
+    getValues,
   } = useForm<PartyFormData>();
   const { data: categories } = useCategories(partyType);
   const { branchId: customerBranchId, canSwitchBranches, activeBranches } =
@@ -46,50 +47,69 @@ const PartyModal: React.FC<PartyModalProps> = ({
 
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const { save: saveCategory, isSaving: isSavingCategory } = useCategoryMutations(partyType);
+  const lastResetSessionRef = useRef<string | null>(null);
 
   useEffect(() => {
+    if (!isOpen) {
+      lastResetSessionRef.current = null;
+      return;
+    }
+
+    const sessionKey = `${initialData?.id ?? 'new'}|${partyType}|${prefillData?.name ?? ''}|${prefillData?.phone ?? ''}`;
+    if (lastResetSessionRef.current === sessionKey) {
+      return;
+    }
+    lastResetSessionRef.current = sessionKey;
+
     const effectiveType: PartyFormData['type'] = partyType === 'all' ? 'customer' : partyType;
     const defaultBranchId = customerBranchId || activeBranches[0]?.id || '';
-    if (isOpen) {
-      if (initialData) {
-        reset({
-          name: initialData.name,
-          phone: initialData.phone || '',
-          email: initialData.email || '',
-          tax_number: initialData.tax_number || '',
-          address: initialData.address || '',
-          type: (initialData.type as PartyFormData['type']) || effectiveType,
-          status: initialData.status || 'active',
-          category_id: initialData.category_id || '',
-          branch_id: initialData.branch_id || defaultBranchId,
-        });
-      } else if (prefillData) {
-        reset({
-          type: prefillData.type! || effectiveType,
-          name: prefillData.name || '',
-          phone: prefillData.phone || '',
-          email: prefillData.email || '',
-          tax_number: prefillData.tax_number || '',
-          address: prefillData.address || '',
-          status: prefillData.status || 'active',
-          category_id: prefillData.category_id || '',
-          branch_id: prefillData.branch_id || defaultBranchId,
-        });
-      } else {
-        reset({
-          type: effectiveType,
-          name: '',
-          phone: '',
-          email: '',
-          tax_number: '',
-          address: '',
-          status: 'active',
-          category_id: '',
-          branch_id: defaultBranchId,
-        });
-      }
+    if (initialData) {
+      reset({
+        name: initialData.name,
+        phone: initialData.phone || '',
+        email: initialData.email || '',
+        tax_number: initialData.tax_number || '',
+        address: initialData.address || '',
+        type: (initialData.type as PartyFormData['type']) || effectiveType,
+        status: initialData.status || 'active',
+        category_id: initialData.category_id || '',
+        branch_id: initialData.branch_id || defaultBranchId,
+      });
+    } else if (prefillData) {
+      reset({
+        type: prefillData.type! || effectiveType,
+        name: prefillData.name || '',
+        phone: prefillData.phone || '',
+        email: prefillData.email || '',
+        tax_number: prefillData.tax_number || '',
+        address: prefillData.address || '',
+        status: prefillData.status || 'active',
+        category_id: prefillData.category_id || '',
+        branch_id: prefillData.branch_id || defaultBranchId,
+      });
+    } else {
+      reset({
+        type: effectiveType,
+        name: '',
+        phone: '',
+        email: '',
+        tax_number: '',
+        address: '',
+        status: 'active',
+        category_id: '',
+        branch_id: defaultBranchId,
+      });
     }
   }, [isOpen, initialData, prefillData, partyType, customerBranchId, activeBranches, reset]);
+
+  // If branches resolve asynchronously after opening, fill branch_id ONLY if still empty (never reset user typing)
+  useEffect(() => {
+    if (!isOpen) return;
+    const defaultBranchId = customerBranchId || activeBranches[0]?.id || '';
+    if (defaultBranchId && !getValues('branch_id')) {
+      setValue('branch_id', defaultBranchId);
+    }
+  }, [isOpen, customerBranchId, activeBranches, getValues, setValue]);
 
   const entityType =
     partyType === 'customer' ? t('customer') : partyType === 'employee' ? 'موظف' : t('supplier');

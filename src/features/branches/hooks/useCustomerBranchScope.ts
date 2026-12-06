@@ -18,12 +18,12 @@ export const useCustomerBranchScope = () => {
   const { user } = useAuthStore();
   const { branchId, branchName, canSwitchBranches } = useBranchFilter();
   const branchesQuery = useBranches();
+  const branchesData = (branchesQuery as { data?: unknown })?.data;
 
   const activeBranches = useMemo<Branch[]>(() => {
-    const raw = (branchesQuery as { data?: unknown })?.data;
-    const list = Array.isArray(raw) ? (raw as Branch[]) : [];
+    const list = Array.isArray(branchesData) ? (branchesData as Branch[]) : [];
     return list.filter(b => b.status === 'active');
-  }, [branchesQuery]);
+  }, [branchesData]);
 
   const customerBranchId = useMemo<string | null>(() => {
     if (!canSwitchBranches) {

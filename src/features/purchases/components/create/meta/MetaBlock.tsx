@@ -1,5 +1,6 @@
 import React from 'react';
 import MetaSelect from '../MetaSelect';
+import { InlineDateInput } from '../../../../../ui/common/InlineDateInput';
 
 export interface MetaBlockProps {
   label: string;
@@ -43,23 +44,13 @@ export const MetaBlock: React.FC<MetaBlockProps> = ({
         }
       />
     ) : type === 'date' ? (
-      <input
-        type="date"
-        dir="ltr"
+      <InlineDateInput
         value={value}
-        onChange={event => {
-          if (event.target.value) {
-            onChange(field, event.target.value);
-          }
+        onChange={nextDate => {
+          onChange(field, nextDate);
         }}
-        onClick={event => {
-          try {
-            event.currentTarget.showPicker?.();
-          } catch {
-            // ignore if browser blocks showPicker
-          }
-        }}
-        className="min-h-5 w-full cursor-pointer rounded bg-transparent text-right font-mono text-[11px] font-bold leading-none text-blue-950 outline-none focus:ring-2 focus:ring-emerald-500/30 dark:text-white max-md:text-[10px]"
+        ariaLabel={label}
+        className="min-h-5 w-full rounded bg-transparent text-right font-mono text-[11px] font-bold leading-none text-blue-950 outline-none focus:ring-2 focus:ring-emerald-500/30 dark:text-white max-md:text-[10px]"
       />
     ) : type === 'input' ? (
       <input

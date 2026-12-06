@@ -19,6 +19,7 @@ import CustomerPreviousBalanceBadge from './CustomerPreviousBalanceBadge';
 import { InvoiceTreasurySelector } from './InvoiceTreasurySelector';
 import { cn } from '../../../../core/utils';
 import { formatLocalDate } from '../../../../core/utils/dateUtils';
+import { InlineDateInput } from '../../../../ui/common/InlineDateInput';
 
 const PartyModal = lazy(() => import('../../../parties/components/PartyModal'));
 
@@ -161,24 +162,14 @@ const InvoiceMeta: React.FC<Props> = ({ invoiceNumber }) => {
                 <Calendar size={11} className="text-emerald-500" />
                 <span className="text-[10px] font-bold">تاريخ التحرير</span>
               </label>
-              <input
+              <InlineDateInput
                 id="sales-invoice-issue-date"
-                type="date"
-                dir="ltr"
                 value={effectiveDate}
-                onChange={e => {
-                  if (e.target.value) {
-                    setMetadata('issueDate', e.target.value);
-                  }
+                onChange={nextDate => {
+                  setMetadata('issueDate', nextDate);
                 }}
-                onClick={e => {
-                  try {
-                    e.currentTarget.showPicker?.();
-                  } catch {
-                    // ignore if browser blocks showPicker
-                  }
-                }}
-                className="w-full cursor-pointer bg-transparent text-right font-mono text-xs font-bold text-slate-800 outline-none dark:text-slate-200"
+                ariaLabel="تاريخ التحرير"
+                className="w-full bg-transparent text-right font-mono text-xs font-bold text-slate-800 outline-none dark:text-slate-200"
               />
             </div>
           </div>

@@ -270,7 +270,7 @@ export const salesService = {
           customerName: payload.customerName || CASH_CUSTOMER_LABEL, // [FIX] استخدام اسم العميل المُمرر
           amount: itemsTotal,
           currency: payload.currency || 'SAR',
-          date: formatLocalDate(),
+          date: payload.issueDate || formatLocalDate(),
           paymentMethod: payload.paymentMethod || 'cash',
           itemCount: payload.items?.length || 0,
         },

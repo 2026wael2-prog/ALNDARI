@@ -172,8 +172,8 @@ const AddProductModal: React.FC<Props> = ({
       {...(zIndex !== undefined && zIndex !== '' ? { zIndex } : {})}
     >
       <div className="np-form flex flex-col">
-        <div className="flex flex-row gap-6 border-b bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex w-32 shrink-0 flex-col gap-2">
+        <div className="flex flex-row gap-4 border-b bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex w-28 shrink-0 flex-col gap-1.5">
             <ProductImageUploader setValue={setValue} watch={watch} />
             <div className="space-y-1">
               <label className="block text-center text-[10px] font-bold uppercase tracking-tighter text-blue-500">
@@ -191,25 +191,17 @@ const AddProductModal: React.FC<Props> = ({
           </div>
         </div>
 
-        <div className="border-b bg-gray-50/30 p-5 dark:border-slate-800 dark:bg-slate-950/30">
-          <h4 className="mb-4 flex items-center gap-1.5 px-1 text-[10px] font-bold uppercase tracking-widest text-gray-400">
+        <div className="border-b bg-gray-50/30 p-3 dark:border-slate-800 dark:bg-slate-950/30">
+          <h4 className="mb-2 flex items-center gap-1.5 px-1 text-[10px] font-bold uppercase tracking-widest text-gray-400">
             <Zap size={14} className="text-blue-500" />
             {t('identity_data')}
           </h4>
           <ProductCoreInfo register={register} errors={errors} setValue={setValue} watch={watch} />
-          <SimilarityAdvisor
-            isVisible={similarProducts.length > 0}
-            similarProducts={similarProducts}
-            onApplyName={name => {
-              setValue('name', name);
-              setSimilarProducts([]);
-            }}
-          />
         </div>
 
-        <div className="space-y-6 bg-white p-5 dark:bg-slate-900">
-          <div className="grid grid-cols-2 gap-x-6">
-            <div className="space-y-3">
+        <div className="space-y-3 bg-white p-3 dark:bg-slate-900">
+          <div className="grid grid-cols-2 gap-x-4">
+            <div className="space-y-2">
               <h4 className="flex items-center gap-1.5 px-1 text-[10px] font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
                 <DollarSign size={12} /> {t('pricing')}
               </h4>
@@ -217,7 +209,7 @@ const AddProductModal: React.FC<Props> = ({
                 <ProductFinancials register={register} errors={errors} />
               </div>
             </div>
-            <div className="space-y-3">
+            <div className="space-y-2">
               <h4 className="flex items-center gap-1.5 px-1 text-[10px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">
                 <Box size={12} /> {t('stock')}
               </h4>
@@ -227,6 +219,14 @@ const AddProductModal: React.FC<Props> = ({
             </div>
           </div>
           <ProductDetails register={register} />
+          <SimilarityAdvisor
+            isVisible={similarProducts.length > 0}
+            similarProducts={similarProducts}
+            onApplyName={name => {
+              setValue('name', name);
+              setSimilarProducts([]);
+            }}
+          />
         </div>
       </div>
     </Modal>

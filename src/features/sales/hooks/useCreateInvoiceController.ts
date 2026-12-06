@@ -76,6 +76,7 @@ export const useCreateInvoiceController = (onSuccess: () => void) => {
     exchangeRate,
     exchangeOperator,
     notes,
+    issueDate,
     setMetadata,
     setCustomer,
   } = useSalesStore();
@@ -118,6 +119,7 @@ export const useCreateInvoiceController = (onSuccess: () => void) => {
       cashboxId,
       paidAmount,
       notes,
+      issueDate,
     });
   }, [
     items,
@@ -131,6 +133,7 @@ export const useCreateInvoiceController = (onSuccess: () => void) => {
     cashboxId,
     paidAmount,
     notes,
+    issueDate,
     navigation.currentViewingInvoice,
     activeDraftId,
     syncCurrentDraft,
@@ -365,14 +368,14 @@ export const useCreateInvoiceController = (onSuccess: () => void) => {
 
     setIsSavingQuotation(true);
     try {
-      const today = formatLocalDate();
-      const validUntilDate = new Date();
+      const effectiveIssueDate = issueDate || formatLocalDate();
+      const validUntilDate = new Date(`${effectiveIssueDate}T00:00:00`);
       validUntilDate.setDate(validUntilDate.getDate() + 7);
       const validUntil = formatLocalDate(validUntilDate);
 
       const quotation = await salesQuotationsApi.createQuotation(comp.id, user.id, {
         partyId: selectedCustomer?.id || null,
-        issueDate: today,
+        issueDate: effectiveIssueDate,
         validUntil,
         discountAmount: summary.discountAmount || 0,
         currencyCode: currency || 'SAR',
@@ -442,6 +445,7 @@ export const useCreateInvoiceController = (onSuccess: () => void) => {
         currency: currency || 'SAR',
         exchangeRate: currency === 'SAR' ? 1 : exchangeRate || 1,
         paidAmount: invoiceType === 'credit' ? paidAmount || 0 : 0,
+        issueDate: issueDate || formatLocalDate(),
         idempotencyKey: invoiceIdempotencyKeyRef.current,
       },
       {
@@ -473,6 +477,7 @@ export const useCreateInvoiceController = (onSuccess: () => void) => {
               paidAmount: nextDraft.paidAmount,
               showDiscount: nextDraft.showDiscount,
               notes: nextDraft.notes,
+              ...(nextDraft.issueDate ? { issueDate: nextDraft.issueDate } : {}),
             });
             showToast(
               `تم حفظ الفاتورة بنجاح والانتقال إلى الفاتورة المفتوحة (${nextDraft.tabTitle})`,
@@ -492,7 +497,7 @@ export const useCreateInvoiceController = (onSuccess: () => void) => {
     () => ({
       company,
       invoice_number: lastSavedInvoiceNumber || nextInvoiceNumber || '...',
-      issue_date: formatLocalDate(),
+      issue_date: issueDate || formatLocalDate(),
       party_name: selectedCustomer?.name || 'عميل نقدي',
       party_phone: selectedCustomer?.phone || undefined,
       items: items.filter(i => i.name),
@@ -520,6 +525,7 @@ export const useCreateInvoiceController = (onSuccess: () => void) => {
       invoiceType,
       paidAmount,
       notes,
+      issueDate,
       currency,
     ]
   );

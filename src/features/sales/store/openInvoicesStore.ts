@@ -1,6 +1,7 @@
 /* eslint-disable max-lines-per-function, @typescript-eslint/no-unnecessary-condition, @typescript-eslint/strict-boolean-expressions */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { formatLocalDate } from '../../../core/utils/dateUtils';
 import type { SalesCartItem, SalesSummary } from '../store';
 
 export interface OpenInvoiceDraft {
@@ -22,6 +23,7 @@ export interface OpenInvoiceDraft {
   paidAmount: number;
   showDiscount: boolean;
   notes: string;
+  issueDate?: string | undefined;
 }
 
 interface OpenInvoicesState {
@@ -65,6 +67,7 @@ const createDefaultDraft = (number = 1, customTitle?: string): OpenInvoiceDraft 
     paidAmount: 0,
     showDiscount: false,
     notes: '',
+    issueDate: formatLocalDate(),
   };
 };
 

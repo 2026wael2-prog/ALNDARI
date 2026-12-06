@@ -118,7 +118,9 @@ export const PartNumberSmartInput: React.FC<PartNumberSmartInputProps> = ({
           disabled={disabled}
           dir="ltr"
           placeholder="مثال: 06H103495AE أو كود القطعة"
-          className={`w-full rounded-xl border-2 bg-[var(--app-surface)] py-2 pl-9 pr-9 font-mono text-xs font-bold text-gray-800 outline-none transition-all placeholder:font-sans placeholder:text-gray-400 dark:text-white dark:placeholder:text-slate-500 ${
+          className={`w-full rounded-xl border-2 bg-[var(--app-surface)] py-2 pl-8 font-mono text-xs font-bold text-gray-800 outline-none transition-all placeholder:font-sans placeholder:text-gray-400 dark:text-white dark:placeholder:text-slate-500 ${
+            isSearching || suggestions.length > 0 ? 'pr-20' : 'pr-3'
+          } ${
             error
               ? 'border-rose-500 focus:border-rose-600'
               : isDuplicateBrandAndPart
@@ -127,11 +129,11 @@ export const PartNumberSmartInput: React.FC<PartNumberSmartInputProps> = ({
           }`}
         />
 
-        <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-indigo-500">
-          <FileCode size={16} />
+        <div className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-indigo-500">
+          <FileCode size={15} />
         </div>
 
-        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+        <div className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400">
           {isSearching ? (
             <Loader2 size={14} className="animate-spin text-indigo-500" />
           ) : suggestions.length > 0 ? (

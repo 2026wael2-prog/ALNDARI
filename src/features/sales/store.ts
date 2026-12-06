@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { STORAGE_KEYS } from '../../core/constants';
+import { formatLocalDate } from '../../core/utils/dateUtils';
 import type { Product } from '../inventory/types';
 import { useDiscountStore } from '../settings/taxDiscountStore';
 import {
@@ -31,6 +32,7 @@ interface SalesState {
   paidAmount: number;
   showDiscount: boolean;
   notes: string;
+  issueDate: string;
 
   initializeItems: (count: number) => void;
   updateItem: (index: number, field: keyof SalesCartItem, value: string | number) => void;
@@ -83,6 +85,7 @@ export const useSalesStore = create<SalesState>()(
       paidAmount: 0,
       showDiscount: false,
       notes: '',
+      issueDate: formatLocalDate(),
 
       initializeItems: count => {
         set({ items: Array.from({ length: count }, createNewItem) });
@@ -296,6 +299,7 @@ export const useSalesStore = create<SalesState>()(
           paidAmount: 0,
           showDiscount: false,
           notes: '',
+          issueDate: formatLocalDate(),
         }));
       },
 
@@ -319,6 +323,7 @@ export const useSalesStore = create<SalesState>()(
         paidAmount: state.paidAmount,
         showDiscount: state.showDiscount,
         notes: state.notes,
+        issueDate: state.issueDate,
       }),
     }
   )

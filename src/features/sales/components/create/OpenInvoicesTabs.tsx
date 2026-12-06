@@ -49,6 +49,7 @@ export const OpenInvoicesTabs: React.FC<OpenInvoicesTabsProps> = ({ disabled = f
     paidAmount: salesStore.paidAmount,
     showDiscount: salesStore.showDiscount,
     notes: salesStore.notes,
+    issueDate: salesStore.issueDate,
   });
 
   const handleSwitchTab = (targetDraftId: string): void => {
@@ -72,6 +73,7 @@ export const OpenInvoicesTabs: React.FC<OpenInvoicesTabsProps> = ({ disabled = f
         paidAmount: targetDraft.paidAmount,
         showDiscount: targetDraft.showDiscount,
         notes: targetDraft.notes,
+        ...(targetDraft.issueDate ? { issueDate: targetDraft.issueDate } : {}),
       });
     }
   };
@@ -132,6 +134,7 @@ export const OpenInvoicesTabs: React.FC<OpenInvoicesTabsProps> = ({ disabled = f
         paidAmount: nextDraft.paidAmount,
         showDiscount: nextDraft.showDiscount,
         notes: nextDraft.notes,
+        ...(nextDraft.issueDate ? { issueDate: nextDraft.issueDate } : {}),
       });
     }
     setDraftToClose(null);

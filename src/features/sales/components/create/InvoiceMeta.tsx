@@ -35,6 +35,7 @@ const InvoiceMeta: React.FC<Props> = ({ invoiceNumber }) => {
     exchangeOperator,
     warehouseId,
     cashboxId,
+    issueDate,
     setMetadata,
     setCustomer,
   } = useSalesStore();
@@ -71,7 +72,7 @@ const InvoiceMeta: React.FC<Props> = ({ invoiceNumber }) => {
   };
 
   const isCredit = invoiceType === 'credit';
-  const date = formatLocalDate(); // YYYY-MM-DD local timezone
+  const effectiveDate = issueDate || formatLocalDate(); // YYYY-MM-DD local timezone
 
   return (
     <div
@@ -152,17 +153,33 @@ const InvoiceMeta: React.FC<Props> = ({ invoiceNumber }) => {
               </span>
             </div>
 
-            <div className="rounded-lg border border-slate-200/60 bg-slate-50 px-2 py-1 dark:border-slate-800 dark:bg-slate-900/60">
-              <div className="mb-0.5 flex items-center gap-1 text-slate-400">
+            <div className="rounded-lg border border-slate-200/60 bg-slate-50 px-2 py-1 transition-colors focus-within:border-emerald-400 focus-within:ring-2 focus-within:ring-emerald-500/20 dark:border-slate-800 dark:bg-slate-900/60">
+              <label
+                htmlFor="sales-invoice-issue-date"
+                className="mb-0.5 flex cursor-pointer items-center gap-1 text-slate-400"
+              >
                 <Calendar size={11} className="text-emerald-500" />
                 <span className="text-[10px] font-bold">تاريخ التحرير</span>
-              </div>
-              <span
+              </label>
+              <input
+                id="sales-invoice-issue-date"
+                type="date"
                 dir="ltr"
-                className="block text-right font-mono text-xs font-bold text-slate-800 dark:text-slate-200"
-              >
-                {date}
-              </span>
+                value={effectiveDate}
+                onChange={e => {
+                  if (e.target.value) {
+                    setMetadata('issueDate', e.target.value);
+                  }
+                }}
+                onClick={e => {
+                  try {
+                    e.currentTarget.showPicker?.();
+                  } catch {
+                    // ignore if browser blocks showPicker
+                  }
+                }}
+                className="w-full cursor-pointer bg-transparent text-right font-mono text-xs font-bold text-slate-800 outline-none dark:text-slate-200"
+              />
             </div>
           </div>
 

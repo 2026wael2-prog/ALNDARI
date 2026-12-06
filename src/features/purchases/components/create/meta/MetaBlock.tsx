@@ -42,14 +42,33 @@ export const MetaBlock: React.FC<MetaBlockProps> = ({
           field === 'cashboxId' ? 'الصندوق...' : field === 'warehouseId' ? 'المستودع...' : 'اختر...'
         }
       />
-    ) : type === 'date' || type === 'input' ? (
+    ) : type === 'date' ? (
       <input
-        type={type}
+        type="date"
+        dir="ltr"
+        value={value}
+        onChange={event => {
+          if (event.target.value) {
+            onChange(field, event.target.value);
+          }
+        }}
+        onClick={event => {
+          try {
+            event.currentTarget.showPicker?.();
+          } catch {
+            // ignore if browser blocks showPicker
+          }
+        }}
+        className="min-h-5 w-full cursor-pointer rounded bg-transparent text-right font-mono text-[11px] font-bold leading-none text-blue-950 outline-none focus:ring-2 focus:ring-emerald-500/30 dark:text-white max-md:text-[10px]"
+      />
+    ) : type === 'input' ? (
+      <input
+        type="text"
         value={value}
         onChange={event => {
           onChange(field, event.target.value);
         }}
-        className="min-h-4 w-full bg-transparent font-mono text-[11px] font-bold leading-none text-blue-950 outline-none dark:text-white max-md:text-[10px]"
+        className="min-h-5 w-full bg-transparent font-mono text-[11px] font-bold leading-none text-blue-950 outline-none dark:text-white max-md:text-[10px]"
       />
     ) : (
       <span className="truncate font-mono text-[11px] font-bold leading-none text-blue-950 dark:text-gray-100 max-md:text-[10px]">

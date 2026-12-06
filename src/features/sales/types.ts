@@ -78,6 +78,7 @@ export interface CreateInvoiceDTO {
   items: CartItem[];
   discount: number;
   notes?: string;
+  issueDate?: string;
   dueDate?: string;
   status: InvoiceStatus;
   paymentMethod: 'cash' | 'credit';

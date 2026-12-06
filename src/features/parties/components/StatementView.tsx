@@ -250,6 +250,7 @@ const StatementView: React.FC<StatementViewProps> = ({
                     {statementDisplayMode === 'excel' ? (
                       <StatementExcelView
                         filteredMovements={filteredMovements}
+                        allMovements={movements}
                         selectedRowIds={selectedRowIds}
                         expandedRowIds={expandedRowIds}
                         rowColors={rowColors}
@@ -307,6 +308,7 @@ const StatementView: React.FC<StatementViewProps> = ({
                         />
                         <StatementSummaryCards
                           movements={filteredMovements}
+                          allMovements={movements}
                           partyType={effectivePartyType}
                           activeCurrency={selectedCurrency}
                           isNewestFirst

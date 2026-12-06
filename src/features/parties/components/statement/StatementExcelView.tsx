@@ -42,6 +42,8 @@ const readSavedDensity = (): ExcelDensityMode => {
 
 interface StatementExcelViewProps {
   filteredMovements: StatementMovement[];
+  /** Full chronological movements for the selected period (used so footer closing balance & tafqeet stay exact even when settlement filters hide rows). */
+  allMovements?: StatementMovement[] | undefined;
   selectedRowIds: Set<string>;
   expandedRowIds?: Set<string>;
   rowColors: Map<string, string>;
@@ -76,6 +78,7 @@ interface StatementExcelViewProps {
 
 export const StatementExcelView: React.FC<StatementExcelViewProps> = ({
   filteredMovements,
+  allMovements,
   selectedRowIds,
   expandedRowIds,
   rowColors,
@@ -185,8 +188,15 @@ export const StatementExcelView: React.FC<StatementExcelViewProps> = ({
     (displayMovements.length > 0 && selectedRowIds.size === displayMovements.length);
 
   const footerTotalsByCurrency = useMemo(
-    () => computeFooterTotalsByCurrency(displayMovements, effectiveIsNewestFirst, batchDetailsMap, partyType),
-    [displayMovements, effectiveIsNewestFirst, batchDetailsMap, partyType]
+    () =>
+      computeFooterTotalsByCurrency(
+        displayMovements,
+        effectiveIsNewestFirst,
+        batchDetailsMap,
+        partyType,
+        allMovements
+      ),
+    [displayMovements, effectiveIsNewestFirst, batchDetailsMap, partyType, allMovements]
   );
 
   const openingBalance = useMemo(

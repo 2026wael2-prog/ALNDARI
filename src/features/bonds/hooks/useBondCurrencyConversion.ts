@@ -77,23 +77,29 @@ export function useBondCurrencyConversion({
       const rate = rates.data?.find(
         (r: { currency_code: string; rate_to_base: number }) => r.currency_code === selectedCurrency
       );
-      // Normalize stored fractional rate (e.g. 0.002353 for YER) to display divisor (e.g. 425)
       const rawRate = rate?.rate_to_base ?? 0;
+      const shouldUseDivisor = currencyObj?.exchange_operator === 'divide';
       const normalizedRate =
-        selectedCurrency === 'YER' && rawRate > 0 && rawRate < 1
-          ? Math.round(1 / rawRate)
-          : rawRate;
-      const defaultRate =
-        normalizedRate && normalizedRate !== 1
-          ? normalizedRate
-          : selectedCurrency === 'YER'
-            ? 425
+        selectedCurrency === 'YER'
+          ? shouldUseDivisor
+            ? rawRate > 0 && rawRate < 1
+              ? Math.round(1 / rawRate)
+              : rawRate > 1
+                ? rawRate
+                : 430
+            : rawRate > 0 && rawRate < 1
+              ? Number(rawRate.toFixed(6))
+              : rawRate > 1
+                ? Number((1 / rawRate).toFixed(6))
+                : 0.002326
+          : rawRate > 0 && rawRate !== 1
+            ? rawRate
             : 1;
 
-      setValue('exchange_rate', defaultRate);
-      setRateInputStr(String(defaultRate));
+      setValue('exchange_rate', normalizedRate);
+      setRateInputStr(String(normalizedRate));
     }
-  }, [selectedCurrency, rates.data, setValue, setRateInputStr, setEquivalentSarInputStr, preserveNextRateRef]);
+  }, [selectedCurrency, rates.data, currencyObj?.exchange_operator, setValue, setRateInputStr, setEquivalentSarInputStr, preserveNextRateRef]);
 
   // Sync equivalent base amount (SAR)
   useEffect(() => {
@@ -104,8 +110,7 @@ export function useBondCurrencyConversion({
           currencyCode: selectedCurrency,
           exchangeRate: exchangeRate,
           exchangeOperator:
-            (currencyObj?.exchange_operator as 'multiply' | 'divide') ||
-            (selectedCurrency === 'YER' ? 'divide' : 'multiply'),
+            (currencyObj?.exchange_operator as 'multiply' | 'divide') || 'multiply',
         });
         setValue('amount', baseAmount);
         setEquivalentSarInputStr(String(baseAmount));
@@ -134,15 +139,14 @@ export function useBondCurrencyConversion({
       showToast('يجب إدخال المبلغ والمقابل بالريال السعودي لحساب سعر الصرف تلقائياً', 'warning');
       return;
     }
-    const currentIsDivide =
-      currencyObj?.exchange_operator === 'divide' || selectedCurrency === 'YER';
+    const currentIsDivide = currencyObj?.exchange_operator === 'divide';
     let calculatedRate = 1;
     if (currentIsDivide) {
       // SAR = YER / Rate => Rate = YER / SAR
       calculatedRate = Math.round((foreignVal / sarVal) * 10000) / 10000;
     } else {
-      // SAR = USD * Rate => Rate = SAR / USD
-      calculatedRate = Math.round((sarVal / foreignVal) * 10000) / 10000;
+      // SAR = Foreign * Rate => Rate = SAR / Foreign (6 decimals for YER e.g. 0.002326)
+      calculatedRate = Math.round((sarVal / foreignVal) * 1_000_000) / 1_000_000;
     }
     setValue('exchange_rate', calculatedRate);
     setRateInputStr(String(calculatedRate));
@@ -171,11 +175,16 @@ export function useBondCurrencyConversion({
         const rate = rates.data?.find(
           (r: { currency_code: string; rate_to_base: number }) => r.currency_code === newCurrency
         );
+        const rawRate = rate?.rate_to_base ?? 0;
         const defaultRate =
-          rate?.rate_to_base && rate.rate_to_base !== 1
-            ? rate.rate_to_base
-            : newCurrency === 'YER'
-              ? 410
+          newCurrency === 'YER'
+            ? rawRate > 0 && rawRate < 1
+              ? Number(rawRate.toFixed(6))
+              : rawRate > 1
+                ? Number((1 / rawRate).toFixed(6))
+                : 0.002326
+            : rawRate > 0 && rawRate !== 1
+              ? rawRate
               : 1;
         setValue('exchange_rate', defaultRate);
         setRateInputStr(String(defaultRate));

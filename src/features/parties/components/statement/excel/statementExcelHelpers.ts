@@ -238,7 +238,8 @@ export function computeFooterTotalsByCurrency(
   movements: StatementMovement[],
   isNewestFirst = false,
   batchDetailsMap?: Map<string, StatementTransactionDetails>,
-  partyType: PartyType = 'customer'
+  partyType: PartyType = 'customer',
+  chronologicalAllMovements?: StatementMovement[]
 ): CurrencyFooterTotal[] {
   const map = new Map<string, CurrencyFooterTotal>();
   const countedDocs = new Set<string>();
@@ -291,6 +292,23 @@ export function computeFooterTotalsByCurrency(
       }
     }
   }
+
+  // Always anchor each currency's closing balance to the chronologically latest row of the full period
+  // so hiding settled invoices via settlementFilter never shows a stale/misleading balance or tafqeet.
+  if (Array.isArray(chronologicalAllMovements) && chronologicalAllMovements.length > 0) {
+    const canonicalClosing = new Map<string, number>();
+    for (const m of chronologicalAllMovements) {
+      const code = (m.currency ?? 'SAR').toUpperCase();
+      canonicalClosing.set(code, Math.round((m.balance ?? 0) * 100) / 100);
+    }
+    for (const [code, entry] of map.entries()) {
+      const exactClosing = canonicalClosing.get(code);
+      if (exactClosing !== undefined) {
+        entry.closingBalance = exactClosing;
+      }
+    }
+  }
+
   return Array.from(map.values()).sort((a, b) =>
     a.currency === 'SAR' ? -1 : b.currency === 'SAR' ? 1 : a.currency.localeCompare(b.currency)
   );

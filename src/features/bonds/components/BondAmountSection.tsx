@@ -233,11 +233,20 @@ export const BondAmountSection: React.FC<BondAmountSectionProps> = ({
                 placeholder="1.0"
                 className="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-2 py-1.5 text-center font-mono text-xs font-black text-slate-800 outline-none transition-colors focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
               />
-              {selectedCurrency === 'YER' && (
-                <div className="mt-0.5 text-center font-mono text-[10px] font-bold text-slate-400">
-                  1 ر.س = {rateInputStr !== '' ? rateInputStr : '410'} ر.ي
-                </div>
-              )}
+              {selectedCurrency === 'YER' && (() => {
+                const numericRate = parseFloat(rateInputStr) || Number(watch('exchange_rate')) || 0;
+                const yerPerSar =
+                  numericRate > 0 && numericRate < 1
+                    ? Math.round(1 / numericRate)
+                    : numericRate >= 1
+                      ? Math.round(numericRate)
+                      : 430;
+                return (
+                  <div className="mt-0.5 text-center font-mono text-[10px] font-bold text-slate-400">
+                    1 ر.س ≈ {yerPerSar} ر.ي
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Equivalent in Base Currency (SAR) with Auto-Rate Button */}

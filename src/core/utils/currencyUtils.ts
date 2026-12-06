@@ -58,15 +58,22 @@ export const convertToBaseCurrency = (params: CurrencyConversionParams): number 
     return amount;
   }
 
-  // إذا كان المعامل 'divide' وسعر الصرف كسري أصغر من 1 (مثل 0.002439 = 1/410)،
-  // فالقسمة المباشرة ستضخم المبلغ أضعافاً مضاعفة بملايين، لذا نعتمد مقلوب الكسر كقاسم حقيقي.
+  // حماية صارمة للريال اليمني (YER) من الضرب بسعر سوقي (>1) أو القسمة على سعر كسري (<1):
+  // - إذا كان السعر > 1 (مثل 430): 1 ر.س = 430 ر.ي => التحويل للأساس بالقسمة (amount / 430)
+  // - إذا كان السعر < 1 (مثل 0.002326): 1 ر.ي = 0.002326 ر.س => التحويل للأساس بالضرب (amount * 0.002326)
   const rateDec = new Decimal(exchangeRate);
   const amountDec = new Decimal(amount);
-  const effectiveRate =
-    exchangeOperator === 'divide' && rateDec.lt(1) ? new Decimal(1).dividedBy(rateDec) : rateDec;
+  const isYer = params.currencyCode.trim().toUpperCase() === 'YER';
 
-  const converted =
-    exchangeOperator === 'divide' ? amountDec.dividedBy(effectiveRate) : amountDec.times(effectiveRate);
+  let converted: Decimal;
+  if (isYer) {
+    converted = rateDec.gt(1) ? amountDec.dividedBy(rateDec) : amountDec.times(rateDec);
+  } else {
+    const effectiveRate =
+      exchangeOperator === 'divide' && rateDec.lt(1) ? new Decimal(1).dividedBy(rateDec) : rateDec;
+    converted =
+      exchangeOperator === 'divide' ? amountDec.dividedBy(effectiveRate) : amountDec.times(effectiveRate);
+  }
 
   return converted.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber();
 };
@@ -89,11 +96,17 @@ export const convertFromBaseCurrency = (params: CurrencyConversionParams): numbe
 
   const rateDec = new Decimal(exchangeRate);
   const amountDec = new Decimal(amount);
-  const effectiveRate =
-    exchangeOperator === 'divide' && rateDec.lt(1) ? new Decimal(1).dividedBy(rateDec) : rateDec;
+  const isYer = params.currencyCode.trim().toUpperCase() === 'YER';
 
-  const converted =
-    exchangeOperator === 'divide' ? amountDec.times(effectiveRate) : amountDec.dividedBy(effectiveRate);
+  let converted: Decimal;
+  if (isYer) {
+    converted = rateDec.gt(1) ? amountDec.times(rateDec) : amountDec.dividedBy(rateDec);
+  } else {
+    const effectiveRate =
+      exchangeOperator === 'divide' && rateDec.lt(1) ? new Decimal(1).dividedBy(rateDec) : rateDec;
+    converted =
+      exchangeOperator === 'divide' ? amountDec.times(effectiveRate) : amountDec.dividedBy(effectiveRate);
+  }
 
   return converted.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber();
 };

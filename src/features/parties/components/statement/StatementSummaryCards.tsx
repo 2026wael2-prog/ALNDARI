@@ -8,6 +8,8 @@ import { summarizeStatementByCurrency } from '../../utils/statementOrdering';
 
 interface StatementSummaryCardsProps {
   movements: StatementMovement[];
+  /** Full chronological movements for the selected period so closing balance & tafqeet remain exact even under settlement filters. */
+  allMovements?: StatementMovement[] | undefined;
   partyType?: PartyType | undefined;
   activeCurrency?: string;
   /** When true, `movements` are ordered newest-first so finalBalance comes from the first row per currency. */
@@ -23,6 +25,7 @@ const currencyLabel = (code: string): string => {
 
 export const StatementSummaryCards: React.FC<StatementSummaryCardsProps> = ({
   movements,
+  allMovements,
   partyType = 'customer',
   activeCurrency = 'ALL',
   isNewestFirst = false,
@@ -36,13 +39,27 @@ export const StatementSummaryCards: React.FC<StatementSummaryCardsProps> = ({
       isNewestFirst ? 'newest_first' : 'chronological'
     );
 
+    if (Array.isArray(allMovements) && allMovements.length > 0) {
+      const canonicalClosing = new Map<string, number>();
+      for (const m of allMovements) {
+        const code = (m.currency || 'SAR').trim().toUpperCase();
+        canonicalClosing.set(code, Math.round((m.balance ?? 0) * 100) / 100);
+      }
+      for (const item of all) {
+        const exactClosing = canonicalClosing.get(item.currency);
+        if (exactClosing !== undefined) {
+          item.finalBalance = exactClosing;
+        }
+      }
+    }
+
     if (activeCurrency !== 'ALL') {
       const single = all.find(item => item.currency === activeCurrency.toUpperCase());
       return single ? [single] : all;
     }
 
     return all;
-  }, [movements, activeCurrency, isNewestFirst]);
+  }, [movements, allMovements, activeCurrency, isNewestFirst]);
 
   const isSupplier = partyType === 'supplier';
 

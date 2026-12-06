@@ -3,7 +3,6 @@ import { useSalesStore } from '../store';
 import { usePaymentAccounts } from '../../accounting/hooks/index';
 import { useWarehouses } from '../../inventory/hooks/useInventoryManagement';
 import { useCurrencies } from '../../settings/hooks';
-import { useBranchFilter } from '@/features/branches/hooks/useBranchFilter';
 import {
   resolveAutoExchangeRate,
   getDefaultExchangeOperator,
@@ -15,8 +14,9 @@ import {
 
 /**
  * useInvoiceCurrencySync
- * Encapsulates branch-aware currency detection, automated exchange rate lookup,
- * auto-matching treasury cashboxes based on active invoice currency, and primary warehouse fallback.
+ * Encapsulates automated exchange rate lookup, auto-matching treasury cashboxes
+ * tightly coupled to active invoice currency, and primary warehouse fallback.
+ * Never overrides the user's selected currency (SAR/YER).
  */
 export const useInvoiceCurrencySync = () => {
   const {
@@ -29,35 +29,8 @@ export const useInvoiceCurrencySync = () => {
   const { data: paymentAccounts } = usePaymentAccounts();
   const { data: warehouses } = useWarehouses();
   const { currencies, rates } = useCurrencies();
-  const { branchId, branchName } = useBranchFilter();
   const prevCurrency = useRef(currency);
   const ratesLoaded = useRef(false);
-
-  // Automatic Branch-Aware Currency Initialization:
-  // If active branch is Wael's branch or has YER saved as preferred currency,
-  // automatically initialize the invoice currency to YER instead of forcing SAR.
-  useEffect(() => {
-    const isWaelBranch =
-      Boolean(
-        branchName &&
-          (branchName.includes('وائل') ||
-            branchName.includes('النظاري') ||
-            branchName.toLowerCase().includes('wael'))
-      ) || (branchId ? localStorage.getItem(`branch_pref_currency_${branchId}`) === 'YER' : false);
-
-    if (isWaelBranch && currency === 'SAR' && rates.data) {
-      const preferred = (branchId && localStorage.getItem(`branch_pref_currency_${branchId}`)) || 'YER';
-      const autoRate = resolveAutoExchangeRate(
-        preferred,
-        rates.data,
-        currencies.data as Array<{ code: string; exchange_operator?: 'multiply' | 'divide' }>
-      );
-      prevCurrency.current = preferred;
-      setMetadata('currency', preferred);
-      setMetadata('exchangeRate', autoRate);
-      setMetadata('exchangeOperator', getDefaultExchangeOperator(preferred));
-    }
-  }, [branchId, branchName, rates.data, currencies.data, currency, setMetadata]);
 
   useEffect(() => {
     const currencyChanged = prevCurrency.current !== currency;
@@ -131,14 +104,6 @@ export const useInvoiceCurrencySync = () => {
   const handleCurrencyChange = (newCurr: string) => {
     prevCurrency.current = newCurr;
     setMetadata('currency', newCurr);
-
-    if (branchId) {
-      try {
-        localStorage.setItem(`branch_pref_currency_${branchId}`, newCurr);
-      } catch {
-        // ignore quota errors
-      }
-    }
 
     if (newCurr === 'SAR') {
       setMetadata('exchangeRate', 1);

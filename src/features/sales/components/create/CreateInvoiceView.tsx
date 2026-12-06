@@ -40,7 +40,6 @@ const CreateInvoiceView: React.FC<CreateInvoiceViewProps> = ({ onSuccess }) => {
     notes,
     paidAmount,
     setMetadata,
-    setCurrencyPreservingPrices,
     handleSave,
     handleSaveAsQuotation,
     isSavingQuotation,
@@ -123,7 +122,13 @@ const CreateInvoiceView: React.FC<CreateInvoiceViewProps> = ({ onSuccess }) => {
                       <AlertTriangle size={13} className="animate-pulse" />
                     </span>
                     <span>
-                      وضع البيع الآجل (Credit) مفعّل — العملة: ريال سعودي (SAR) — سيتم قيد المبلغ على حساب العميل
+                      وضع البيع الآجل (Credit) مفعّل — العملة:{' '}
+                      {currency === 'YER'
+                        ? 'ريال يمني (YER)'
+                        : currency === 'SAR'
+                          ? 'ريال سعودي (SAR)'
+                          : currency || 'SAR'}{' '}
+                      — سيتم قيد المبلغ على حساب العميل
                     </span>
                   </div>
                   <span className="hidden rounded-full bg-white px-2.5 py-0.5 text-[11px] font-black text-rose-700 sm:inline-block">
@@ -222,7 +227,6 @@ const CreateInvoiceView: React.FC<CreateInvoiceViewProps> = ({ onSuccess }) => {
         total={summary.totalAmount}
         paidAmount={invoiceType === 'credit' ? paidAmount : undefined}
         notes={notes}
-        onSwitchToYER={() => setCurrencyPreservingPrices('YER')}
       />
     </>
   );

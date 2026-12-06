@@ -2,7 +2,7 @@ import React from 'react';
 import { useSalesStore } from '../../store';
 import { useDiscountStore } from '../../../settings/taxDiscountStore';
 import { formatCurrency, cn, toBaseCurrency } from '../../../../core/utils';
-import { Wallet, HandCoins, AlertTriangle, ArrowRightLeft } from 'lucide-react';
+import { Wallet, HandCoins } from 'lucide-react';
 import { CustomerCreditAlertCard } from './CustomerCreditAlertCard';
 import { CreditDebtWarning } from './CreditDebtWarning';
 import { InvoiceProfitMarginCard } from './InvoiceProfitMarginCard';
@@ -148,33 +148,11 @@ const InvoiceTotals: React.FC<InvoiceTotalsProps> = ({ notes, onNotesChange }) =
     invoiceType,
     paidAmount,
     setMetadata,
-    setCurrencyPreservingPrices,
   } = useSalesStore();
   const { discountEnabled } = useDiscountStore();
 
-  const isSuspiciouslyHighSAR = currency === 'SAR' && summary.totalAmount >= 5000;
-
   return (
     <div className="rounded-b-2xl border-t-2 border-gray-100 bg-[var(--app-surface)] dark:border-slate-800">
-      {/* Smart Currency Warning Banner */}
-      {isSuspiciouslyHighSAR && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-300/80 bg-amber-500/10 px-4 py-2.5 text-amber-900 dark:border-amber-800/80 dark:bg-amber-950/30 dark:text-amber-200">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-            <span className="text-[11px] font-black">
-              تنبيه تدقيق العملة: إجمالي الفاتورة ({formatCurrency(summary.totalAmount, 'SAR')}) مرتفع جداً بالنسبة للريال السعودي. هل تقصد الريال اليمني (YER)؟
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setCurrencyPreservingPrices('YER')}
-            className="flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1 text-xs font-black text-white shadow-xs transition hover:bg-amber-700"
-          >
-            <ArrowRightLeft size={13} />
-            تحويل العملة إلى ريال يمني (YER) الآن
-          </button>
-        </div>
-      )}
       <div className="flex flex-col items-stretch justify-between md:flex-row">
         <div className="flex-1 flex flex-col justify-between p-2.5 sm:p-4 space-y-2.5">
           <NotesSection notes={notes} onNotesChange={onNotesChange} />

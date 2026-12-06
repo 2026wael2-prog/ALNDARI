@@ -78,7 +78,6 @@ export const useCreateInvoiceController = (onSuccess: () => void) => {
     notes,
     setMetadata,
     setCustomer,
-    setCurrencyPreservingPrices,
   } = useSalesStore();
 
   const { mutate: createInvoice, isPending } = useCreateInvoice();
@@ -88,7 +87,7 @@ export const useCreateInvoiceController = (onSuccess: () => void) => {
   const { showToast } = useFeedbackStore();
   const { data: paymentAccounts } = usePaymentAccounts();
   const { data: rawWarehouses } = useWarehouses();
-  const { branchId, branchName } = useBranchFilter();
+  const { branchId } = useBranchFilter();
   const { branchId: customerBranchId } = useCustomerBranchScope();
 
   const [showConfirmModal, setShowConfirmModal] = useState(false);
@@ -263,34 +262,6 @@ export const useCreateInvoiceController = (onSuccess: () => void) => {
     if (summary.totalAmount < 0) {
       showToast('الخصم الإجمالي أكبر من قيمة الفاتورة — راجع الخصومات', 'error');
       return;
-    }
-
-    const isWaelBranch =
-      Boolean(
-        branchName &&
-          (branchName.includes('وائل') ||
-            branchName.includes('النظاري') ||
-            branchName.toLowerCase().includes('wael'))
-      ) ||
-      (branchId ? localStorage.getItem(`branch_pref_currency_${branchId}`) === 'YER' : false);
-
-    const isSuspiciousSAR =
-      isWaelBranch &&
-      currency === 'SAR' &&
-      (summary.totalAmount >= 5000 || validItems.some(i => i.price >= 1000));
-
-    if (isSuspiciousSAR) {
-      const confirmYemeni = window.confirm(
-        `تنبيه تدقيق العملة الصارم:\n\nإجمالي الفاتورة (${summary.totalAmount} ر.س) مرتفع جداً بالنسبة لمعاملات فرع وائل المعتادة بالريال اليمني.\n\nهل هذه الأسعار بالريال اليمني (YER)؟\n\n- اضغط [موافق / OK] للتحويل التلقائي إلى الريال اليمني (YER) وحساب المعادل الصحيح.\n- اضغط [إلغاء / Cancel] فقط إذا كنت متأكداً 100% أن المبلغ بالريال السعودي الحقيقي.`
-      );
-      if (confirmYemeni) {
-        setCurrencyPreservingPrices('YER');
-        showToast(
-          'تم تحويل عملة الفاتورة إلى الريال اليمني (YER) وتثبيت سعر الصرف. يرجى مراجعة الصندوق والاعتماد.',
-          'info'
-        );
-        return;
-      }
     }
 
     if (
@@ -595,7 +566,6 @@ export const useCreateInvoiceController = (onSuccess: () => void) => {
     notes,
     paidAmount,
     setMetadata,
-    setCurrencyPreservingPrices,
     handleSave,
     handleSaveAsQuotation,
     isSavingQuotation,

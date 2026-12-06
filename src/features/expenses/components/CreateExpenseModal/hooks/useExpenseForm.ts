@@ -7,6 +7,11 @@ import {
   useNextExpenseNumber,
 } from '../../../hooks';
 import { useCurrencies } from '../../../../settings/hooks';
+import { usePaymentAccounts } from '../../../../accounting/hooks/usePaymentAccounts';
+import {
+  isCashboxLikeAccount,
+  resolveCashboxForCurrency,
+} from '../../../../accounting/utils/currencyCashboxBinding';
 import { formatLocalDate } from '../../../../../core/utils/dateUtils';
 import { resolveAutoExchangeRate } from '../../../../../core/utils/currencyUtils';
 
@@ -27,6 +32,7 @@ export const useExpenseForm = (isOpen: boolean) => {
   const { data: categories } = useExpenseCategories();
   const { data: nextVoucher } = useNextExpenseNumber();
   const { currencies, rates } = useCurrencies();
+  const { data: paymentAccounts = [] } = usePaymentAccounts();
   const { mutate: addCategory, isPending: isAddingCategory } = useExpenseCategoryMutation();
 
   const [newCatMode, setNewCatMode] = useState(false);
@@ -42,12 +48,15 @@ export const useExpenseForm = (isOpen: boolean) => {
       currency_code: initialCurrency,
       exchange_rate: 1,
       payment_method: 'cash',
+      payment_account_id: null,
       is_recurring: false,
     },
   });
 
   const { watch, setValue } = form;
   const selectedCurrency = watch('currency_code');
+  const paymentMethod = watch('payment_method');
+  const selectedPaymentAccountId = watch('payment_account_id');
 
   // حفظ آخر عملة اختارها المستخدم تلقائياً
   useEffect(() => {
@@ -73,6 +82,7 @@ export const useExpenseForm = (isOpen: boolean) => {
         currency_code: savedCur,
         exchange_rate: 1,
         payment_method: 'cash',
+        payment_account_id: null,
         is_recurring: false,
         description: '',
         category_id: '',
@@ -100,6 +110,26 @@ export const useExpenseForm = (isOpen: boolean) => {
   useEffect(() => {
     setIsManualRate(false);
   }, [selectedCurrency, isOpen]);
+
+  // Tightly bind expense treasury/cashbox account to selectedCurrency + paymentMethod
+  useEffect(() => {
+    if (!isOpen || paymentAccounts.length === 0) return;
+    const pool =
+      paymentMethod === 'bank'
+        ? (() => {
+            const nonCash = paymentAccounts.filter(a => !isCashboxLikeAccount(a));
+            return nonCash.length > 0 ? nonCash : paymentAccounts;
+          })()
+        : paymentAccounts;
+    const matched = resolveCashboxForCurrency(
+      pool,
+      selectedCurrency || 'YER',
+      selectedPaymentAccountId
+    );
+    if (matched && matched.id !== selectedPaymentAccountId) {
+      setValue('payment_account_id', matched.id, { shouldValidate: false });
+    }
+  }, [isOpen, selectedCurrency, paymentMethod, paymentAccounts, selectedPaymentAccountId, setValue]);
 
   const handleToggleManualRate = () => {
     setIsManualRate(prev => {

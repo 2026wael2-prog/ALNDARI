@@ -458,7 +458,7 @@ export const partiesApi = {
 
   // دمج طرفين مكررين ذرياً ونقل كافة الفواتير والقيود للطرف الأساسي
   mergePartiesRPC: async (companyId: string, sourcePartyId: string, targetPartyId: string) => {
-    return await supabase.rpc('merge_duplicate_parties' as any, {
+    return await supabase.rpc('merge_duplicate_parties', {
       p_company_id: companyId,
       p_source_id: sourcePartyId,
       p_target_id: targetPartyId,

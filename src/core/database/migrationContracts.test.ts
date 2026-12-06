@@ -385,4 +385,28 @@ describe('Wave 41 & Wave 42 SQL Migration Contracts', () => {
     expect(sql72).toMatch(/FOR UPDATE SKIP LOCKED/i);
     expect(sql72).toMatch(/REVOKE ALL ON FUNCTION public\.fn_archive_old_audit_logs\(integer, integer\) FROM PUBLIC, anon/i);
   });
+
+  it('Wave 75 enforces strict treasury-currency coupling, B1 carryforward parity, poisoned WAC cleanup, RLS on product_efa_map, and safe party merge', () => {
+    const sql75a = fs.readFileSync(
+      path.join(migrationsDir, '20261206150001_wave75a_data_and_b1_carryforward_fix.sql'),
+      'utf8'
+    );
+    const sql75b = fs.readFileSync(
+      path.join(migrationsDir, '20261206150002_wave75b_product_efa_map_rls.sql'),
+      'utf8'
+    );
+    const sql75c = fs.readFileSync(
+      path.join(migrationsDir, '20261206150003_wave75c_rpc_currency_treasury_and_party_hardening.sql'),
+      'utf8'
+    );
+
+    expect(sql75a).toMatch(/product_cost_cleanup_backup_wave75/i);
+    expect(sql75a).toMatch(/product_stock_wac_backup_wave75/i);
+    expect(sql75b).toMatch(/ALTER TABLE public\.product_efa_map ENABLE ROW LEVEL SECURITY/i);
+    expect(sql75c).toMatch(/DROP FUNCTION IF EXISTS public\.record_quick_drawer_expense\(uuid, numeric, text, uuid, date\)/i);
+    expect(sql75c).toMatch(/CREATE OR REPLACE FUNCTION public\.fn_assert_active_currency_treasury_account\(/i);
+    expect(sql75c).toMatch(/currency_cashbox_mismatch/i);
+    expect(sql75c).toMatch(/REVOKE ALL ON FUNCTION public\.merge_duplicate_parties\(uuid, uuid, uuid\) FROM PUBLIC, anon/i);
+    expect(sql75c).toMatch(/CREATE OR REPLACE FUNCTION public\.merge_duplicate_parties\([\s\S]*v_net_signed/i);
+  });
 });

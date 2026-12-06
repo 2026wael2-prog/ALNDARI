@@ -9,12 +9,14 @@ interface AddTreasuryEntityModalProps {
   onClose: () => void;
 }
 
-const CURRENCIES = ['SAR', 'YER', 'USD', 'OMR', 'CNY', 'EUR'];
+const CASHBOX_CURRENCIES = ['SAR', 'YER'];
+const EXCHANGE_CURRENCIES = ['SAR', 'YER', 'USD', 'OMR', 'CNY', 'EUR'];
 
 export const AddTreasuryEntityModal: React.FC<AddTreasuryEntityModalProps> = ({
   type,
   onClose,
 }) => {
+  const availableCurrencies = type === 'cashbox' ? CASHBOX_CURRENCIES : EXCHANGE_CURRENCIES;
   const [name, setName] = useState('');
   const [currency, setCurrency] = useState('SAR');
   const [openingBalance, setOpeningBalance] = useState('0');
@@ -95,7 +97,7 @@ export const AddTreasuryEntityModal: React.FC<AddTreasuryEntityModalProps> = ({
               }}
               className="focus:ring-[var(--accent)]/20 w-full rounded-[var(--radius)] border border-[var(--app-border)] bg-[var(--app-bg)] px-3 py-2 text-sm font-medium text-[var(--app-text)] outline-none transition-all focus:border-[var(--accent)] focus:ring-2"
             >
-              {CURRENCIES.map(c => (
+              {availableCurrencies.map(c => (
                 <option key={c} value={c}>
                   {c}
                 </option>

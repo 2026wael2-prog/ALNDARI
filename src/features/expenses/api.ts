@@ -141,6 +141,9 @@ export const expensesApi = {
           data.exchange_rate !== undefined && data.exchange_rate > 0 ? data.exchange_rate : 1,
         confirm_large_sar: Boolean(data.confirm_large_sar),
         branch_id: hasNonEmptyString(data.branch_id) ? data.branch_id : null,
+        ...(hasNonEmptyString(data.payment_account_id)
+          ? { payment_account_id: data.payment_account_id }
+          : {}),
       } as unknown as Json,
     });
   },

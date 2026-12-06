@@ -107,7 +107,7 @@ export function useMemberPermissions(
         targetUserId
       );
 
-      return data as MemberEffectivePermissions;
+      return data as unknown as MemberEffectivePermissions;
     },
     enabled: Boolean(user?.company_id) && Boolean(targetUserId),
   });

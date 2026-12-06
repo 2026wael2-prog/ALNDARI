@@ -247,12 +247,13 @@ export const purchasesService = {
 
     const { data, error } = await supabase.rpc('get_purchases_stats_summary', {
       p_company_id: companyId,
-      p_branch_id: filters.branchId ?? null,
-      p_date_from: filters.startDate ?? null,
-      p_date_to: filters.endDate ?? null,
-      p_currency: filters.currency && filters.currency !== 'ALL' ? filters.currency : null,
-      p_payment_method:
-        filters.paymentType && filters.paymentType !== 'ALL' ? filters.paymentType : null,
+      ...(filters.branchId ? { p_branch_id: filters.branchId } : {}),
+      ...(filters.startDate ? { p_date_from: filters.startDate } : {}),
+      ...(filters.endDate ? { p_date_to: filters.endDate } : {}),
+      ...(filters.currency && filters.currency !== 'ALL' ? { p_currency: filters.currency } : {}),
+      ...(filters.paymentType && filters.paymentType !== 'ALL'
+        ? { p_payment_method: filters.paymentType }
+        : {}),
     });
 
     if (error) {

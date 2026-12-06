@@ -11,7 +11,7 @@ import type {
   PartyTimelineEntry,
 } from '../types';
 import { optArg } from '@/core/utils/rpcArgs';
-import { isMissingRpcError, untypedRpc } from './debtCoreApi';
+import { isMissingRpcError } from './debtCoreApi';
 
 export const debtQueueApi = {
   logCollectionActivity: async (params: {
@@ -118,15 +118,13 @@ export const debtQueueApi = {
       bucket?: DebtQueueBucket | null;
     } = {}
   ): Promise<DebtPriorityQueueRow[]> => {
-    const params: Record<string, unknown> = {
+    const { data, error } = await supabase.rpc('get_debt_priority_queue', {
       p_company_id: companyId,
       p_limit: options.limit ?? 50,
-    };
-    if (options.bucket != null) params.p_bucket = options.bucket;
-    if (options.branchId != null) params.p_branch_id = options.branchId;
-    if (options.collectorId != null) params.p_collector_id = options.collectorId;
-
-    const { data, error } = await untypedRpc('get_debt_priority_queue', params);
+      ...(options.bucket != null ? { p_bucket: options.bucket } : {}),
+      ...(options.branchId != null ? { p_branch_id: options.branchId } : {}),
+      ...(options.collectorId != null ? { p_collector_id: options.collectorId } : {}),
+    });
     if (error) {
       if (isMissingRpcError(error)) {
         logger.warn('DebtAPI', 'get_debt_priority_queue RPC not found on server', { companyId });
@@ -134,7 +132,7 @@ export const debtQueueApi = {
       }
       throw error;
     }
-    return (data ?? []) as DebtPriorityQueueRow[];
+    return (data ?? []) as unknown as DebtPriorityQueueRow[];
   },
 
   getCollectors: async (companyId: string): Promise<DebtCollector[]> => {

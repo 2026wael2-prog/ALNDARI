@@ -1,7 +1,7 @@
 import { supabase } from '../../../lib/supabaseClient';
 import { logger } from '../../../core/utils/logger';
 import { parseError } from '../../../core/utils/errorUtils';
-import type { InventoryMovementFeedItem, InventoryMovementsFilterParams } from '../types';
+import type { InventoryMovementFeedItem, InventoryMovementsFilterParams, ItemMovementRow } from '../types';
 
 const isRpcUnavailableError = (err: unknown): boolean => {
   if (!err || typeof err !== 'object') return false;
@@ -32,7 +32,7 @@ export const productMovementsService = {
     };
 
     const [v2Res, whRes] = await Promise.all([
-      (supabase.rpc as any)('get_item_movements_with_balance_v2', rpcParams),
+      supabase.rpc('get_item_movements_with_balance_v2', rpcParams),
       branchId
         ? supabase
             .from('warehouses')
@@ -43,11 +43,11 @@ export const productMovementsService = {
         : Promise.resolve({ data: null }),
     ]);
 
-    let data = v2Res.data;
+    let data: ItemMovementRow[] | null = v2Res.data as unknown as ItemMovementRow[] | null;
     let error = v2Res.error;
     if (error && isRpcUnavailableError(error)) {
       const v1Res = await supabase.rpc('get_item_movements_with_balance', rpcParams);
-      data = v1Res.data;
+      data = v1Res.data as unknown as ItemMovementRow[] | null;
       error = v1Res.error;
     }
     const whRows = whRes.data;
@@ -58,13 +58,14 @@ export const productMovementsService = {
     if (branchId) {
       const branchWhIds = new Set((whRows || []).map(w => w.id));
       const branchWhNames = new Set((whRows || []).map(w => w.name_ar).filter(Boolean));
-      return rows.filter((r: Record<string, unknown>) => {
-        if (typeof r.branch_id === 'string') return r.branch_id === branchId;
-        if (typeof r.warehouse_id === 'string' && branchWhIds.size > 0) {
-          return branchWhIds.has(r.warehouse_id);
+      return rows.filter(r => {
+        const rec = r as unknown as Record<string, unknown>;
+        if (typeof rec.branch_id === 'string') return rec.branch_id === branchId;
+        if (typeof rec.warehouse_id === 'string' && branchWhIds.size > 0) {
+          return branchWhIds.has(rec.warehouse_id);
         }
-        if (typeof r.warehouse_name === 'string' && branchWhNames.size > 0) {
-          return branchWhNames.has(r.warehouse_name);
+        if (typeof rec.warehouse_name === 'string' && branchWhNames.size > 0) {
+          return branchWhNames.has(rec.warehouse_name);
         }
         return true;
       });
@@ -82,21 +83,21 @@ export const productMovementsService = {
     branchId?: string | null
   ): Promise<InventoryMovementFeedItem[]> => {
     try {
-      const { data, error } = await (supabase.rpc as any)('get_inventory_movements_feed', {
+      const { data, error } = await supabase.rpc('get_inventory_movements_feed', {
         p_company_id: companyId,
-        p_branch_id: branchId ?? null,
+        ...(branchId ? { p_branch_id: branchId } : {}),
         p_limit: params.limit ?? 150,
         p_offset: params.offset ?? 0,
-        p_search: params.search ?? null,
+        ...(params.search ? { p_search: params.search } : {}),
         p_movement_type: params.movementType ?? 'all',
         p_doc_type: params.docType ?? 'all',
-        p_product_id: params.productId ?? null,
-        p_start_date: params.startDate ?? null,
-        p_end_date: params.endDate ?? null,
+        ...(params.productId ? { p_product_id: params.productId } : {}),
+        ...(params.startDate ? { p_start_date: params.startDate } : {}),
+        ...(params.endDate ? { p_end_date: params.endDate } : {}),
       });
 
       if (!error && data) {
-        return data as InventoryMovementFeedItem[];
+        return data as unknown as InventoryMovementFeedItem[];
       }
 
       if (error) {

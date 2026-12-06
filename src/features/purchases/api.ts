@@ -1,5 +1,6 @@
 import { supabase } from '../../lib/supabaseClient';
 import { parseError } from '../../core/utils/errorUtils';
+import { createIdempotencyKey } from '../../core/utils/idempotency';
 import type { CreatePurchaseDTO, SupplierPaymentData } from './types';
 import type { Json } from '../../core/database.types';
 import { treasuryApi } from '../accounting/api/treasuryApi';
@@ -354,17 +355,17 @@ export const purchasesApi = {
 
     const { data, error } = await supabase.rpc('update_purchase_invoice_v2', {
       p_invoice_id: payload.invoiceId,
-      p_party_id: payload.partyId,
+      p_party_id: (payload.partyId ?? null) as unknown as string,
       p_invoice_date: payload.issueDate || new Date().toISOString().slice(0, 10),
-      p_due_date: payload.dueDate || null,
+      ...(payload.dueDate ? { p_due_date: payload.dueDate } : {}),
       p_items: rpcItems,
       p_payment_type: payload.paymentMethod,
-      p_notes: payload.notes || null,
+      ...(payload.notes ? { p_notes: payload.notes } : {}),
       p_currency_code: currencyCode,
       p_exchange_rate: effectiveRate,
-      p_branch_id: payload.branchId || null,
-      p_payment_account_id: payload.treasuryAccountId || null,
-      p_paid_amount: payload.paidAmount ?? null,
+      ...(payload.branchId ? { p_branch_id: payload.branchId } : {}),
+      ...(payload.treasuryAccountId ? { p_payment_account_id: payload.treasuryAccountId } : {}),
+      ...(payload.paidAmount != null ? { p_paid_amount: payload.paidAmount } : {}),
     });
 
     if (error) throw asError(parseError(error));
@@ -465,6 +466,9 @@ export const purchasesApi = {
       p_currency_code: paymentData.currencyCode ?? 'SAR',
       p_exchange_rate: paymentData.exchangeRate ?? 1,
       p_foreign_amount: paymentData.foreignAmount ?? paymentData.amount,
+      p_idempotency_key:
+        (paymentData as SupplierPaymentData & { idempotencyKey?: string }).idempotencyKey ||
+        createIdempotencyKey('sup_pay'),
       ...(hasText(paymentData.branchId) ? { p_branch_id: paymentData.branchId } : {}),
     });
     // [FIX] سابقاً كان خطأ الـ RPC يعود كقيمة بدون رمي → نجاح وهمي في الواجهة

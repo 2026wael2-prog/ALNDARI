@@ -328,12 +328,7 @@ export const vinApi = {
     }>
   ): Promise<PartInventoryMatch[]> => {
     if (parts.length === 0) return [];
-    const { data, error } = await (
-      supabase.rpc as unknown as (
-        fn: string,
-        args: Record<string, unknown>
-      ) => Promise<{ data: unknown; error: unknown }>
-    )('match_vin_parts_against_inventory', {
+    const { data, error } = await supabase.rpc('match_vin_parts_against_inventory', {
       p_company_id: companyId,
       p_parts: parts.map(p => ({
         client_id: p.client_id,
@@ -346,7 +341,7 @@ export const vinApi = {
       logger.warn('VinAPI', 'matchPartsAgainstInventory failed', error);
       return [];
     }
-    return Array.isArray(data) ? (data as PartInventoryMatch[]) : [];
+    return Array.isArray(data) ? (data as unknown as PartInventoryMatch[]) : [];
   },
 
   /** Atomically create products + link + graph edges for extracted parts (RPC).

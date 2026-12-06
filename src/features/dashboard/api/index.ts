@@ -26,15 +26,12 @@ export const dashboardApi = {
       signal && 'addEventListener' in signal ? signal : new AbortController().signal;
 
     // Consolidated single-RPC Dashboard bundle (reduces 10 HTTP calls -> 1 under concurrency)
-    const bundleRes = await (supabase.rpc as Function)(
-      'get_dashboard_bundle',
-      {
-        p_company_id: companyId,
-        p_date_from: effectiveDateFrom || null,
-        p_date_to: effectiveDateTo,
-        ...(branchParam !== undefined ? { p_branch_id: branchParam } : {}),
-      }
-    );
+    const bundleRes = await supabase.rpc('get_dashboard_bundle', {
+      p_company_id: companyId,
+      ...(effectiveDateFrom ? { p_date_from: effectiveDateFrom } : {}),
+      p_date_to: effectiveDateTo,
+      ...(branchParam !== undefined ? { p_branch_id: branchParam } : {}),
+    });
 
     const bundleErr = bundleRes.error as { code?: string; message?: string } | null;
     const isMissingBundleRpc =

@@ -376,7 +376,7 @@ export const shipmentsApi = {
       received_date: dto.received_date || null,
       received_by: dto.received_by || null,
       tracking_status: currentStage,
-      timeline: updatedTimeline as unknown as Json,
+      timeline: updatedTimeline as unknown as NonNullable<Json>,
       notes: dto.notes || null,
       updated_at: nowIso,
       created_by: userId,
@@ -438,7 +438,7 @@ export const shipmentsApi = {
 
     const updates: Database['public']['Tables']['purchase_quotation_shipments']['Update'] = {
       tracking_status: stage,
-      timeline: timeline as unknown as Json,
+      timeline: timeline as unknown as NonNullable<Json>,
       updated_at: nowIso,
     };
 

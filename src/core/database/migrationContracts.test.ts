@@ -314,4 +314,41 @@ describe('Wave 41 & Wave 42 SQL Migration Contracts', () => {
     expect(sql69).toMatch(/DROP FUNCTION IF EXISTS public\.commit_daily_reconciliation\(uuid, date, uuid, numeric, numeric, jsonb, numeric, numeric, numeric, text, text\)/i);
     expect(sql69).toMatch(/DROP FUNCTION IF EXISTS public\.record_quick_drawer_expense\(uuid, numeric, text, uuid, date\)/i);
   });
+
+  it('Wave 70 enforces Security Advisors zero-ERROR, drops colliding SQL overloads, and adds non-destructive product anti-duplication guard', () => {
+    const sql70a = fs.readFileSync(
+      path.join(migrationsDir, '20261206100001_wave70a_sync_live_debt_json_and_security_advisors.sql'),
+      'utf8'
+    );
+    const sql70b = fs.readFileSync(
+      path.join(migrationsDir, '20261206100002_wave70b_drop_sql_overloads_and_duplicate_triggers.sql'),
+      'utf8'
+    );
+    const sql70c = fs.readFileSync(
+      path.join(migrationsDir, '20261206100003_wave70c_product_anti_duplication_guard.sql'),
+      'utf8'
+    );
+
+    // Wave 70A: RLS on sync_* + security_invoker views + anon revokes + search_path pinning
+    expect(sql70a).toMatch(/ENABLE ROW LEVEL SECURITY/i);
+    expect(sql70a).toMatch(/security_invoker\s*=\s*true/i);
+    expect(sql70a).toMatch(/REVOKE EXECUTE ON FUNCTION/i);
+    expect(sql70a).toMatch(/party_balances_by_currency/i);
+
+    // Wave 70B: Self-contained 4-arg fn_to_base_amount + drop colliding overloads + drop duplicate trigger
+    expect(sql70b).toMatch(/DROP FUNCTION IF EXISTS public\.fn_to_base_amount\(text, numeric, numeric\)/i);
+    expect(sql70b).toMatch(/DROP FUNCTION IF EXISTS public\.report_debts\(uuid\)/i);
+    expect(sql70b).toMatch(/DROP FUNCTION IF EXISTS public\.report_cash_flow\(uuid, date, date\)/i);
+    expect(sql70b).toMatch(/DROP FUNCTION IF EXISTS public\.report_balance_sheet\(uuid, date\)/i);
+    expect(sql70b).toMatch(/DROP FUNCTION IF EXISTS public\.get_bonds_stats\(uuid, uuid\)/i);
+    expect(sql70b).toMatch(/DROP FUNCTION IF EXISTS public\.get_expense_stats\(uuid\)/i);
+    expect(sql70b).toMatch(/DROP TRIGGER IF EXISTS trg_prevent_credit_sale_general_customer ON public\.invoices/i);
+
+    // Wave 70C: Non-destructive product anti-duplication guard (advisory lock + 23505 + merge exemption)
+    expect(sql70c).toMatch(/CREATE OR REPLACE FUNCTION public\.fn_guard_product_duplicates\(/i);
+    expect(sql70c).toMatch(/pg_advisory_xact_lock/i);
+    expect(sql70c).toMatch(/app\.merging_product/i);
+    expect(sql70c).toMatch(/ERRCODE = '23505'/i);
+    expect(sql70c).toMatch(/trg_products_prevent_new_duplicates/i);
+  });
 });

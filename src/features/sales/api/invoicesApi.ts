@@ -193,7 +193,7 @@ export const invoicesApi = {
         p_company_id: companyId,
         p_seller_branch_id: payload.branchId,
         p_source_warehouse_id: sourceWarehouseId,
-        p_customer_id: payload.partyId || null,
+        p_customer_id: (payload.partyId || null) as unknown as string,
         p_items: payload.items.map(i => ({
           product_id: i.productId,
           quantity: i.quantity,
@@ -203,14 +203,10 @@ export const invoicesApi = {
         p_user_id: userId,
       };
 
-      type CrossBranchRpc = (
-        fn: string,
-        args: Record<string, unknown>
-      ) => Promise<{ data: unknown; error: unknown }>;
-      const { data: result, error } = await (supabase.rpc as unknown as CrossBranchRpc)(
-        'fn_process_cross_branch_sale',
-        crossBranchParams
-      );
+      const { data: result, error } = await supabase.rpc('fn_process_cross_branch_sale', {
+        ...crossBranchParams,
+        p_seller_branch_id: (payload.branchId || null) as unknown as string,
+      });
       if (error !== null && error !== undefined) throw parseError(error);
       return {
         id: typeof result === 'string' ? result : '',
@@ -435,16 +431,16 @@ export const invoicesApi = {
     notes?: string | undefined;
     combineDuplicateProducts?: boolean | undefined;
   }) => {
-    const { data, error } = await (supabase.rpc as any)('merge_sales_invoices_v1', {
+    const { data, error } = await supabase.rpc('merge_sales_invoices_v1', {
       p_invoice_ids: payload.invoiceIds,
-      p_target_currency: payload.targetCurrency || null,
-      p_exchange_rate: payload.exchangeRate ?? null,
-      p_target_date: payload.targetDate || null,
-      p_notes: payload.notes?.trim() || null,
+      ...(payload.targetCurrency ? { p_target_currency: payload.targetCurrency } : {}),
+      ...(payload.exchangeRate != null ? { p_exchange_rate: payload.exchangeRate } : {}),
+      ...(payload.targetDate ? { p_target_date: payload.targetDate } : {}),
+      ...(payload.notes?.trim() ? { p_notes: payload.notes.trim() } : {}),
       p_combine_duplicate_products: payload.combineDuplicateProducts ?? true,
     });
     if (error) throw parseError(error);
-    return data as {
+    return data as unknown as {
       success: boolean;
       primary_invoice_id: string;
       primary_invoice_number: string;
@@ -463,7 +459,7 @@ export const invoicesApi = {
     targetCurrency: string;
     exchangeRate: number;
   }) => {
-    const { data, error } = await (supabase.rpc as any)(
+    const { data, error } = await supabase.rpc(
       'bulk_convert_sales_invoices_currency_v1',
       {
         p_invoice_ids: payload.invoiceIds,
@@ -472,7 +468,7 @@ export const invoicesApi = {
       }
     );
     if (error) throw parseError(error);
-    return data as {
+    return data as unknown as {
       success: boolean;
       converted_count: number;
       skipped_count: number;

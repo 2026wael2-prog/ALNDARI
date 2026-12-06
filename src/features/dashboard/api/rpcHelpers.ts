@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabaseClient';
+import type { Database } from '@/core/database.types';
 import { logger } from '../../../core/utils/logger';
 import type {
   DashResult,
@@ -21,22 +22,21 @@ function toDetail(value: string | object | null | undefined): string {
   return typeof value === 'string' ? value : JSON.stringify(value ?? null);
 }
 
+type PublicFunctions = Database['public']['Functions'];
+
 /** Wrapper around supabase.rpc that short-circuits known-missing functions. */
-export function dashboardRpc(name: string, args: Record<string, unknown>, signal: AbortSignal) {
+export function dashboardRpc<Fn extends keyof PublicFunctions>(
+  name: Fn,
+  args: PublicFunctions[Fn]['Args'],
+  signal: AbortSignal
+) {
   if (missingDashboardRpcs.has(name)) {
     return Promise.resolve({
       data: null,
       error: { message: `${name} unavailable (previously failed)` },
     });
   }
-  return (
-    supabase.rpc as unknown as (
-      fn: string,
-      params: Record<string, unknown>
-    ) => ReturnType<typeof supabase.rpc>
-  )
-    .call(supabase, name, args)
-    .abortSignal(signal);
+  return supabase.rpc(name, args).abortSignal(signal);
 }
 
 function isAbort(err: unknown): boolean {

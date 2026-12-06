@@ -57,7 +57,6 @@ describe('biAnalyticsService', () => {
       p_loyalty_segment: 'all',
       p_page: 1,
       p_page_size: 20,
-      p_search: null,
     });
     expect(res.totalCount).toBe(42);
     expect(res.summary).toEqual({
@@ -80,7 +79,6 @@ describe('biAnalyticsService', () => {
 
     expect(supabase.rpc).toHaveBeenCalledWith('get_inventory_bi_analytics', {
       p_company_id: 'comp-1',
-      p_branch_id: null,
       p_date_from: '2026-11-01',
       p_date_to: '2026-11-16',
     });

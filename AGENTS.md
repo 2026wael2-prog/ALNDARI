@@ -31,3 +31,10 @@
 - **تحديد أحجام الجلب والـ Keep-Alive**: استخدام حدود جلب افتراضية خفيفة لقوائم الفواتير والمنتجات (`50`–`80` صفاً)، وعدم رفع `MAX_MOUNTED_TABS` في `MultiViewContainer` فوق `3` تبويبات حية.
 - **قاعدة منع الحساب الإحصائي المبتور في الواجهة**: يُمنع حساب إجماليات المبيعات أو المشتريات أو الديون داخل المتصفح عبر استعلام جدول `invoices` أو `payments` المباشر المعرّض لحد `1000` صف في PostgREST؛ يجب أن تستمد جميع البطاقات الإحصائية أرقامها من دوال RPC على الخادم (مع تغطية جميع الأطراف حتى `5000`+ صف في `partiesApi.getParties`).
 - **منع الإبطال الشامل والمؤقتات المهدرة**: الاعتماد على `ResizeObserver` بدل `setInterval` في الرسوم البيانية، وتجنب `invalidateQueries({ type: 'active' })` الشامل أو الـ polling النشط عند إخفاء التبويب أو اتصال Realtime.
+
+## 5. Engineering & Anti-Overload Charter (ميثاق الهندسة ومنع التضارب)
+
+- **منع تضارب توقيعات دوال SQL (Zero SQL Overloads)**: يُمنع تغيير معاملات أي دالة مالية أو تقارير دون إسقاط التوقيع القديم صراحةً عبر `DROP FUNCTION IF EXISTS public.<name>(...)` في نفس الهجرة؛ يتم التحقق آلياً عبر `npm run check:sql-overloads`.
+- **منع استدعاءات RPC غير المعرّفة نوعياً (Zero Untyped RPC Casts)**: يُمنع استخدام `(supabase.rpc as any)` أو `(supabase.rpc as Function)` أو `(supabase.rpc as unknown)` في `src/`؛ يجب تحديث `src/core/database.types.ts` دائماً عند إضافة أو تعديل أي دالة RPC، ويتم التحقق آلياً عبر `npm run check:typed-rpcs`.
+- **مفاتيح عدم التكرار الإلزامية (`p_idempotency_key`)**: يجب تمرير مفتاح `idempotency_key` لكل عملية مالية تنشئ قيداً أو فاتورة أو سنداً متى كان مدعوماً في الخادم لمنع الازدواج عند انقطاع الشبكة أو النقر المزدوج.
+- **مراجعة السلامة بعد كل هجرة مالية**: بعد أي هجرة تؤثر على المحاسبة أو الذمم أو الصلاحيات، يجب التحقق من `audit_accounting_consistency(company_id)` (`max_variance = 0`) ومن مستشار الأمان (`get_advisors`: صفر `ERROR` وصفر دوال `SECURITY DEFINER` قابلة للتنفيذ من `anon`).

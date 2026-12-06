@@ -18,15 +18,15 @@ export const actionService = {
     notes?: string
   ): Promise<{ success: boolean; status: ActionStatus; message: string }> => {
     try {
-      const { data, error } = await (supabase.rpc as any)('rpc_execute_chat_action', {
+      const { data, error } = await supabase.rpc('rpc_execute_chat_action', {
         p_message_id: messageId,
         p_action: action,
-        p_notes: notes || null,
+        ...(notes ? { p_notes: notes } : {}),
       });
 
       if (error) throw error;
       return (
-        (data as RpcExecuteActionResult) ?? {
+        (data as unknown as RpcExecuteActionResult) ?? {
           success: false,
           status: 'cancelled',
           message: 'لا يوجد رد من الخادم',

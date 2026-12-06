@@ -80,7 +80,7 @@ export const warehouseApi = {
     _userId: string,
     stockData: { product_id: string; warehouse_id: string; quantity: number; unit_cost?: number }
   ) => {
-    return await (supabase.rpc as Function)('initialize_product_stock_atomic', {
+    return await supabase.rpc('initialize_product_stock_atomic', {
       p_company_id: companyId,
       p_product_id: stockData.product_id,
       p_warehouse_id: stockData.warehouse_id,
@@ -95,19 +95,12 @@ export const warehouseApi = {
     userId?: string
   ) => {
     const { companyId, productId, warehouseId } = target;
-    const rpc = supabase.rpc.bind(supabase) as unknown as (
-      name: string,
-      args: Record<string, unknown>
-    ) => Promise<{
-      data: unknown;
-      error: { code?: string; message?: string } | null;
-    }>;
-    return await rpc('adjust_stock_atomic', {
+    return await supabase.rpc('adjust_stock_atomic', {
       p_company_id: companyId,
       p_product_id: productId,
       p_warehouse_id: warehouseId,
       p_target_quantity: quantity,
-      p_user_id: userId ?? null,
+      ...(userId ? { p_user_id: userId } : {}),
     });
   },
 

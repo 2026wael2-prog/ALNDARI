@@ -37,6 +37,12 @@ jobs:
       - name: Check SQL migration timestamps
         run: npm run check:migrations
 
+      - name: Check SQL function overloads
+        run: npm run check:sql-overloads
+
+      - name: Check typed Supabase RPC callers
+        run: npm run check:typed-rpcs
+
       - name: Check minimum font sizes
         run: npm run check:fonts
 

@@ -303,11 +303,13 @@ export const reportsService = {
   getDebtReport: async (companyId: string, branchId?: string | null): Promise<ReportsStats> => {
     const fetchCurrenciesSafe = async () => {
       try {
-        const res = await (supabase.rpc as Function)('get_party_currencies_by_company_json', {
+        const res = await supabase.rpc('get_party_currencies_by_company_json', {
           p_company_id: companyId,
           p_branch_id: branchId ?? null,
         });
-        return Array.isArray(res?.data) ? (res.data as Array<{ party_id?: string; currency_code?: string; balance?: number }>) : [];
+        return Array.isArray(res.data)
+          ? (res.data as Array<{ party_id?: string; currency_code?: string; balance?: number }>)
+          : [];
       } catch {
         return [];
       }
@@ -317,7 +319,7 @@ export const reportsService = {
       supabase.from('companies').select('base_currency').eq('id', companyId).maybeSingle(),
       supabase.rpc('report_debts', {
         p_company_id: companyId,
-        p_branch_id: branchId ?? null,
+        ...(branchId ? { p_branch_id: branchId } : {}),
       }),
       fetchCurrenciesSafe(),
     ]);
@@ -384,9 +386,9 @@ export const reportsService = {
     companyId: string,
     branchId?: string | null
   ): Promise<CurrencyAccount[]> => {
-    const { data, error } = await (supabase.rpc as Function)('get_currency_diffs_report', {
+    const { data, error } = await supabase.rpc('get_currency_diffs_report', {
       p_company_id: companyId,
-      p_branch_id: branchId ?? null,
+      ...(branchId ? { p_branch_id: branchId } : {}),
     });
 
     if (error) {

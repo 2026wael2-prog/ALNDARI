@@ -20,6 +20,7 @@ export type Database = {
           max_length: number
           table_name: string
         }
+        ComputedFields: never
         Insert: {
           column_name: string
           max_length: number
@@ -50,6 +51,7 @@ export type Database = {
           updated_at: string | null
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           allow_posting?: boolean
           code: string
@@ -121,6 +123,7 @@ export type Database = {
           decoy_data: string | null
           id: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           decoy_data?: string | null
@@ -148,6 +151,7 @@ export type Database = {
           raw_response: Json | null
           source_sites: string[] | null
         }
+        ComputedFields: never
         Insert: {
           alternatives?: Json | null
           brand?: string | null
@@ -192,6 +196,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -220,6 +225,7 @@ export type Database = {
           total_tokens: number | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           company_id?: string | null
           completion_tokens?: number | null
@@ -266,6 +272,7 @@ export type Database = {
           decoy_data: string | null
           id: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           decoy_data?: string | null
@@ -287,6 +294,7 @@ export type Database = {
           updated_at: string
           window_start: string | null
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           endpoint: string
@@ -326,6 +334,7 @@ export type Database = {
           session_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           counted_quantity?: number | null
@@ -407,6 +416,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           company_id: string
@@ -451,6 +461,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           company_id: string
@@ -488,6 +499,7 @@ export type Database = {
           updated_at: string
           warehouse_id: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           completed_at?: string | null
@@ -535,6 +547,7 @@ export type Database = {
           decoy_data: string | null
           id: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           decoy_data?: string | null
@@ -553,6 +566,7 @@ export type Database = {
           decoy_data: string | null
           id: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           decoy_data?: string | null
@@ -575,6 +589,7 @@ export type Database = {
           last_backup_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auto_backup_enabled?: boolean
           backup_frequency_hours?: number
@@ -616,6 +631,7 @@ export type Database = {
           status: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           backup_type: string
           company_id: string
@@ -650,6 +666,73 @@ export type Database = {
           },
         ]
       }
+      branch_edge_nodes: {
+        Row: {
+          branch_code: string
+          branch_id: string
+          company_id: string
+          edge_version: string | null
+          failed_outbox_count: number
+          hostname: string | null
+          id: string
+          last_heartbeat_at: string
+          last_mirror_sync_at: string | null
+          memory_rss_mb: number | null
+          mirror_parties_count: number
+          mirror_products_count: number
+          pending_outbox_count: number
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          branch_code: string
+          branch_id: string
+          company_id: string
+          edge_version?: string | null
+          failed_outbox_count?: number
+          hostname?: string | null
+          id?: string
+          last_heartbeat_at?: string
+          last_mirror_sync_at?: string | null
+          memory_rss_mb?: number | null
+          mirror_parties_count?: number
+          mirror_products_count?: number
+          pending_outbox_count?: number
+          status?: string
+        }
+        Update: {
+          branch_code?: string
+          branch_id?: string
+          company_id?: string
+          edge_version?: string | null
+          failed_outbox_count?: number
+          hostname?: string | null
+          id?: string
+          last_heartbeat_at?: string
+          last_mirror_sync_at?: string | null
+          memory_rss_mb?: number | null
+          mirror_parties_count?: number
+          mirror_products_count?: number
+          pending_outbox_count?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "branch_edge_nodes_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "branch_edge_nodes_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       branch_notifications: {
         Row: {
           company_id: string
@@ -660,6 +743,7 @@ export type Database = {
           target_branch_id: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -687,6 +771,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -716,6 +801,7 @@ export type Database = {
           group_id: string
           joined_at: string
         }
+        ComputedFields: never
         Insert: {
           branch_id: string
           company_id: string
@@ -760,6 +846,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           code?: string | null
@@ -812,6 +899,7 @@ export type Database = {
           opening_balance: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account_id?: string | null
           branch_id?: string | null
@@ -887,6 +975,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           channel_id: string
           id?: string
@@ -947,6 +1036,7 @@ export type Database = {
           type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           branch_id?: string | null
@@ -1020,6 +1110,7 @@ export type Database = {
           storage_path: string
           uploaded_by: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -1081,6 +1172,7 @@ export type Database = {
           message_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           emoji: string
@@ -1129,12 +1221,13 @@ export type Database = {
           edited_at: string | null
           id: string
           message_type: string
-          metadata: Json
+          metadata: NonNullable<Json>
           pinned_at: string | null
           pinned_by: string | null
           reply_to_id: string | null
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           channel_id: string
           client_message_id?: string | null
@@ -1144,7 +1237,7 @@ export type Database = {
           edited_at?: string | null
           id?: string
           message_type?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           pinned_at?: string | null
           pinned_by?: string | null
           reply_to_id?: string | null
@@ -1159,7 +1252,7 @@ export type Database = {
           edited_at?: string | null
           id?: string
           message_type?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           pinned_at?: string | null
           pinned_by?: string | null
           reply_to_id?: string | null
@@ -1224,11 +1317,13 @@ export type Database = {
           owner_id: string | null
           phone: string | null
           plan_id: string | null
+          reconciliation_variance_tolerance: number | null
           subscription_status: string | null
           tax_number: string | null
           trial_ends_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           base_currency?: string
@@ -1242,6 +1337,7 @@ export type Database = {
           owner_id?: string | null
           phone?: string | null
           plan_id?: string | null
+          reconciliation_variance_tolerance?: number | null
           subscription_status?: string | null
           tax_number?: string | null
           trial_ends_at?: string | null
@@ -1260,6 +1356,7 @@ export type Database = {
           owner_id?: string | null
           phone?: string | null
           plan_id?: string | null
+          reconciliation_variance_tolerance?: number | null
           subscription_status?: string | null
           tax_number?: string | null
           trial_ends_at?: string | null
@@ -1293,7 +1390,7 @@ export type Database = {
           id: number
           line_number: number | null
           original_policy: string | null
-          raw_payload: Json
+          raw_payload: NonNullable<Json>
           received_at: string
           referrer: string | null
           remote_addr: string | null
@@ -1304,6 +1401,7 @@ export type Database = {
           user_id: string | null
           violated_directive: string | null
         }
+        ComputedFields: never
         Insert: {
           blocked_uri?: string | null
           column_number?: number | null
@@ -1314,7 +1412,7 @@ export type Database = {
           id?: number
           line_number?: number | null
           original_policy?: string | null
-          raw_payload: Json
+          raw_payload: NonNullable<Json>
           received_at?: string
           referrer?: string | null
           remote_addr?: string | null
@@ -1335,7 +1433,7 @@ export type Database = {
           id?: number
           line_number?: number | null
           original_policy?: string | null
-          raw_payload?: Json
+          raw_payload?: NonNullable<Json>
           received_at?: string
           referrer?: string | null
           remote_addr?: string | null
@@ -1358,7 +1456,7 @@ export type Database = {
       }
       csp_reports_daily: {
         Row: {
-          by_directive: Json
+          by_directive: NonNullable<Json>
           day: string
           last_updated_at: string
           top_blocked_uri: string | null
@@ -1366,8 +1464,9 @@ export type Database = {
           total_reports: number
           unique_violations: number
         }
+        ComputedFields: never
         Insert: {
-          by_directive?: Json
+          by_directive?: NonNullable<Json>
           day: string
           last_updated_at?: string
           top_blocked_uri?: string | null
@@ -1376,7 +1475,7 @@ export type Database = {
           unique_violations?: number
         }
         Update: {
-          by_directive?: Json
+          by_directive?: NonNullable<Json>
           day?: string
           last_updated_at?: string
           top_blocked_uri?: string | null
@@ -1405,6 +1504,7 @@ export type Database = {
           subject: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           activity_type: string
           assigned_to?: string | null
@@ -1512,6 +1612,7 @@ export type Database = {
           note_type: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           content: string
@@ -1586,6 +1687,7 @@ export type Database = {
           tag_id: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           assigned_at?: string | null
           customer_id: string
@@ -1638,6 +1740,7 @@ export type Database = {
           name: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           color?: string | null
           company_id: string
@@ -1667,11 +1770,13 @@ export type Database = {
       daily_reconciliations: {
         Row: {
           actual_cash_counted: number
+          base_currency: string
           branch_id: string | null
           card_sales: number
           card_terminal_receipt_total: number
           card_variance: number
-          cash_denominations: Json
+          cash_count_rates: NonNullable<Json>
+          cash_denominations: NonNullable<Json>
           cash_disbursements: number
           cash_handed_to_owner: number
           cash_receipts: number
@@ -1680,9 +1785,10 @@ export type Database = {
           closed_at: string
           closed_by: string
           company_id: string
+          counted_from_denominations: boolean
           created_at: string
           credit_sales: number
-          employee_breakdown: Json
+          employee_breakdown: NonNullable<Json>
           expected_cash_in_drawer: number
           float_retained_for_tomorrow: number
           id: string
@@ -1700,13 +1806,16 @@ export type Database = {
           updated_at: string
           variance_reason: string | null
         }
+        ComputedFields: never
         Insert: {
           actual_cash_counted?: number
+          base_currency?: string
           branch_id?: string | null
           card_sales?: number
           card_terminal_receipt_total?: number
           card_variance?: number
-          cash_denominations?: Json
+          cash_count_rates?: NonNullable<Json>
+          cash_denominations?: NonNullable<Json>
           cash_disbursements?: number
           cash_handed_to_owner?: number
           cash_receipts?: number
@@ -1715,9 +1824,10 @@ export type Database = {
           closed_at?: string
           closed_by: string
           company_id: string
+          counted_from_denominations?: boolean
           created_at?: string
           credit_sales?: number
-          employee_breakdown?: Json
+          employee_breakdown?: NonNullable<Json>
           expected_cash_in_drawer?: number
           float_retained_for_tomorrow?: number
           id?: string
@@ -1737,11 +1847,13 @@ export type Database = {
         }
         Update: {
           actual_cash_counted?: number
+          base_currency?: string
           branch_id?: string | null
           card_sales?: number
           card_terminal_receipt_total?: number
           card_variance?: number
-          cash_denominations?: Json
+          cash_count_rates?: NonNullable<Json>
+          cash_denominations?: NonNullable<Json>
           cash_disbursements?: number
           cash_handed_to_owner?: number
           cash_receipts?: number
@@ -1750,9 +1862,10 @@ export type Database = {
           closed_at?: string
           closed_by?: string
           company_id?: string
+          counted_from_denominations?: boolean
           created_at?: string
           credit_sales?: number
-          employee_breakdown?: Json
+          employee_breakdown?: NonNullable<Json>
           expected_cash_in_drawer?: number
           float_retained_for_tomorrow?: number
           id?: string
@@ -1800,6 +1913,7 @@ export type Database = {
           template_name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           channel?: string
           company_id: string
@@ -1847,6 +1961,7 @@ export type Database = {
           priority: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assigned_at?: string
           assigned_by?: string | null
@@ -1952,6 +2067,7 @@ export type Database = {
           updated_at: string
           whatsapp_enabled: boolean
         }
+        ComputedFields: never
         Insert: {
           auto_send_enabled?: boolean
           branch_id?: string | null
@@ -2032,6 +2148,7 @@ export type Database = {
           status: string
           template_id: string | null
         }
+        ComputedFields: never
         Insert: {
           branch_id?: string | null
           channel?: string
@@ -2128,6 +2245,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           channel?: string
@@ -2168,6 +2286,7 @@ export type Database = {
           party_id: string
           reason: string | null
         }
+        ComputedFields: never
         Insert: {
           channel?: string
           company_id: string
@@ -2236,6 +2355,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           branch_id?: string | null
@@ -2331,6 +2451,7 @@ export type Database = {
           template_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           channel?: string
@@ -2408,6 +2529,7 @@ export type Database = {
           decoy_data: string | null
           id: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           decoy_data?: string | null
@@ -2417,6 +2539,25 @@ export type Database = {
           created_at?: string | null
           decoy_data?: string | null
           id?: number
+        }
+        Relationships: []
+      }
+      efa_journal_map: {
+        Row: {
+          created_at: string | null
+          entry_key: string
+          je_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          entry_key: string
+          je_id: string
+        }
+        Update: {
+          created_at?: string | null
+          entry_key?: string
+          je_id?: string
         }
         Relationships: []
       }
@@ -2434,6 +2575,7 @@ export type Database = {
           opening_balance: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account_id?: string | null
           branch_id?: string | null
@@ -2502,6 +2644,7 @@ export type Database = {
           rate_to_base: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -2552,6 +2695,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account_id?: string | null
           color?: string | null
@@ -2624,6 +2768,7 @@ export type Database = {
           updated_by: string | null
           voucher_number: string | null
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           branch_id?: string | null
@@ -2715,6 +2860,7 @@ export type Database = {
           target_brand_id: number | null
           target_number: string
         }
+        ComputedFields: never
         Insert: {
           cached_at?: string | null
           company_id?: string | null
@@ -2767,6 +2913,7 @@ export type Database = {
           vin: string | null
           year: number | null
         }
+        ComputedFields: never
         Insert: {
           company_id?: string | null
           engine_code?: string | null
@@ -2821,6 +2968,7 @@ export type Database = {
           name_ar: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           created_at?: string | null
@@ -2862,6 +3010,7 @@ export type Database = {
           mime_type: string
           storage_path: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -2910,6 +3059,7 @@ export type Database = {
           period: number
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           account_id: string
           closing_balance?: number | null
@@ -2962,6 +3112,7 @@ export type Database = {
           parent_id: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           account_type: Database["public"]["Enums"]["fin_account_type"]
           code: string
@@ -3020,6 +3171,7 @@ export type Database = {
           total_debit: number | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string | null
@@ -3068,6 +3220,7 @@ export type Database = {
           start_date: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           closed_at?: string | null
           company_id: string
@@ -3110,6 +3263,7 @@ export type Database = {
           journal_entry_id: string | null
           period_date: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           asset_id: string
@@ -3183,6 +3337,7 @@ export type Database = {
           updated_at: string
           useful_life_months: number
         }
+        ComputedFields: never
         Insert: {
           accumulated_depr_account_id: string
           asset_account_id: string
@@ -3303,6 +3458,7 @@ export type Database = {
           reason: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           adjustment_type: string
           amount: number
@@ -3405,6 +3561,7 @@ export type Database = {
           updated_by: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           branch_id?: string | null
           company_id: string
@@ -3517,6 +3674,7 @@ export type Database = {
           source_type: string
           tier_id: string | null
         }
+        ComputedFields: never
         Insert: {
           base_amount: number
           calculated_amount: number
@@ -3653,6 +3811,7 @@ export type Database = {
           total_commission: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           adjustment_amount?: number
           approved_at?: string | null
@@ -3806,6 +3965,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           allocation_pct: number
           allocation_status?: string
@@ -3929,6 +4089,7 @@ export type Database = {
           reference_type: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           account_id?: string | null
           accounting_transaction_id?: string | null
@@ -4051,6 +4212,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           branch_id?: string | null
           company_id: string
@@ -4182,6 +4344,7 @@ export type Database = {
           state: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           approved_at?: string | null
           approved_by?: string | null
@@ -4333,6 +4496,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           calculation_basis: string
           collection_mode?: string
@@ -4445,6 +4609,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           calculation_method: string
           company_id: string
@@ -4560,6 +4725,7 @@ export type Database = {
           updated_by: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           branch_id?: string | null
           company_id: string
@@ -4680,6 +4846,7 @@ export type Database = {
           tier_order: number
           to_amount: number | null
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -4737,6 +4904,615 @@ export type Database = {
           },
         ]
       }
+      inv_daily_availability_snapshots: {
+        Row: {
+          available_qty: number
+          company_id: string
+          created_at: string
+          damaged_qty: number
+          id: string
+          physical_qty: number
+          product_id: string
+          reserved_qty: number
+          snapshot_date: string
+          warehouse_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          available_qty?: number
+          company_id: string
+          created_at?: string
+          damaged_qty?: number
+          id?: string
+          physical_qty?: number
+          product_id: string
+          reserved_qty?: number
+          snapshot_date?: string
+          warehouse_id: string
+        }
+        Update: {
+          available_qty?: number
+          company_id?: string
+          created_at?: string
+          damaged_qty?: number
+          id?: string
+          physical_qty?: number
+          product_id?: string
+          reserved_qty?: number
+          snapshot_date?: string
+          warehouse_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inv_daily_availability_snapshots_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inv_daily_availability_snapshots_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "active_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inv_daily_availability_snapshots_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inv_daily_availability_snapshots_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "vw_inventory_summary"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "inv_daily_availability_snapshots_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "vw_inventory_valuation"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "inv_daily_availability_snapshots_warehouse_id_fkey"
+            columns: ["warehouse_id"]
+            isOneToOne: false
+            referencedRelation: "warehouses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inv_demand_forecasts: {
+        Row: {
+          branch_id: string | null
+          company_id: string
+          confidence_score: number
+          created_at: string
+          daily_rate: number
+          demand_pattern: string
+          forecast_bias: number | null
+          horizon_days: number
+          id: string
+          mae: number | null
+          model_version: string
+          predicted_qty: number
+          product_id: string
+          run_id: string | null
+          selected_model: string
+          stockout_adjusted: boolean
+          wape: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          branch_id?: string | null
+          company_id: string
+          confidence_score?: number
+          created_at?: string
+          daily_rate?: number
+          demand_pattern: string
+          forecast_bias?: number | null
+          horizon_days: number
+          id?: string
+          mae?: number | null
+          model_version?: string
+          predicted_qty?: number
+          product_id: string
+          run_id?: string | null
+          selected_model: string
+          stockout_adjusted?: boolean
+          wape?: number | null
+        }
+        Update: {
+          branch_id?: string | null
+          company_id?: string
+          confidence_score?: number
+          created_at?: string
+          daily_rate?: number
+          demand_pattern?: string
+          forecast_bias?: number | null
+          horizon_days?: number
+          id?: string
+          mae?: number | null
+          model_version?: string
+          predicted_qty?: number
+          product_id?: string
+          run_id?: string | null
+          selected_model?: string
+          stockout_adjusted?: boolean
+          wape?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inv_demand_forecasts_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inv_demand_forecasts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inv_demand_forecasts_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "active_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inv_demand_forecasts_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inv_demand_forecasts_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "vw_inventory_summary"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "inv_demand_forecasts_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "vw_inventory_valuation"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "inv_demand_forecasts_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "inv_intelligence_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inv_intelligence_config: {
+        Row: {
+          analysis_schedule: string
+          branch_strategies: NonNullable<Json>
+          company_id: string
+          created_at: string
+          dead_stock_days_threshold: number
+          default_horizon_days: number
+          default_lead_time_days: number
+          forecast_horizons: number[]
+          growth_rate_threshold: number
+          id: string
+          min_order_qty_default: number
+          preferred_model: string
+          review_period_days: number
+          safety_stock_service_level: number
+          slow_moving_days_threshold: number
+          spike_zscore_threshold: number
+          target_coverage_days: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          analysis_schedule?: string
+          branch_strategies?: NonNullable<Json>
+          company_id: string
+          created_at?: string
+          dead_stock_days_threshold?: number
+          default_horizon_days?: number
+          default_lead_time_days?: number
+          forecast_horizons?: number[]
+          growth_rate_threshold?: number
+          id?: string
+          min_order_qty_default?: number
+          preferred_model?: string
+          review_period_days?: number
+          safety_stock_service_level?: number
+          slow_moving_days_threshold?: number
+          spike_zscore_threshold?: number
+          target_coverage_days?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          analysis_schedule?: string
+          branch_strategies?: NonNullable<Json>
+          company_id?: string
+          created_at?: string
+          dead_stock_days_threshold?: number
+          default_horizon_days?: number
+          default_lead_time_days?: number
+          forecast_horizons?: number[]
+          growth_rate_threshold?: number
+          id?: string
+          min_order_qty_default?: number
+          preferred_model?: string
+          review_period_days?: number
+          safety_stock_service_level?: number
+          slow_moving_days_threshold?: number
+          spike_zscore_threshold?: number
+          target_coverage_days?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inv_intelligence_config_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inv_intelligence_recommendations: {
+        Row: {
+          approved_qty: number | null
+          calculation_breakdown: NonNullable<Json>
+          company_id: string
+          confidence_score: number
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_reason: string | null
+          from_branch_id: string | null
+          id: string
+          linked_po_id: string | null
+          linked_transfer_id: string | null
+          model_version: string
+          product_id: string
+          reason: string
+          rec_type: string
+          recommended_qty: number
+          run_id: string | null
+          source_snapshot: NonNullable<Json>
+          status: string
+          supplier_id: string | null
+          to_branch_id: string | null
+          updated_at: string
+          urgency: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_qty?: number | null
+          calculation_breakdown?: NonNullable<Json>
+          company_id: string
+          confidence_score?: number
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_reason?: string | null
+          from_branch_id?: string | null
+          id?: string
+          linked_po_id?: string | null
+          linked_transfer_id?: string | null
+          model_version?: string
+          product_id: string
+          reason: string
+          rec_type: string
+          recommended_qty?: number
+          run_id?: string | null
+          source_snapshot?: NonNullable<Json>
+          status?: string
+          supplier_id?: string | null
+          to_branch_id?: string | null
+          updated_at?: string
+          urgency?: string
+        }
+        Update: {
+          approved_qty?: number | null
+          calculation_breakdown?: NonNullable<Json>
+          company_id?: string
+          confidence_score?: number
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_reason?: string | null
+          from_branch_id?: string | null
+          id?: string
+          linked_po_id?: string | null
+          linked_transfer_id?: string | null
+          model_version?: string
+          product_id?: string
+          reason?: string
+          rec_type?: string
+          recommended_qty?: number
+          run_id?: string | null
+          source_snapshot?: NonNullable<Json>
+          status?: string
+          supplier_id?: string | null
+          to_branch_id?: string | null
+          updated_at?: string
+          urgency?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inv_intelligence_recommendations_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inv_intelligence_recommendations_from_branch_id_fkey"
+            columns: ["from_branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inv_intelligence_recommendations_linked_transfer_id_fkey"
+            columns: ["linked_transfer_id"]
+            isOneToOne: false
+            referencedRelation: "stock_transfers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inv_intelligence_recommendations_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "active_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inv_intelligence_recommendations_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inv_intelligence_recommendations_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "vw_inventory_summary"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "inv_intelligence_recommendations_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "vw_inventory_valuation"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "inv_intelligence_recommendations_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "inv_intelligence_runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inv_intelligence_recommendations_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "active_parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inv_intelligence_recommendations_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inv_intelligence_recommendations_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "party_balances"
+            referencedColumns: ["party_id"]
+          },
+          {
+            foreignKeyName: "inv_intelligence_recommendations_to_branch_id_fkey"
+            columns: ["to_branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inv_intelligence_runs: {
+        Row: {
+          champion_model: string | null
+          company_id: string
+          completed_at: string | null
+          forecasts_generated: number
+          id: string
+          products_analyzed: number
+          purchase_recommendations_count: number
+          started_at: string
+          status: string
+          summary: NonNullable<Json>
+          transfer_recommendations_count: number
+          triggered_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          champion_model?: string | null
+          company_id: string
+          completed_at?: string | null
+          forecasts_generated?: number
+          id?: string
+          products_analyzed?: number
+          purchase_recommendations_count?: number
+          started_at?: string
+          status?: string
+          summary?: NonNullable<Json>
+          transfer_recommendations_count?: number
+          triggered_by?: string | null
+        }
+        Update: {
+          champion_model?: string | null
+          company_id?: string
+          completed_at?: string | null
+          forecasts_generated?: number
+          id?: string
+          products_analyzed?: number
+          purchase_recommendations_count?: number
+          started_at?: string
+          status?: string
+          summary?: NonNullable<Json>
+          transfer_recommendations_count?: number
+          triggered_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inv_intelligence_runs_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inv_model_evaluations: {
+        Row: {
+          branch_id: string | null
+          company_id: string
+          demand_pattern: string
+          evaluated_at: string
+          forecast_bias: number
+          id: string
+          is_champion: boolean
+          mae: number
+          model_name: string
+          model_version: string
+          run_id: string | null
+          sample_count: number
+          wape: number
+        }
+        ComputedFields: never
+        Insert: {
+          branch_id?: string | null
+          company_id: string
+          demand_pattern?: string
+          evaluated_at?: string
+          forecast_bias?: number
+          id?: string
+          is_champion?: boolean
+          mae?: number
+          model_name: string
+          model_version?: string
+          run_id?: string | null
+          sample_count?: number
+          wape?: number
+        }
+        Update: {
+          branch_id?: string | null
+          company_id?: string
+          demand_pattern?: string
+          evaluated_at?: string
+          forecast_bias?: number
+          id?: string
+          is_champion?: boolean
+          mae?: number
+          model_name?: string
+          model_version?: string
+          run_id?: string | null
+          sample_count?: number
+          wape?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inv_model_evaluations_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inv_model_evaluations_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inv_model_evaluations_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "inv_intelligence_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inv_scheduled_jobs_log: {
+        Row: {
+          attempt_count: number
+          company_id: string | null
+          completed_at: string | null
+          error_message: string | null
+          id: string
+          job_name: string
+          snapshots_captured: number
+          stale_recommendations_marked: number
+          started_at: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempt_count?: number
+          company_id?: string | null
+          completed_at?: string | null
+          error_message?: string | null
+          id?: string
+          job_name: string
+          snapshots_captured?: number
+          stale_recommendations_marked?: number
+          started_at?: string
+          status: string
+        }
+        Update: {
+          attempt_count?: number
+          company_id?: string | null
+          completed_at?: string | null
+          error_message?: string | null
+          id?: string
+          job_name?: string
+          snapshots_captured?: number
+          stale_recommendations_marked?: number
+          started_at?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inv_scheduled_jobs_log_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       inv_stock_audits: {
         Row: {
           audit_number: string
@@ -4752,6 +5528,7 @@ export type Database = {
           updated_at: string | null
           warehouse_id: string
         }
+        ComputedFields: never
         Insert: {
           audit_number: string
           company_id: string
@@ -4802,6 +5579,7 @@ export type Database = {
           updated_at: string | null
           warehouse_id: string
         }
+        ComputedFields: never
         Insert: {
           average_cost?: number | null
           company_id: string
@@ -4879,6 +5657,7 @@ export type Database = {
           updated_at: string | null
           warehouse_id: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string | null
@@ -4943,6 +5722,7 @@ export type Database = {
           name_en: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           branch_id?: string | null
           code: string
@@ -4977,15 +5757,16 @@ export type Database = {
         Row: {
           created_at: string | null
           id: string
-          items: Json
+          items: NonNullable<Json>
           session_id: string
           updated_at: string | null
           warehouse_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
-          items?: Json
+          items?: NonNullable<Json>
           session_id: string
           updated_at?: string | null
           warehouse_id?: string | null
@@ -4993,7 +5774,7 @@ export type Database = {
         Update: {
           created_at?: string | null
           id?: string
-          items?: Json
+          items?: NonNullable<Json>
           session_id?: string
           updated_at?: string | null
           warehouse_id?: string | null
@@ -5032,6 +5813,7 @@ export type Database = {
           updated_at: string
           warehouse_id: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -5116,6 +5898,7 @@ export type Database = {
           token: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           branch_id?: string | null
           company_id: string
@@ -5177,6 +5960,7 @@ export type Database = {
           unit_price: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           cost_price?: number
@@ -5281,12 +6065,15 @@ export type Database = {
           invoice_number: string | null
           issue_date: string
           notes: string | null
+          offline_reference: string | null
           paid_amount: number
           party_id: string | null
           payment_account_id: string | null
           payment_method: string | null
           reference_invoice_id: string | null
           return_reason: string | null
+          return_status: string
+          returned_amount: number
           status: string
           subtotal: number
           subtotal_document_amount: number | null
@@ -5297,6 +6084,7 @@ export type Database = {
           updated_at: string | null
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           advance_payment?: number
           branch_id?: string | null
@@ -5314,12 +6102,15 @@ export type Database = {
           invoice_number?: string | null
           issue_date?: string
           notes?: string | null
+          offline_reference?: string | null
           paid_amount?: number
           party_id?: string | null
           payment_account_id?: string | null
           payment_method?: string | null
           reference_invoice_id?: string | null
           return_reason?: string | null
+          return_status?: string
+          returned_amount?: number
           status?: string
           subtotal?: number
           subtotal_document_amount?: number | null
@@ -5347,12 +6138,15 @@ export type Database = {
           invoice_number?: string | null
           issue_date?: string
           notes?: string | null
+          offline_reference?: string | null
           paid_amount?: number
           party_id?: string | null
           payment_account_id?: string | null
           payment_method?: string | null
           reference_invoice_id?: string | null
           return_reason?: string | null
+          return_status?: string
+          returned_amount?: number
           status?: string
           subtotal?: number
           subtotal_document_amount?: number | null
@@ -5492,9 +6286,11 @@ export type Database = {
           id: string
           reference_id: string | null
           reference_type: string | null
+          reversed_by_je_id: string | null
           status: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           branch_id?: string | null
           company_id: string
@@ -5508,6 +6304,7 @@ export type Database = {
           id?: string
           reference_id?: string | null
           reference_type?: string | null
+          reversed_by_je_id?: string | null
           status?: string
           updated_at?: string | null
         }
@@ -5524,6 +6321,7 @@ export type Database = {
           id?: string
           reference_id?: string | null
           reference_type?: string | null
+          reversed_by_je_id?: string | null
           status?: string
           updated_at?: string | null
         }
@@ -5570,6 +6368,20 @@ export type Database = {
             referencedRelation: "fiscal_years"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "journal_entries_reversed_by_je_id_fkey"
+            columns: ["reversed_by_je_id"]
+            isOneToOne: false
+            referencedRelation: "active_journal_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "journal_entries_reversed_by_je_id_fkey"
+            columns: ["reversed_by_je_id"]
+            isOneToOne: false
+            referencedRelation: "journal_entries"
+            referencedColumns: ["id"]
+          },
         ]
       }
       journal_entry_lines: {
@@ -5590,6 +6402,7 @@ export type Database = {
           party_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account_id: string
           branch_id?: string | null
@@ -5696,6 +6509,7 @@ export type Database = {
           decoy_data: string | null
           id: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           decoy_data?: string | null
@@ -5735,6 +6549,7 @@ export type Database = {
           whatsapp_enabled: boolean
           whatsapp_phone: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -5809,6 +6624,7 @@ export type Database = {
           updated_at: string
           year: number
         }
+        ComputedFields: never
         Insert: {
           branch_id?: string | null
           collection_target?: number
@@ -5861,6 +6677,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           channel: string
           company_id: string
@@ -5909,6 +6726,7 @@ export type Database = {
           provider: string
           response_json: Json | null
         }
+        ComputedFields: never
         Insert: {
           cached_at?: string | null
           company_id?: string | null
@@ -5963,6 +6781,7 @@ export type Database = {
           vehicle_year_from: number | null
           vehicle_year_to: number | null
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           compatibility_status?: string
@@ -6051,6 +6870,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           avg_rating?: number | null
@@ -6178,6 +6998,7 @@ export type Database = {
           type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -6222,6 +7043,7 @@ export type Database = {
           reference_number: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           branch_id?: string | null
@@ -6301,6 +7123,7 @@ export type Database = {
           payment_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           company_id: string
@@ -6372,7 +7195,9 @@ export type Database = {
           deleted_at: string | null
           exchange_rate: number
           id: string
+          idempotency_key: string | null
           notes: string | null
+          offline_reference: string | null
           party_id: string | null
           payment_date: string
           payment_method: string
@@ -6384,6 +7209,7 @@ export type Database = {
           updated_at: string | null
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           account_id?: string | null
           amount: number
@@ -6396,7 +7222,9 @@ export type Database = {
           deleted_at?: string | null
           exchange_rate?: number
           id?: string
+          idempotency_key?: string | null
           notes?: string | null
+          offline_reference?: string | null
           party_id?: string | null
           payment_date?: string
           payment_method?: string
@@ -6420,7 +7248,9 @@ export type Database = {
           deleted_at?: string | null
           exchange_rate?: number
           id?: string
+          idempotency_key?: string | null
           notes?: string | null
+          offline_reference?: string | null
           party_id?: string | null
           payment_date?: string
           payment_method?: string
@@ -6511,6 +7341,7 @@ export type Database = {
           decoy_data: string | null
           id: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           decoy_data?: string | null
@@ -6520,6 +7351,37 @@ export type Database = {
           created_at?: string | null
           decoy_data?: string | null
           id?: number
+        }
+        Relationships: []
+      }
+      phase3_cleanup_backups: {
+        Row: {
+          batch_tag: string
+          created_at: string
+          entity_id: string
+          entity_table: string
+          id: string
+          item_code: string
+          snapshot: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          batch_tag: string
+          created_at?: string
+          entity_id: string
+          entity_table: string
+          id?: string
+          item_code: string
+          snapshot: NonNullable<Json>
+        }
+        Update: {
+          batch_tag?: string
+          created_at?: string
+          entity_id?: string
+          entity_table?: string
+          id?: string
+          item_code?: string
+          snapshot?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -6533,6 +7395,7 @@ export type Database = {
           currency: string
           product_id: string
         }
+        ComputedFields: never
         Insert: {
           agreed_price: number
           company_id: string
@@ -6570,6 +7433,7 @@ export type Database = {
           file_url: string
           grn_id: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -6611,6 +7475,7 @@ export type Database = {
           unit_of_measure: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           accepted_quantity?: number
           company_id: string
@@ -6672,6 +7537,7 @@ export type Database = {
           updated_at: string
           warehouse_id: string | null
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -6744,6 +7610,7 @@ export type Database = {
           variance_amount: number | null
           variance_reason: string | null
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -6820,6 +7687,7 @@ export type Database = {
           total_amount: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -6880,6 +7748,7 @@ export type Database = {
           file_url: string
           po_id: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -6925,6 +7794,7 @@ export type Database = {
           unit_price: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -7002,6 +7872,7 @@ export type Database = {
           total_amount: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           buyer_id: string
           company_id: string
@@ -7096,6 +7967,7 @@ export type Database = {
           pr_id: string
           uploaded_by: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -7138,6 +8010,7 @@ export type Database = {
           unit_of_measure: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -7192,12 +8065,15 @@ export type Database = {
           sent_at: string | null
           source: string | null
           status: string
+          supplier_name: string | null
           supplier_party_id: string | null
+          supplier_phone: string | null
           title: string | null
           total_estimated_value: number | null
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           branch_id?: string | null
           company_id: string
@@ -7215,7 +8091,9 @@ export type Database = {
           sent_at?: string | null
           source?: string | null
           status?: string
+          supplier_name?: string | null
           supplier_party_id?: string | null
+          supplier_phone?: string | null
           title?: string | null
           total_estimated_value?: number | null
           updated_at?: string
@@ -7238,7 +8116,9 @@ export type Database = {
           sent_at?: string | null
           source?: string | null
           status?: string
+          supplier_name?: string | null
           supplier_party_id?: string | null
+          supplier_phone?: string | null
           title?: string | null
           total_estimated_value?: number | null
           updated_at?: string
@@ -7255,6 +8135,7 @@ export type Database = {
           file_url: string
           quotation_id: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -7306,6 +8187,7 @@ export type Database = {
           vendor_sku: string | null
           warranty_days: number | null
         }
+        ComputedFields: never
         Insert: {
           availability?: string | null
           company_id: string
@@ -7409,7 +8291,7 @@ export type Database = {
           discount_amount: number
           exchange_rate: number
           id: string
-          items_snapshot: Json
+          items_snapshot: NonNullable<Json>
           notes: string | null
           quotation_id: string
           revision_number: number
@@ -7420,6 +8302,7 @@ export type Database = {
           total_amount: number
           warranty_days: number | null
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -7429,7 +8312,7 @@ export type Database = {
           discount_amount?: number
           exchange_rate?: number
           id?: string
-          items_snapshot?: Json
+          items_snapshot?: NonNullable<Json>
           notes?: string | null
           quotation_id: string
           revision_number?: number
@@ -7449,7 +8332,7 @@ export type Database = {
           discount_amount?: number
           exchange_rate?: number
           id?: string
-          items_snapshot?: Json
+          items_snapshot?: NonNullable<Json>
           notes?: string | null
           quotation_id?: string
           revision_number?: number
@@ -7504,6 +8387,7 @@ export type Database = {
           valid_until: string | null
           warranty_terms: string | null
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           converted_at?: string | null
@@ -7585,6 +8469,7 @@ export type Database = {
           rfq_item_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           awarded_quantity: number
           awarded_quotation_item_id: string
@@ -7646,6 +8531,7 @@ export type Database = {
           total_score: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -7704,6 +8590,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -7765,6 +8652,7 @@ export type Database = {
           vehicle_year: number | null
           vin_number: string | null
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -7858,6 +8746,7 @@ export type Database = {
           status: string
           supplier_id: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           invited_at?: string
@@ -7907,6 +8796,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           buyer_id: string
           company_id: string
@@ -7950,6 +8840,7 @@ export type Database = {
           supplier_id: string
           zip_code: string | null
         }
+        ComputedFields: never
         Insert: {
           address_id?: string
           address_line_1: string
@@ -8003,6 +8894,7 @@ export type Database = {
           supplier_id: string
           swift_code: string | null
         }
+        ComputedFields: never
         Insert: {
           account_name: string
           account_number: string
@@ -8051,6 +8943,7 @@ export type Database = {
           supplier_id: string
           verified: boolean | null
         }
+        ComputedFields: never
         Insert: {
           capability_id?: string
           capability_name: string
@@ -8089,6 +8982,7 @@ export type Database = {
           parent_category_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category_id?: string
           company_id: string
@@ -8131,6 +9025,7 @@ export type Database = {
           supplier_id: string
           title: string | null
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           contact_id?: string
@@ -8182,6 +9077,7 @@ export type Database = {
           updated_at: string
           value: number | null
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           contract_id?: string
@@ -8234,6 +9130,7 @@ export type Database = {
           supplier_id: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -8283,6 +9180,7 @@ export type Database = {
           rfq_response_rate: number | null
           supplier_id: string
         }
+        ComputedFields: never
         Insert: {
           calculated_at?: string
           company_id: string
@@ -8332,6 +9230,7 @@ export type Database = {
           tax_percentage: number | null
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -8391,6 +9290,7 @@ export type Database = {
           supplier_sku: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           barcode?: string | null
           company_id: string
@@ -8511,6 +9411,7 @@ export type Database = {
           supplier_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           delivery_score?: number | null
@@ -8561,6 +9462,7 @@ export type Database = {
           violation_date: string
           violation_id: string
         }
+        ComputedFields: never
         Insert: {
           actual_value: number
           company_id: string
@@ -8617,6 +9519,7 @@ export type Database = {
           updated_at: string
           warning_threshold: number | null
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -8667,6 +9570,7 @@ export type Database = {
           updated_at: string
           warranty_terms: string | null
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           credit_days?: number | null
@@ -8738,6 +9642,7 @@ export type Database = {
           vat_number: string | null
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           api_enabled?: boolean | null
           auto_po_enabled?: boolean | null
@@ -8842,6 +9747,7 @@ export type Database = {
           po_id: string
           resolution_notes: string | null
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -8896,6 +9802,7 @@ export type Database = {
           id: string
           metadata: Json | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
@@ -8941,6 +9848,7 @@ export type Database = {
           parent_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -8983,33 +9891,52 @@ export type Database = {
           alternative_product_id: string
           base_product_id: string
           company_id: string
+          confidence: number
           created_at: string
           created_by: string | null
           id: string
           match_quality: string | null
           notes: string | null
+          relationship_type: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          source: string
+          status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           alternative_product_id: string
           base_product_id: string
           company_id: string
+          confidence?: number
           created_at?: string
           created_by?: string | null
           id?: string
           match_quality?: string | null
           notes?: string | null
+          relationship_type?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          source?: string
+          status?: string
           updated_at?: string
         }
         Update: {
           alternative_product_id?: string
           base_product_id?: string
           company_id?: string
+          confidence?: number
           created_at?: string
           created_by?: string | null
           id?: string
           match_quality?: string | null
           notes?: string | null
+          relationship_type?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          source?: string
+          status?: string
           updated_at?: string
         }
         Relationships: [
@@ -9089,6 +10016,7 @@ export type Database = {
           updated_at: string
           vehicle_id: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -9164,6 +10092,7 @@ export type Database = {
           quantity: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           component_product_id: string
@@ -9259,6 +10188,7 @@ export type Database = {
           original_number: string
           product_id: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string | null
@@ -9320,19 +10250,24 @@ export type Database = {
       product_stock: {
         Row: {
           company_id: string
+          damaged_quantity: number
           id: string
           product_id: string
           quantity: number
+          reserved_quantity: number
           updated_at: string
           updated_by: string | null
           warehouse_id: string
           weighted_avg_cost: number
         }
+        ComputedFields: never
         Insert: {
           company_id: string
+          damaged_quantity?: number
           id?: string
           product_id: string
           quantity?: number
+          reserved_quantity?: number
           updated_at?: string
           updated_by?: string | null
           warehouse_id: string
@@ -9340,9 +10275,11 @@ export type Database = {
         }
         Update: {
           company_id?: string
+          damaged_quantity?: number
           id?: string
           product_id?: string
           quantity?: number
+          reserved_quantity?: number
           updated_at?: string
           updated_by?: string | null
           warehouse_id?: string
@@ -9401,6 +10338,7 @@ export type Database = {
           supplier_part_number: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           cost_price: number
@@ -9503,6 +10441,7 @@ export type Database = {
           product_id: string | null
           uom_name: string
         }
+        ComputedFields: never
         Insert: {
           conversion_factor: number
           created_at?: string | null
@@ -9554,6 +10493,9 @@ export type Database = {
           barcode: string | null
           brand: string | null
           category_id: string | null
+          classification_reviewed_at: string | null
+          classification_reviewed_by: string | null
+          classification_status: string
           company_id: string
           core_charge_amount: number | null
           cost_price: number
@@ -9571,8 +10513,10 @@ export type Database = {
           min_stock_level: number
           name_ar: string
           normalized_search_text: string | null
+          origin_country: string | null
           part_number: string | null
           purchase_price: number
+          quality_grade: string | null
           sale_price: number
           search_vector: unknown
           size: string | null
@@ -9583,18 +10527,22 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           alternative_numbers?: string | null
           barcode?: string | null
           brand?: string | null
           category_id?: string | null
+          classification_reviewed_at?: string | null
+          classification_reviewed_by?: string | null
+          classification_status?: string
           company_id: string
           core_charge_amount?: number | null
           cost_price?: number
           created_at?: string
           deleted_at?: string | null
           description?: string | null
-          global_search_text?: string | null
+          global_search_text?: never
           has_core_charge?: boolean | null
           id?: string
           image_url?: string | null
@@ -9604,9 +10552,11 @@ export type Database = {
           location?: string | null
           min_stock_level?: number
           name_ar: string
-          normalized_search_text?: string | null
+          normalized_search_text?: never
+          origin_country?: string | null
           part_number?: string | null
           purchase_price?: number
+          quality_grade?: string | null
           sale_price?: number
           search_vector?: unknown
           size?: string | null
@@ -9622,13 +10572,16 @@ export type Database = {
           barcode?: string | null
           brand?: string | null
           category_id?: string | null
+          classification_reviewed_at?: string | null
+          classification_reviewed_by?: string | null
+          classification_status?: string
           company_id?: string
           core_charge_amount?: number | null
           cost_price?: number
           created_at?: string
           deleted_at?: string | null
           description?: string | null
-          global_search_text?: string | null
+          global_search_text?: never
           has_core_charge?: boolean | null
           id?: string
           image_url?: string | null
@@ -9638,9 +10591,11 @@ export type Database = {
           location?: string | null
           min_stock_level?: number
           name_ar?: string
-          normalized_search_text?: string | null
+          normalized_search_text?: never
+          origin_country?: string | null
           part_number?: string | null
           purchase_price?: number
+          quality_grade?: string | null
           sale_price?: number
           search_vector?: unknown
           size?: string | null
@@ -9676,6 +10631,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -9723,7 +10679,7 @@ export type Database = {
           shipping_date: string | null
           shipping_office_address: string | null
           shipping_office_phone: string | null
-          timeline: Json
+          timeline: NonNullable<Json>
           tracking_status: string
           updated_at: string
           vehicle_plate_number: string | null
@@ -9731,6 +10687,7 @@ export type Database = {
           waybill_number: string
           weight_kg: number | null
         }
+        ComputedFields: never
         Insert: {
           actual_arrival_date?: string | null
           cargo_description?: string | null
@@ -9761,7 +10718,7 @@ export type Database = {
           shipping_date?: string | null
           shipping_office_address?: string | null
           shipping_office_phone?: string | null
-          timeline?: Json
+          timeline?: NonNullable<Json>
           tracking_status?: string
           updated_at?: string
           vehicle_plate_number?: string | null
@@ -9799,7 +10756,7 @@ export type Database = {
           shipping_date?: string | null
           shipping_office_address?: string | null
           shipping_office_phone?: string | null
-          timeline?: Json
+          timeline?: NonNullable<Json>
           tracking_status?: string
           updated_at?: string
           vehicle_plate_number?: string | null
@@ -9860,6 +10817,7 @@ export type Database = {
           total: number
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -9947,6 +10905,7 @@ export type Database = {
           discount_amount: number | null
           exchange_rate: number | null
           id: string
+          idempotency_key: string | null
           issue_date: string
           notes: string | null
           party_id: string | null
@@ -9962,6 +10921,7 @@ export type Database = {
           updated_at: string | null
           valid_until: string | null
         }
+        ComputedFields: never
         Insert: {
           branch_id?: string | null
           company_id: string
@@ -9975,6 +10935,7 @@ export type Database = {
           discount_amount?: number | null
           exchange_rate?: number | null
           id?: string
+          idempotency_key?: string | null
           issue_date?: string
           notes?: string | null
           party_id?: string | null
@@ -10003,6 +10964,7 @@ export type Database = {
           discount_amount?: number | null
           exchange_rate?: number | null
           id?: string
+          idempotency_key?: string | null
           issue_date?: string
           notes?: string | null
           party_id?: string | null
@@ -10084,6 +11046,233 @@ export type Database = {
           },
         ]
       }
+      recurring_rent_runs: {
+        Row: {
+          amount: number
+          base_amount: number
+          branch_id: string
+          company_id: string
+          currency_code: string
+          error_message: string | null
+          exchange_rate: number
+          executed_at: string
+          id: string
+          journal_entry_id: string | null
+          period_month: string
+          posting_date: string
+          schedule_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          base_amount: number
+          branch_id: string
+          company_id: string
+          currency_code: string
+          error_message?: string | null
+          exchange_rate: number
+          executed_at?: string
+          id?: string
+          journal_entry_id?: string | null
+          period_month: string
+          posting_date: string
+          schedule_id: string
+          status: string
+        }
+        Update: {
+          amount?: number
+          base_amount?: number
+          branch_id?: string
+          company_id?: string
+          currency_code?: string
+          error_message?: string | null
+          exchange_rate?: number
+          executed_at?: string
+          id?: string
+          journal_entry_id?: string | null
+          period_month?: string
+          posting_date?: string
+          schedule_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recurring_rent_runs_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurring_rent_runs_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurring_rent_runs_journal_entry_id_fkey"
+            columns: ["journal_entry_id"]
+            isOneToOne: false
+            referencedRelation: "active_journal_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurring_rent_runs_journal_entry_id_fkey"
+            columns: ["journal_entry_id"]
+            isOneToOne: false
+            referencedRelation: "journal_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurring_rent_runs_schedule_id_fkey"
+            columns: ["schedule_id"]
+            isOneToOne: false
+            referencedRelation: "recurring_rent_schedules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recurring_rent_schedules: {
+        Row: {
+          amount: number
+          branch_id: string
+          company_id: string
+          created_at: string
+          created_by: string | null
+          credit_account_id: string
+          currency_code: string
+          debit_account_id: string
+          end_date: string | null
+          id: string
+          is_active: boolean
+          last_posted_month: string | null
+          name: string
+          notes: string | null
+          party_id: string | null
+          start_date: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          branch_id: string
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          credit_account_id: string
+          currency_code?: string
+          debit_account_id: string
+          end_date?: string | null
+          id?: string
+          is_active?: boolean
+          last_posted_month?: string | null
+          name: string
+          notes?: string | null
+          party_id?: string | null
+          start_date?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          branch_id?: string
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          credit_account_id?: string
+          currency_code?: string
+          debit_account_id?: string
+          end_date?: string | null
+          id?: string
+          is_active?: boolean
+          last_posted_month?: string | null
+          name?: string
+          notes?: string | null
+          party_id?: string | null
+          start_date?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recurring_rent_schedules_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurring_rent_schedules_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurring_rent_schedules_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurring_rent_schedules_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurring_rent_schedules_credit_account_id_fkey"
+            columns: ["credit_account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurring_rent_schedules_credit_account_id_fkey"
+            columns: ["credit_account_id"]
+            isOneToOne: false
+            referencedRelation: "active_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurring_rent_schedules_debit_account_id_fkey"
+            columns: ["debit_account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurring_rent_schedules_debit_account_id_fkey"
+            columns: ["debit_account_id"]
+            isOneToOne: false
+            referencedRelation: "active_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurring_rent_schedules_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "active_parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurring_rent_schedules_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurring_rent_schedules_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "party_balances"
+            referencedColumns: ["party_id"]
+          },
+        ]
+      }
       role_permissions: {
         Row: {
           created_at: string | null
@@ -10091,6 +11280,7 @@ export type Database = {
           permission: string
           role: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -10109,7 +11299,7 @@ export type Database = {
         Row: {
           alert_type: string
           company_id: string | null
-          details: Json
+          details: NonNullable<Json>
           detected_at: string
           id: number
           resolution_notes: string | null
@@ -10120,10 +11310,11 @@ export type Database = {
           user_agent: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           alert_type: string
           company_id?: string | null
-          details?: Json
+          details?: NonNullable<Json>
           detected_at?: string
           id?: number
           resolution_notes?: string | null
@@ -10137,7 +11328,7 @@ export type Database = {
         Update: {
           alert_type?: string
           company_id?: string | null
-          details?: Json
+          details?: NonNullable<Json>
           detected_at?: string
           id?: number
           resolution_notes?: string | null
@@ -10164,6 +11355,7 @@ export type Database = {
           decoy_data: string | null
           id: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           decoy_data?: string | null
@@ -10191,6 +11383,7 @@ export type Database = {
           phone: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           company_id: string
@@ -10240,6 +11433,7 @@ export type Database = {
           transfer_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -10350,6 +11544,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           batch_id?: string | null
           company_id: string
@@ -10447,6 +11642,7 @@ export type Database = {
           to_warehouse_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -10515,6 +11711,7 @@ export type Database = {
           decoy_data: string | null
           id: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           decoy_data?: string | null
@@ -10544,6 +11741,7 @@ export type Database = {
           price_yearly: number | null
           sort_order: number | null
         }
+        ComputedFields: never
         Insert: {
           ai_tokens_monthly?: number | null
           color?: string | null
@@ -10583,6 +11781,7 @@ export type Database = {
           created_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           user_id: string
@@ -10606,6 +11805,7 @@ export type Database = {
           unit_price: number
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -10712,6 +11912,7 @@ export type Database = {
           supplier_id: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           communication_rating?: number | null
           company_id: string
@@ -10796,6 +11997,7 @@ export type Database = {
           symbol: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           exchange_operator?: string
@@ -10821,17 +12023,18 @@ export type Database = {
           created_at: string
           customer: Json | null
           id: string
-          items: Json
+          items: NonNullable<Json>
           suspended_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           branch_id?: string | null
           company_id: string
           created_at?: string
           customer?: Json | null
           id?: string
-          items?: Json
+          items?: NonNullable<Json>
           suspended_at?: string
           user_id: string
         }
@@ -10841,7 +12044,7 @@ export type Database = {
           created_at?: string
           customer?: Json | null
           id?: string
-          items?: Json
+          items?: NonNullable<Json>
           suspended_at?: string
           user_id?: string
         }
@@ -10862,54 +12065,431 @@ export type Database = {
           },
         ]
       }
+      sync_agent_heartbeat: {
+        Row: {
+          agent: string
+          instance: string | null
+          last_seen: string
+          metrics: Json | null
+          version: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          agent: string
+          instance?: string | null
+          last_seen?: string
+          metrics?: Json | null
+          version?: string | null
+        }
+        Update: {
+          agent?: string
+          instance?: string | null
+          last_seen?: string
+          metrics?: Json | null
+          version?: string | null
+        }
+        Relationships: []
+      }
+      sync_dead_letter: {
+        Row: {
+          attempts: number | null
+          created_at: string
+          entity: string
+          entity_id: string
+          id: number
+          last_error: string | null
+          outbox_id: string
+          payload: Json | null
+          resolved: boolean
+          resolved_at: string | null
+          resolved_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number | null
+          created_at?: string
+          entity: string
+          entity_id: string
+          id?: number
+          last_error?: string | null
+          outbox_id: string
+          payload?: Json | null
+          resolved?: boolean
+          resolved_at?: string | null
+          resolved_by?: string | null
+        }
+        Update: {
+          attempts?: number | null
+          created_at?: string
+          entity?: string
+          entity_id?: string
+          id?: number
+          last_error?: string | null
+          outbox_id?: string
+          payload?: Json | null
+          resolved?: boolean
+          resolved_at?: string | null
+          resolved_by?: string | null
+        }
+        Relationships: []
+      }
+      sync_doc_map: {
+        Row: {
+          created_at: string
+          efa_doc_no: number | null
+          efa_table: string | null
+          efa_vtype: number | null
+          entity: string
+          entity_id: string
+          id: number
+          source_number: string | null
+          target_db: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          efa_doc_no?: number | null
+          efa_table?: string | null
+          efa_vtype?: number | null
+          entity: string
+          entity_id: string
+          id?: number
+          source_number?: string | null
+          target_db: string
+        }
+        Update: {
+          created_at?: string
+          efa_doc_no?: number | null
+          efa_table?: string | null
+          efa_vtype?: number | null
+          entity?: string
+          entity_id?: string
+          id?: number
+          source_number?: string | null
+          target_db?: string
+        }
+        Relationships: []
+      }
+      sync_item_map: {
+        Row: {
+          confidence: number | null
+          efa_code: string
+          efa_measure: string | null
+          efa_p_size: number | null
+          product_id: string
+          source: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          confidence?: number | null
+          efa_code: string
+          efa_measure?: string | null
+          efa_p_size?: number | null
+          product_id: string
+          source?: string | null
+          updated_at?: string
+        }
+        Update: {
+          confidence?: number | null
+          efa_code?: string
+          efa_measure?: string | null
+          efa_p_size?: number | null
+          product_id?: string
+          source?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      sync_log: {
+        Row: {
+          created_at: string
+          entity: string | null
+          entity_id: string | null
+          id: number
+          message: string | null
+          outbox_id: string | null
+          state: string | null
+          target_ref: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          entity?: string | null
+          entity_id?: string | null
+          id?: number
+          message?: string | null
+          outbox_id?: string | null
+          state?: string | null
+          target_ref?: string | null
+        }
+        Update: {
+          created_at?: string
+          entity?: string | null
+          entity_id?: string | null
+          id?: number
+          message?: string | null
+          outbox_id?: string | null
+          state?: string | null
+          target_ref?: string | null
+        }
+        Relationships: []
+      }
       sync_outbox: {
         Row: {
           attempts: number
           branch_id: string | null
+          changed_at: string | null
+          claimed_at: string | null
+          claimed_by: string | null
+          correlation_id: string | null
           created_at: string
+          efa_doc_no: number | null
           entity: string
           entity_id: string
           id: string
           last_error: string | null
+          locked_at: string | null
+          max_attempts: number
+          next_retry_at: string | null
           operation: string
           payload: Json | null
+          priority: number
           state: string
           target_db: string | null
           target_ref: string | null
           updated_at: string
+          verification: Json | null
           verified: boolean
+          verified_at: string | null
+          written_at: string | null
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           branch_id?: string | null
+          changed_at?: string | null
+          claimed_at?: string | null
+          claimed_by?: string | null
+          correlation_id?: string | null
           created_at?: string
+          efa_doc_no?: number | null
           entity: string
           entity_id: string
           id?: string
           last_error?: string | null
+          locked_at?: string | null
+          max_attempts?: number
+          next_retry_at?: string | null
           operation?: string
           payload?: Json | null
+          priority?: number
           state?: string
           target_db?: string | null
           target_ref?: string | null
           updated_at?: string
+          verification?: Json | null
           verified?: boolean
+          verified_at?: string | null
+          written_at?: string | null
         }
         Update: {
           attempts?: number
           branch_id?: string | null
+          changed_at?: string | null
+          claimed_at?: string | null
+          claimed_by?: string | null
+          correlation_id?: string | null
           created_at?: string
+          efa_doc_no?: number | null
           entity?: string
           entity_id?: string
           id?: string
           last_error?: string | null
+          locked_at?: string | null
+          max_attempts?: number
+          next_retry_at?: string | null
           operation?: string
           payload?: Json | null
+          priority?: number
           state?: string
           target_db?: string | null
           target_ref?: string | null
           updated_at?: string
+          verification?: Json | null
           verified?: boolean
+          verified_at?: string | null
+          written_at?: string | null
+        }
+        Relationships: []
+      }
+      sync_party_map: {
+        Row: {
+          created_at: string
+          efa_code: string
+          efa_name: string | null
+          kind: string
+          party_id: string
+          source: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          efa_code: string
+          efa_name?: string | null
+          kind?: string
+          party_id: string
+          source?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          efa_code?: string
+          efa_name?: string | null
+          kind?: string
+          party_id?: string
+          source?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      sync_reconcile_log: {
+        Row: {
+          created_at: string
+          details: Json | null
+          diff_amount: number | null
+          diff_count: number | null
+          efa_amount: number | null
+          efa_count: number | null
+          entity: string
+          id: number
+          period_from: string
+          period_to: string
+          sb_amount: number | null
+          sb_count: number | null
+          status: string
+          target_db: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          details?: Json | null
+          diff_amount?: number | null
+          diff_count?: number | null
+          efa_amount?: number | null
+          efa_count?: number | null
+          entity: string
+          id?: number
+          period_from: string
+          period_to: string
+          sb_amount?: number | null
+          sb_count?: number | null
+          status: string
+          target_db: string
+        }
+        Update: {
+          created_at?: string
+          details?: Json | null
+          diff_amount?: number | null
+          diff_count?: number | null
+          efa_amount?: number | null
+          efa_count?: number | null
+          entity?: string
+          id?: number
+          period_from?: string
+          period_to?: string
+          sb_amount?: number | null
+          sb_count?: number | null
+          status?: string
+          target_db?: string
+        }
+        Relationships: []
+      }
+      sync_run_log: {
+        Row: {
+          action: string
+          agent: string
+          correlation_id: string | null
+          created_at: string
+          doc_no: number | null
+          duration_ms: number | null
+          event_id: string | null
+          id: number
+          message: string | null
+          meta: Json | null
+          outcome: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          agent: string
+          correlation_id?: string | null
+          created_at?: string
+          doc_no?: number | null
+          duration_ms?: number | null
+          event_id?: string | null
+          id?: number
+          message?: string | null
+          meta?: Json | null
+          outcome: string
+        }
+        Update: {
+          action?: string
+          agent?: string
+          correlation_id?: string | null
+          created_at?: string
+          doc_no?: number | null
+          duration_ms?: number | null
+          event_id?: string | null
+          id?: number
+          message?: string | null
+          meta?: Json | null
+          outcome?: string
+        }
+        Relationships: []
+      }
+      sync_warehouse_map: {
+        Row: {
+          branch_no: number
+          efa_store_no: number
+          efa_w_code: number
+          updated_at: string
+          warehouse_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          branch_no?: number
+          efa_store_no: number
+          efa_w_code?: number
+          updated_at?: string
+          warehouse_id: string
+        }
+        Update: {
+          branch_no?: number
+          efa_store_no?: number
+          efa_w_code?: number
+          updated_at?: string
+          warehouse_id?: string
+        }
+        Relationships: []
+      }
+      sync_watermark: {
+        Row: {
+          entity: string
+          last_no: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          entity: string
+          last_no: number
+          updated_at?: string
+        }
+        Update: {
+          entity?: string
+          last_no?: number
+          updated_at?: string
         }
         Relationships: []
       }
@@ -10931,6 +12511,7 @@ export type Database = {
           user_agent: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           activity_version?: number | null
@@ -10976,6 +12557,7 @@ export type Database = {
           version: string | null
           worker_id: string
         }
+        ComputedFields: never
         Insert: {
           heartbeat_at?: string
           started_at?: string
@@ -11005,6 +12587,7 @@ export type Database = {
           working_hours_end: string
           working_hours_start: string
         }
+        ComputedFields: never
         Insert: {
           calendar_id?: string
           company_id: string
@@ -11038,9 +12621,10 @@ export type Database = {
           updated_at: string
           updated_by: string | null
           validation_rule: string | null
-          value: Json
+          value: NonNullable<Json>
           value_type: string
         }
+        ComputedFields: never
         Insert: {
           category?: string
           company_id: string
@@ -11051,7 +12635,7 @@ export type Database = {
           updated_at?: string
           updated_by?: string | null
           validation_rule?: string | null
-          value: Json
+          value: NonNullable<Json>
           value_type?: string
         }
         Update: {
@@ -11064,7 +12648,7 @@ export type Database = {
           updated_at?: string
           updated_by?: string | null
           validation_rule?: string | null
-          value?: Json
+          value?: NonNullable<Json>
           value_type?: string
         }
         Relationships: []
@@ -11082,9 +12666,10 @@ export type Database = {
           last_error: string | null
           moved_at: string
           original_job_id: string
-          payload: Json
+          payload: NonNullable<Json>
           worker_id: string | null
         }
+        ComputedFields: never
         Insert: {
           attempt_count: number
           company_id: string
@@ -11097,7 +12682,7 @@ export type Database = {
           last_error?: string | null
           moved_at?: string
           original_job_id: string
-          payload: Json
+          payload: NonNullable<Json>
           worker_id?: string | null
         }
         Update: {
@@ -11112,7 +12697,7 @@ export type Database = {
           last_error?: string | null
           moved_at?: string
           original_job_id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           worker_id?: string | null
         }
         Relationships: []
@@ -11131,12 +12716,13 @@ export type Database = {
           event_type: string
           event_version: number
           occurred_at: string
-          payload: Json
+          payload: NonNullable<Json>
           processed_at: string | null
           published_at: string | null
           schema_version: number
           status: string
         }
+        ComputedFields: never
         Insert: {
           actor_id?: string | null
           actor_type?: string | null
@@ -11150,7 +12736,7 @@ export type Database = {
           event_type: string
           event_version?: number
           occurred_at?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           processed_at?: string | null
           published_at?: string | null
           schema_version?: number
@@ -11169,7 +12755,7 @@ export type Database = {
           event_type?: string
           event_version?: number
           occurred_at?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           processed_at?: string | null
           published_at?: string | null
           schema_version?: number
@@ -11191,6 +12777,7 @@ export type Database = {
           user_message_ar: string | null
           user_message_en: string | null
         }
+        ComputedFields: never
         Insert: {
           category: string
           code: string
@@ -11232,6 +12819,7 @@ export type Database = {
           target_users: string[] | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           effective_from?: string | null
@@ -11271,6 +12859,7 @@ export type Database = {
           payload: Json | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           archive_id?: string
           archived_at?: string
@@ -11311,12 +12900,13 @@ export type Database = {
           locked_at: string | null
           logical_priority: string
           numeric_priority: number
-          payload: Json
+          payload: NonNullable<Json>
           run_after: string
           status: string
           updated_at: string
           worker_id: string | null
         }
+        ComputedFields: never
         Insert: {
           attempt_count?: number
           company_id: string
@@ -11330,7 +12920,7 @@ export type Database = {
           locked_at?: string | null
           logical_priority?: string
           numeric_priority?: number
-          payload?: Json
+          payload?: NonNullable<Json>
           run_after?: string
           status?: string
           updated_at?: string
@@ -11349,7 +12939,7 @@ export type Database = {
           locked_at?: string | null
           logical_priority?: string
           numeric_priority?: number
-          payload?: Json
+          payload?: NonNullable<Json>
           run_after?: string
           status?: string
           updated_at?: string
@@ -11385,6 +12975,7 @@ export type Database = {
           timeout_seconds: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           is_enabled?: boolean
@@ -11419,7 +13010,7 @@ export type Database = {
           last_error: string | null
           notification_id: string
           notification_type: string
-          payload: Json
+          payload: NonNullable<Json>
           priority: number
           provider: string | null
           provider_message_id: string | null
@@ -11431,6 +13022,7 @@ export type Database = {
           status: string
           template_id: string | null
         }
+        ComputedFields: never
         Insert: {
           channel: string
           company_id: string
@@ -11438,7 +13030,7 @@ export type Database = {
           last_error?: string | null
           notification_id?: string
           notification_type?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           priority?: number
           provider?: string | null
           provider_message_id?: string | null
@@ -11457,7 +13049,7 @@ export type Database = {
           last_error?: string | null
           notification_id?: string
           notification_type?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           priority?: number
           provider?: string | null
           provider_message_id?: string | null
@@ -11489,6 +13081,7 @@ export type Database = {
           template_id: string
           version: number
         }
+        ComputedFields: never
         Insert: {
           channel: string
           content: string
@@ -11514,19 +13107,20 @@ export type Database = {
           action_id: string
           action_type: string
           created_at: string
-          payload: Json
+          payload: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           action_id?: string
           action_type: string
           created_at?: string
-          payload: Json
+          payload: NonNullable<Json>
         }
         Update: {
           action_id?: string
           action_type?: string
           created_at?: string
-          payload?: Json
+          payload?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -11534,21 +13128,22 @@ export type Database = {
         Row: {
           condition_id: string
           created_at: string
-          rule_payload: Json
+          rule_payload: NonNullable<Json>
           rule_type: string
           transition_id: string
         }
+        ComputedFields: never
         Insert: {
           condition_id?: string
           created_at?: string
-          rule_payload: Json
+          rule_payload: NonNullable<Json>
           rule_type: string
           transition_id: string
         }
         Update: {
           condition_id?: string
           created_at?: string
-          rule_payload?: Json
+          rule_payload?: NonNullable<Json>
           rule_type?: string
           transition_id?: string
         }
@@ -11577,6 +13172,7 @@ export type Database = {
           workflow_id: string
           workflow_version: number
         }
+        ComputedFields: never
         Insert: {
           calendar_id?: string | null
           company_id: string
@@ -11637,6 +13233,7 @@ export type Database = {
           transition_id: string | null
           transition_type: string | null
         }
+        ComputedFields: never
         Insert: {
           actor_id?: string | null
           actor_type?: string | null
@@ -11702,7 +13299,7 @@ export type Database = {
           aggregate_type: string
           breached_at: string | null
           company_id: string
-          context_data: Json
+          context_data: NonNullable<Json>
           created_at: string
           current_state_id: string
           due_at: string | null
@@ -11713,12 +13310,13 @@ export type Database = {
           updated_at: string
           workflow_id: string
         }
+        ComputedFields: never
         Insert: {
           aggregate_id: string
           aggregate_type: string
           breached_at?: string | null
           company_id: string
-          context_data?: Json
+          context_data?: NonNullable<Json>
           created_at?: string
           current_state_id: string
           due_at?: string | null
@@ -11734,7 +13332,7 @@ export type Database = {
           aggregate_type?: string
           breached_at?: string | null
           company_id?: string
-          context_data?: Json
+          context_data?: NonNullable<Json>
           created_at?: string
           current_state_id?: string
           due_at?: string | null
@@ -11781,6 +13379,7 @@ export type Database = {
           sub_workflow_id: string | null
           workflow_id: string
         }
+        ComputedFields: never
         Insert: {
           compensation_action_id?: string | null
           created_at?: string
@@ -11825,21 +13424,22 @@ export type Database = {
           description: string | null
           domain: string
           name: string
-          structure: Json
+          structure: NonNullable<Json>
           template_id: string
         }
+        ComputedFields: never
         Insert: {
           description?: string | null
           domain: string
           name: string
-          structure: Json
+          structure: NonNullable<Json>
           template_id?: string
         }
         Update: {
           description?: string | null
           domain?: string
           name?: string
-          structure?: Json
+          structure?: NonNullable<Json>
           template_id?: string
         }
         Relationships: []
@@ -11853,6 +13453,7 @@ export type Database = {
           transition_id: string
           workflow_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           from_state_id: string
@@ -11893,6 +13494,82 @@ export type Database = {
           },
         ]
       }
+      system_backup_runs: {
+        Row: {
+          branch_id: string | null
+          company_id: string
+          completed_at: string | null
+          compressed_bytes: number | null
+          created_by: string | null
+          destination: string
+          drive_file_id: string | null
+          drive_web_link: string | null
+          error_message: string | null
+          file_name: string | null
+          id: string
+          local_path: string | null
+          sha256: string | null
+          started_at: string
+          status: string
+          total_rows: number | null
+          trigger_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          branch_id?: string | null
+          company_id: string
+          completed_at?: string | null
+          compressed_bytes?: number | null
+          created_by?: string | null
+          destination: string
+          drive_file_id?: string | null
+          drive_web_link?: string | null
+          error_message?: string | null
+          file_name?: string | null
+          id?: string
+          local_path?: string | null
+          sha256?: string | null
+          started_at?: string
+          status: string
+          total_rows?: number | null
+          trigger_type: string
+        }
+        Update: {
+          branch_id?: string | null
+          company_id?: string
+          completed_at?: string | null
+          compressed_bytes?: number | null
+          created_by?: string | null
+          destination?: string
+          drive_file_id?: string | null
+          drive_web_link?: string | null
+          error_message?: string | null
+          file_name?: string | null
+          id?: string
+          local_path?: string | null
+          sha256?: string | null
+          started_at?: string
+          status?: string
+          total_rows?: number | null
+          trigger_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "system_backup_runs_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "system_backup_runs_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       system_broadcasts: {
         Row: {
           created_at: string | null
@@ -11906,6 +13583,7 @@ export type Database = {
           title_ar: string
           type: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           created_by?: string | null
@@ -11937,19 +13615,20 @@ export type Database = {
           key: string
           updated_at: string | null
           updated_by: string | null
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string | null
           updated_by?: string | null
-          value?: Json
+          value?: NonNullable<Json>
         }
         Update: {
           key?: string
           updated_at?: string | null
           updated_by?: string | null
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -11966,6 +13645,7 @@ export type Database = {
           percentage: number
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -12010,6 +13690,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           branch_id?: string | null
           company_id: string
@@ -12069,6 +13750,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string | null
@@ -12103,6 +13785,7 @@ export type Database = {
           decoy_data: string | null
           id: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           decoy_data?: string | null
@@ -12126,6 +13809,7 @@ export type Database = {
           source: string
           vehicle_id: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string | null
@@ -12210,6 +13894,7 @@ export type Database = {
           year_end: number
           year_start: number
         }
+        ComputedFields: never
         Insert: {
           body_type?: string | null
           created_at?: string
@@ -12260,6 +13945,7 @@ export type Database = {
           vehicle_id: string | null
           vin: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string | null
@@ -12313,6 +13999,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           branch_id?: string | null
           company_id: string
@@ -12364,6 +14051,7 @@ export type Database = {
           balance: number | null
           company_id: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "fk_journal_entry_lines_company"
@@ -12406,6 +14094,7 @@ export type Database = {
           parent_id: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "accounts_company_id_fkey"
@@ -12458,6 +14147,7 @@ export type Database = {
           updated_at: string | null
           voucher_number: string | null
         }
+        ComputedFields: never
         Insert: {
           amount?: number | null
           category_id?: string | null
@@ -12550,6 +14240,7 @@ export type Database = {
           updated_at: string | null
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           company_id?: string | null
           created_at?: string | null
@@ -12699,6 +14390,7 @@ export type Database = {
           status: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           company_id?: string | null
           created_at?: string | null
@@ -12791,6 +14483,7 @@ export type Database = {
           updated_at: string | null
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           avg_rating?: number | null
@@ -12908,6 +14601,7 @@ export type Database = {
           type: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           account_id?: string | null
           amount?: number | null
@@ -13032,6 +14726,7 @@ export type Database = {
           updated_at: string | null
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           alternative_numbers?: string | null
           barcode?: string | null
@@ -13125,6 +14820,7 @@ export type Database = {
           warehouse_id: string | null
           warehouse_name: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "fk_product_stock_company"
@@ -13177,6 +14873,7 @@ export type Database = {
           party_id: string | null
           type: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "parties_company_id_fkey"
@@ -13196,6 +14893,7 @@ export type Database = {
           party_id: string | null
           transaction_count: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       user_profiles: {
@@ -13209,6 +14907,7 @@ export type Database = {
           role: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "ucr_branch_same_company_fkey"
@@ -13232,6 +14931,7 @@ export type Database = {
           function_name: unknown
           schema: unknown
         }
+        ComputedFields: never
         Relationships: []
       }
       v_csp_violations_recent: {
@@ -13242,6 +14942,7 @@ export type Database = {
           source_files: string[] | null
           violated_directive: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_functions_public_execute: {
@@ -13251,6 +14952,7 @@ export type Database = {
           oid: unknown
           schema: unknown
         }
+        ComputedFields: never
         Relationships: []
       }
       v_invoice_currency_audit: {
@@ -13266,6 +14968,7 @@ export type Database = {
           issue_date: string | null
           type: string | null
         }
+        ComputedFields: never
         Insert: {
           audit_flag?: never
           base_amount_sar?: number | null
@@ -13306,6 +15009,7 @@ export type Database = {
           function_name: unknown
           schema: unknown
         }
+        ComputedFields: never
         Relationships: []
       }
       v_security_alerts_unresolved: {
@@ -13318,6 +15022,7 @@ export type Database = {
           severity: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           alert_type?: string | null
           company_id?: string | null
@@ -13353,6 +15058,7 @@ export type Database = {
           oid: unknown
           schema: unknown
         }
+        ComputedFields: never
         Relationships: []
       }
       v_storage_policies_by_bucket: {
@@ -13366,6 +15072,33 @@ export type Database = {
           using_clause: string | null
           with_check_clause: string | null
         }
+        ComputedFields: never
+        Relationships: []
+      }
+      v_sync_dashboard: {
+        Row: {
+          attempts: number | null
+          entity: string | null
+          events: number | null
+          newest: string | null
+          oldest: string | null
+          state: string | null
+          with_errors: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      v_sync_health: {
+        Row: {
+          dead_last_hour: number | null
+          dead_open: number | null
+          in_flight: number | null
+          last_activity: string | null
+          queue_depth: number | null
+          stale: number | null
+          verified_total: number | null
+        }
+        ComputedFields: never
         Relationships: []
       }
       v_tables_without_rls: {
@@ -13373,6 +15106,7 @@ export type Database = {
           schema: unknown
           table_name: unknown
         }
+        ComputedFields: never
         Relationships: []
       }
       vw_income_statement: {
@@ -13386,6 +15120,7 @@ export type Database = {
           total_expenses_including_cogs: number | null
           total_revenue: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "fk_journal_entry_lines_company"
@@ -13410,6 +15145,7 @@ export type Database = {
           unit_price: number | null
           warehouse_count: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "fk_product_stock_company"
@@ -13430,6 +15166,7 @@ export type Database = {
           total_quantity: number | null
           total_value: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "products_company_id_fkey"
@@ -13450,6 +15187,7 @@ export type Database = {
           processed_last_24h: number | null
           processing_events: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       vw_sys_infrastructure_metrics: {
@@ -13462,6 +15200,7 @@ export type Database = {
           notification_failures: number | null
           pending_jobs_queue_depth: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       vw_sys_queue_metrics: {
@@ -13474,6 +15213,7 @@ export type Database = {
           processing_jobs: number | null
           retrying_jobs: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "sys_job_queue_job_type_fkey"
@@ -13494,6 +15234,7 @@ export type Database = {
           sla_breaches: number | null
           workflow_name: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       vw_trial_balance: {
@@ -13506,6 +15247,7 @@ export type Database = {
           total_credit: number | null
           total_debit: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "accounts_company_id_fkey"
@@ -13518,57 +15260,43 @@ export type Database = {
       }
     }
     Functions: {
-      add_audit_session_item: {
-        Args: { p_product_id: string; p_session_id: string }
-        Returns: Json
-      }
-      create_branch_with_default_warehouse: {
+      fn_create_ai_purchase_order_atomic: {
         Args: {
-          p_address?: string
-          p_code?: string
+          p_buyer_id: string
           p_company_id: string
-          p_email?: string
-          p_integration_mode?: string
-          p_is_main?: boolean
-          p_name: string
-          p_phone?: string
-          p_status?: string
+          p_idempotency_key: string
+          p_product_id: string
+          p_product_name: string
+          p_quantity: number
+          p_reason: string
+          p_supplier_id: string
+          p_unit_cost: number
         }
         Returns: Json
       }
-      create_purchase_quotation_v1: {
+      fn_enqueue_autonomous_job: {
         Args: {
+          p_company_id: string
+          p_idempotency_key: string
+          p_job_type: string
+        }
+        Returns: Json
+      }
+      upsert_party_opening_balance_v1: {
+        Args: {
+          p_amount: number
           p_branch_id?: string | null
           p_company_id: string
           p_currency_code?: string
-          p_delivery_terms?: string | null
-          p_exchange_rate?: number
-          p_issue_date: string
-          p_items: Json
+          p_direction?: string
+          p_entry_date?: string
           p_notes?: string | null
           p_party_id: string
-          p_payment_terms?: string | null
-          p_quotation_number: string
-          p_rfq_group_id?: string | null
-          p_valid_until?: string | null
         }
         Returns: Json
       }
-      audit_accounting_consistency: {
-        Args: { p_branch_id?: string | null; p_company_id: string }
-        Returns: Json
-      }
-      bulk_convert_sales_invoices_currency_v1: {
-        Args: {
-          p_company_id: string
-          p_exchange_rate?: number | null
-          p_invoice_ids: string[]
-          p_target_currency: string
-        }
-        Returns: Json
-      }
-      delete_product_safe: {
-        Args: { p_product_id: string }
+      add_audit_session_item: {
+        Args: { p_product_id: string; p_session_id: string }
         Returns: Json
       }
       add_vin_parts_to_inventory: {
@@ -13600,6 +15328,157 @@ export type Database = {
       admin_update_system_config: {
         Args: { p_key: string; p_value: Json }
         Returns: boolean
+      }
+      ai_check_budget_kill_switch: {
+        Args: { p_company_id: string; p_estimated_cost_usd?: number }
+        Returns: Json
+      }
+      ai_executive_kpi_snapshot: {
+        Args: {
+          p_branch_id?: string
+          p_company_id: string
+          p_period_days?: number
+        }
+        Returns: Json
+      }
+      ai_financial_audit_signals: {
+        Args: { p_company_id: string; p_days?: number; p_limit?: number }
+        Returns: Json
+      }
+      ai_generate_morning_brief_snapshots: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      ai_get_operations_summary: {
+        Args: { p_company_id: string; p_days?: number }
+        Returns: Json
+      }
+      ai_get_unembedded_products: {
+        Args: { p_company_id: string; p_limit?: number }
+        Returns: {
+          embed_text: string
+          product_id: string
+        }[]
+      }
+      ai_hybrid_product_search: {
+        Args: {
+          p_company_id: string
+          p_limit?: number
+          p_query: string
+          p_query_embedding?: string
+        }
+        Returns: {
+          brand: string
+          cost_price: number
+          match_score: number
+          match_type: string
+          name_ar: string
+          part_number: string
+          product_id: string
+          purchase_price: number
+          sale_price: number
+          sku: string
+        }[]
+      }
+      ai_inventory_intelligence: {
+        Args: {
+          p_company_id: string
+          p_days_lookback?: number
+          p_limit?: number
+        }
+        Returns: Json
+      }
+      ai_log_usage: {
+        Args: {
+          p_company_id: string
+          p_completion_tokens?: number
+          p_cost_usd?: number
+          p_latency_ms?: number
+          p_model: string
+          p_prompt_tokens?: number
+          p_success?: boolean
+          p_task_type: string
+        }
+        Returns: string
+      }
+      ai_recall_memories: {
+        Args: {
+          p_branch_id?: string
+          p_company_id: string
+          p_limit?: number
+          p_memory_type?: string
+          p_query?: string
+        }
+        Returns: {
+          branch_id: string
+          confidence: number
+          content: string
+          id: string
+          memory_type: string
+          source_ref: string
+          title: string
+          updated_at: string
+          verification_status: string
+          version: number
+        }[]
+      }
+      ai_record_audit_or_feedback: {
+        Args: {
+          p_accepted?: boolean
+          p_action_name: string
+          p_details?: Json
+          p_erp_reference_id?: string
+          p_event_category: string
+          p_status?: string
+        }
+        Returns: string
+      }
+      ai_save_document_extraction: {
+        Args: {
+          p_branch_id?: string
+          p_company_id: string
+          p_confidence_map?: Json
+          p_doc_type: string
+          p_extracted_json: Json
+          p_file_hash: string
+          p_matched_items?: Json
+          p_storage_path?: string
+          p_validation_warnings?: Json
+        }
+        Returns: Json
+      }
+      ai_save_product_embeddings: {
+        Args: { p_company_id: string; p_items: Json }
+        Returns: number
+      }
+      ai_sync_product_index_batch: {
+        Args: { p_batch_size?: number }
+        Returns: Json
+      }
+      ai_toggle_kill_switch: {
+        Args: {
+          p_active: boolean
+          p_company_id: string
+          p_daily_limit_usd?: number
+          p_monthly_limit_usd?: number
+        }
+        Returns: Json
+      }
+      ai_upsert_memory: {
+        Args: {
+          p_branch_id?: string
+          p_change_reason?: string
+          p_company_id: string
+          p_confidence?: number
+          p_content: string
+          p_expires_at?: string
+          p_memory_id?: string
+          p_memory_type: string
+          p_source_ref?: string
+          p_title: string
+          p_verification_status?: string
+        }
+        Returns: Json
       }
       archive_old_audit_logs: {
         Args: { p_batch_size?: number; p_days_to_keep?: number }
@@ -13649,6 +15528,10 @@ export type Database = {
         }
         Returns: number
       }
+      audit_accounting_consistency: {
+        Args: { p_branch_id?: string; p_company_id: string }
+        Returns: Json
+      }
       audit_write: {
         Args: {
           p_action: string
@@ -13673,6 +15556,14 @@ export type Database = {
           p_company_id: string
           p_reason?: string
           p_warehouse_id: string
+        }
+        Returns: Json
+      }
+      bulk_convert_sales_invoices_currency_v1: {
+        Args: {
+          p_exchange_rate?: number
+          p_invoice_ids: string[]
+          p_target_currency: string
         }
         Returns: Json
       }
@@ -13730,25 +15621,48 @@ export type Database = {
           step_key: string
         }[]
       }
-      cleanup_old_audit_logs: { Args: never; Returns: undefined }
-      cleanup_old_records: { Args: never; Returns: undefined }
-      commit_daily_reconciliation: {
-        Args: {
-          p_actual_cash_counted: number
-          p_branch_id: string | null
-          p_card_terminal_receipt_total: number
-          p_cash_denominations: Json
-          p_cash_handed_to_owner: number
-          p_cash_rates?: Json | null
-          p_company_id: string
-          p_date: string
-          p_float_retained_for_tomorrow: number
-          p_notes?: string | null
-          p_opening_float: number
-          p_variance_reason?: string | null
-        }
-        Returns: Json
+      cleanup_old_audit_logs: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
+      cleanup_old_records: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      commit_daily_reconciliation:
+        | {
+            Args: {
+              p_actual_cash_counted: number
+              p_branch_id: string
+              p_card_terminal_receipt_total: number
+              p_cash_denominations: Json
+              p_cash_handed_to_owner: number
+              p_company_id: string
+              p_date: string
+              p_float_retained_for_tomorrow: number
+              p_notes?: string
+              p_opening_float: number
+              p_variance_reason?: string
+            }
+            Returns: Json
+          }
+        | {
+            Args: {
+              p_actual_cash_counted: number
+              p_branch_id: string
+              p_card_terminal_receipt_total: number
+              p_cash_denominations: Json
+              p_cash_handed_to_owner: number
+              p_cash_rates: Json
+              p_company_id: string
+              p_date: string
+              p_float_retained_for_tomorrow: number
+              p_notes: string
+              p_opening_float: number
+              p_variance_reason: string
+            }
+            Returns: Json
+          }
       commit_expense_v2: {
         Args: { p_company_id: string; p_data: Json; p_user_id: string }
         Returns: Json
@@ -13794,16 +15708,14 @@ export type Database = {
       }
       commit_purchase_return: {
         Args: {
-          p_branch_id?: string | null
+          p_branch_id?: string
           p_company_id: string
           p_currency: string
           p_exchange_rate: number
-          p_idempotency_key?: string | null
-          p_issue_date?: string
           p_items: Json
           p_notes: string
-          p_reference_invoice_id?: string | null
-          p_return_reason?: string | null
+          p_reference_invoice_id?: string
+          p_return_reason?: string
           p_supplier_id: string
           p_user_id: string
         }
@@ -13841,38 +15753,8 @@ export type Database = {
         }
         Returns: string
       }
-      update_sales_invoice_v2: {
-        Args: {
-          p_branch_id?: string | null
-          p_currency_code?: string
-          p_due_date?: string | null
-          p_exchange_rate?: number
-          p_invoice_date?: string
-          p_invoice_id: string
-          p_items: Json
-          p_notes?: string | null
-          p_paid_amount?: number | null
-          p_party_id?: string | null
-          p_payment_account_id?: string | null
-          p_payment_type?: string
-        }
-        Returns: Json
-      }
-      update_purchase_invoice_v2: {
-        Args: {
-          p_branch_id?: string | null
-          p_currency_code?: string
-          p_due_date?: string | null
-          p_exchange_rate?: number
-          p_invoice_date?: string
-          p_invoice_id: string
-          p_items: Json
-          p_notes?: string | null
-          p_paid_amount?: number | null
-          p_party_id?: string | null
-          p_payment_account_id?: string | null
-          p_payment_type?: string
-        }
+      commit_sales_requisition: {
+        Args: { p_company_id: string; p_data: Json; p_user_id: string }
         Returns: Json
       }
       complete_debt_task: {
@@ -13910,6 +15792,20 @@ export type Database = {
           p_expected_delivery_date?: string
           p_notes?: string
           p_quotation_id: string
+        }
+        Returns: Json
+      }
+      create_branch_with_default_warehouse: {
+        Args: {
+          p_address?: string
+          p_code?: string
+          p_company_id: string
+          p_email?: string
+          p_integration_mode?: string
+          p_is_main?: boolean
+          p_name: string
+          p_phone?: string
+          p_status?: string
         }
         Returns: Json
       }
@@ -13956,6 +15852,42 @@ export type Database = {
         }
         Returns: Json
       }
+      create_purchase_quotation_v1: {
+        Args: {
+          p_company_id: string
+          p_currency_code?: string
+          p_delivery_terms?: string
+          p_exchange_rate?: number
+          p_issue_date: string
+          p_items: Json
+          p_notes?: string
+          p_party_id: string
+          p_payment_terms?: string
+          p_quotation_number: string
+          p_rfq_group_id?: string
+          p_valid_until?: string
+        }
+        Returns: Json
+      }
+      create_quotation: {
+        Args: {
+          p_branch_id?: string
+          p_company_id: string
+          p_currency_code?: string
+          p_delivery_terms?: string
+          p_discount_amount?: number
+          p_exchange_rate?: number
+          p_idempotency_key?: string
+          p_issue_date: string
+          p_items?: Json
+          p_notes?: string
+          p_party_id: string
+          p_payment_terms?: string
+          p_terms_and_conditions?: string
+          p_valid_until?: string
+        }
+        Returns: Json
+      }
       create_stock_transfer: {
         Args: {
           p_company_id: string
@@ -13990,13 +15922,34 @@ export type Database = {
         }
         Returns: string
       }
-      cron_aggregate_csp_reports: { Args: never; Returns: number }
-      cron_auto_block_honeypot_attackers: { Args: never; Returns: number }
-      cron_break_overdue_promises: { Args: never; Returns: number }
-      cron_cleanup_rate_limits: { Args: never; Returns: number }
-      cron_dispatch_debt_reminders: { Args: never; Returns: undefined }
-      cron_enqueue_debt_reminders: { Args: never; Returns: number }
-      cron_purge_csp_reports: { Args: never; Returns: number }
+      cron_aggregate_csp_reports: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      cron_auto_block_honeypot_attackers: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      cron_break_overdue_promises: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      cron_cleanup_rate_limits: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      cron_dispatch_debt_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      cron_enqueue_debt_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      cron_purge_csp_reports: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       delete_audit_session_item: {
         Args: {
           p_item_id?: string
@@ -14005,6 +15958,7 @@ export type Database = {
         }
         Returns: Json
       }
+      delete_product_safe: { Args: { p_product_id: string }; Returns: Json }
       disassemble_kit: {
         Args: {
           p_company_id: string
@@ -14062,6 +16016,18 @@ export type Database = {
         Args: { p_items: Json; p_session_id: string; p_user_id: string }
         Returns: Json
       }
+      find_existing_inventory_product: {
+        Args: {
+          p_alt_numbers?: Json
+          p_company_id: string
+          p_description?: string
+          p_part_number?: string
+        }
+        Returns: {
+          match_tier: string
+          product_id: string
+        }[]
+      }
       fn_accounting_health_check: {
         Args: { p_company_id?: string }
         Returns: {
@@ -14070,6 +16036,21 @@ export type Database = {
           issue_count: number
           severity: string
         }[]
+      }
+      fn_adjust_product_stock_allocation: {
+        Args: {
+          p_company_id: string
+          p_damaged_delta?: number
+          p_product_id: string
+          p_reason?: string
+          p_reserved_delta?: number
+          p_warehouse_id: string
+        }
+        Returns: Json
+      }
+      fn_assert_branch_access: {
+        Args: { p_branch_id: string; p_company_id: string }
+        Returns: undefined
       }
       fn_assert_company_access: {
         Args: { p_company_id: string }
@@ -14092,6 +16073,14 @@ export type Database = {
           out_total: number
         }[]
       }
+      fn_auth_all_branch_companies: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      fn_auth_allowed_branches: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       fn_backfill_missing_invoice_journals: {
         Args: { p_company_id?: string }
         Returns: {
@@ -14100,9 +16089,78 @@ export type Database = {
           status: string
         }[]
       }
+      fn_branch_uses_legacy_mz_accounts: {
+        Args: { p_branch_id?: string; p_company_id: string }
+        Returns: boolean
+      }
       fn_can_access_chat_channel: {
         Args: { p_channel_id: string; p_user_id: string }
         Returns: boolean
+      }
+      fn_canonical_party_balances: {
+        Args: { p_branch_id?: string; p_company_id: string }
+        Returns: {
+          is_collectible: boolean
+          last_activity_date: string
+          net_base_balance: number
+          party_id: string
+          party_type: string
+          transaction_count: number
+        }[]
+      }
+      fn_canonical_party_currency_balances: {
+        Args: { p_branch_id?: string; p_company_id: string }
+        Returns: {
+          base_balance: number
+          currency_balance: number
+          currency_code: string
+          is_collectible: boolean
+          last_activity_date: string
+          party_id: string
+          party_type: string
+          transaction_count: number
+        }[]
+      }
+      fn_cash_counts_to_base: {
+        Args: { p_base_currency: string; p_counts: Json; p_rates: Json }
+        Returns: Json
+      }
+      fn_close_fiscal_year: {
+        Args: { p_created_by?: string; p_fiscal_year_id: string }
+        Returns: Json
+      }
+      fn_effective_line_cogs_base: {
+        Args: {
+          p_currency_code: string
+          p_exchange_rate: number
+          p_item_cost_price: number
+          p_line_total: number
+          p_product_cost_price: number
+          p_product_purchase_price?: number
+          p_quantity: number
+        }
+        Returns: number
+      }
+      fn_extract_spare_part_category: {
+        Args: { p_name: string }
+        Returns: string
+      }
+      fn_find_duplicate_products_by_part_brand: {
+        Args: {
+          p_company_id: string
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+        }
+        Returns: Json
+      }
+      fn_from_base_amount: {
+        Args: {
+          p_base_amount: number
+          p_currency_code: string
+          p_exchange_rate?: number
+        }
+        Returns: number
       }
       fn_get_account_id: {
         Args: { p_code: string; p_company_id: string }
@@ -14112,9 +16170,58 @@ export type Database = {
         Args: { p_company_id: string; p_currency?: string }
         Returns: string
       }
-      fn_get_vat_return_report: {
-        Args: { p_company_id: string; p_end_date: string; p_start_date: string }
+      fn_get_inventory_intelligence_products_page: {
+        Args: {
+          p_branch_id?: string
+          p_company_id: string
+          p_limit?: number
+          p_lookback_days?: number
+          p_offset?: number
+          p_search?: string
+        }
         Returns: Json
+      }
+      fn_get_inventory_intelligence_snapshot: {
+        Args: { p_company_id: string; p_lookback_days?: number }
+        Returns: Json
+      }
+      fn_get_inventory_intelligence_summary: {
+        Args: {
+          p_branch_id?: string
+          p_company_id: string
+          p_lookback_days?: number
+        }
+        Returns: Json
+      }
+      fn_get_other_branch_treasury_account_ids: {
+        Args: { p_branch_id?: string; p_company_id: string }
+        Returns: {
+          account_id: string
+        }[]
+      }
+      fn_get_product_categories_with_stats: {
+        Args: { p_company_id: string }
+        Returns: {
+          hasAlert: boolean
+          id: string
+          name: string
+          productsCount: number
+          totalStock: number
+          totalValue: number
+        }[]
+      }
+      fn_get_vat_return_report: {
+        Args: {
+          p_branch_id?: string
+          p_company_id: string
+          p_end_date: string
+          p_start_date: string
+        }
+        Returns: Json
+      }
+      fn_has_all_branch_access: {
+        Args: { p_company_id: string }
+        Returns: boolean
       }
       fn_invoice_to_base_amount: {
         Args: {
@@ -14123,6 +16230,31 @@ export type Database = {
           p_exchange_rate?: number
         }
         Returns: number
+      }
+      fn_is_branch_scoped_row_allowed: {
+        Args: { p_branch_id: string; p_company_id: string }
+        Returns: boolean
+      }
+      fn_merge_duplicate_product: {
+        Args: {
+          p_company_id: string
+          p_duplicate_id: string
+          p_master_id: string
+        }
+        Returns: Json
+      }
+      fn_merge_duplicate_product_v2: {
+        Args: {
+          p_company_id: string
+          p_duplicate_ids: string[]
+          p_master_id: string
+          p_overrides?: Json
+        }
+        Returns: Json
+      }
+      fn_merge_duplicate_products: {
+        Args: { p_company_id: string; p_dry_run?: boolean }
+        Returns: Json
       }
       fn_post_asset_depreciation: {
         Args: {
@@ -14158,63 +16290,21 @@ export type Database = {
         }
         Returns: string
       }
+      fn_reconciliation_rates: {
+        Args: { p_company_id: string; p_date: string }
+        Returns: Json
+      }
+      fn_reconciliation_tolerance: {
+        Args: { p_company_id: string }
+        Returns: number
+      }
       fn_release_payment_allocations: {
         Args: { p_invoice_id?: string; p_payment_id?: string }
         Returns: undefined
       }
-      fn_canonical_party_balances: {
-        Args: {
-          p_as_of_date?: string | null
-          p_branch_id?: string | null
-          p_company_id: string
-        }
-        Returns: {
-          is_collectible: boolean
-          last_activity_date: string
-          net_base_balance: number
-          party_id: string
-          party_type: string
-          transaction_count: number
-        }[]
-      }
-      fn_canonical_party_currency_balances: {
-        Args: {
-          p_as_of_date?: string | null
-          p_branch_id?: string | null
-          p_company_id: string
-        }
-        Returns: {
-          base_balance: number
-          currency_balance: number
-          currency_code: string
-          is_collectible: boolean
-          last_activity_date: string
-          party_id: string
-          party_type: string
-          transaction_count: number
-        }[]
-      }
-      fn_close_fiscal_year: {
-        Args: {
-          p_closed_by?: string | null
-          p_created_by?: string | null
-          p_fiscal_year_id: string
-        }
-        Returns: Json
-      }
-      fn_create_party_branch_identity: {
-        Args: {
-          p_branch_id: string
-          p_company_id: string
-          p_credit_limit?: number
-          p_entity_id?: string | null
-          p_name: string
-          p_payment_terms_days?: number
-          p_phone?: string | null
-          p_tax_number?: string | null
-          p_type: string
-        }
-        Returns: Json
+      fn_resolve_authorized_branch: {
+        Args: { p_company_id: string; p_requested_branch_id?: string }
+        Returns: string
       }
       fn_resolve_currency_eff_rate: {
         Args: {
@@ -14224,22 +16314,12 @@ export type Database = {
         }
         Returns: number
       }
-      fn_validate_currency_rate: {
-        Args: {
-          p_company_id: string
-          p_currency_code: string
-          p_exchange_rate: number
-          p_tx_date?: string
-        }
-        Returns: number
-      }
       fn_revalue_foreign_currency: {
         Args: {
           p_account_id: string
-          p_branch_id?: string | null
           p_closing_rate: number
           p_company_id: string
-          p_created_by?: string | null
+          p_created_by?: string
           p_operator?: string
           p_period_date?: string
         }
@@ -14272,25 +16352,43 @@ export type Database = {
         }
         Returns: Json
       }
-      fn_to_base_amount:
-        | {
-            Args: {
-              p_amount: number
-              p_currency_code: string
-              p_exchange_rate?: number
-            }
-            Returns: number
-          }
-        | {
-            Args: {
-              p_amount: number
-              p_base_currency: string
-              p_currency_code: string
-              p_exchange_rate: number
-            }
-            Returns: number
-          }
-      fn_transition_expired_trials: { Args: never; Returns: number }
+      fn_run_scheduled_inventory_intelligence: {
+        Args: { p_company_id?: string }
+        Returns: Json
+      }
+      fn_safe_numeric: { Args: { p_value: string }; Returns: number }
+      fn_search_products_for_manual_merge_v1: {
+        Args: {
+          p_alternative_number?: string
+          p_brand?: string
+          p_company_id: string
+          p_limit?: number
+          p_name?: string
+          p_offset?: number
+          p_only_with_stock?: boolean
+          p_part_number?: string
+          p_query?: string
+          p_size?: string
+        }
+        Returns: Json
+      }
+      fn_sync_invoice_return_status: {
+        Args: { p_orig_invoice_id: string }
+        Returns: undefined
+      }
+      fn_to_base_amount: {
+        Args: {
+          p_amount: number
+          p_base_currency?: string
+          p_currency_code: string
+          p_exchange_rate?: number
+        }
+        Returns: number
+      }
+      fn_transition_expired_trials: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       generate_invoice_number: {
         Args: { p_branch_id?: string; p_company_id: string; p_type: string }
         Returns: string
@@ -14428,97 +16526,41 @@ export type Database = {
         }[]
       }
       get_auth_branches: { Args: { p_company_id: string }; Returns: string[] }
-      get_auth_companies: { Args: never; Returns: string[] }
-      get_auth_company_id: { Args: never; Returns: string }
-      get_bonds_stats:
-        | {
-            Args: { p_branch_id?: string; p_company_id: string }
-            Returns: Json
-          }
-        | {
-            Args: {
-              p_branch_id?: string
-              p_company_id: string
-              p_period?: string
-            }
-            Returns: Json
-          }
-      get_cash_account: {
-        Args: { p_company_id: string; p_currency: string; p_method: string }
-        Returns: string
+      get_auth_companies: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      get_auth_company_id: { Args: Record<PropertyKey, never>; Returns: string }
+      get_bonds_stats: {
+        Args: { p_branch_id?: string; p_company_id: string; p_period?: string }
+        Returns: Json
       }
       get_branch_mirror_delta: {
         Args: {
-          p_branch_id: string | null
+          p_branch_id: string
           p_company_id: string
           p_entity?: string
           p_limit?: number
           p_offset?: number
-          p_since?: string | null
+          p_since?: string
         }
         Returns: Json
       }
-      get_cash_liquidity: {
-        Args: { p_branch_id?: string | null; p_company_id: string }
-        Returns: number
+      get_cash_account: {
+        Args: { p_company_id: string; p_currency: string; p_method: string }
+        Returns: string
       }
-      get_currency_diffs_report: {
-        Args: {
-          p_as_of_date?: string
-          p_branch_id?: string | null
-          p_company_id: string
-        }
-        Returns: {
-          account_code: string
-          account_id: string
-          account_name: string
-          book_base_balance: number
-          closing_rate: number
-          currency_code: string
-          foreign_balance: number
-          market_base_balance: number
-          unrealized_diff: number
-        }[]
-      }
-      get_customer_credit_analytics_v1: {
-        Args: {
-          p_branch_id?: string | null
-          p_company_id: string
-          p_currency?: string
-          p_period_days?: number
-        }
-        Returns: Json
-      }
-      get_entity_360_profile: {
-        Args: {
-          p_branch_id?: string | null
-          p_company_id: string
-          p_date_from?: string | null
-          p_date_to?: string | null
-          p_entity_id: string
-          p_entity_type: string
-        }
-        Returns: Json
-      }
-      get_owner_reconciliation_report: {
-        Args: {
-          p_as_of_date?: string
-          p_branch_id?: string | null
-          p_company_id: string
-        }
-        Returns: Json
-      }
-      get_party_currencies_by_company_json: {
-        Args: { p_branch_id?: string | null; p_company_id: string }
-        Returns: Json
-      }
+      get_cash_liquidity: { Args: { p_company_id: string }; Returns: number }
       get_changes_since: {
         Args: { p_company_id: string; p_since: string; p_tables?: string[] }
         Returns: Json
       }
       get_company_settings: { Args: { p_company_id: string }; Returns: Json }
-      get_csp_nonce: { Args: never; Returns: string }
-      get_csp_reports_count: { Args: never; Returns: number }
+      get_csp_nonce: { Args: Record<PropertyKey, never>; Returns: string }
+      get_csp_reports_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       get_csp_reports_page: {
         Args: { p_limit?: number; p_offset?: number }
         Returns: {
@@ -14529,9 +16571,74 @@ export type Database = {
           violated_directive: string
         }[]
       }
+      get_currency_diffs_report: {
+        Args: { p_branch_id?: string; p_company_id: string }
+        Returns: {
+          balance: number
+          currency_code: string
+          id: string
+          name: string
+          unrealized_gain: number
+        }[]
+      }
+      get_customer_bi_analytics: {
+        Args: {
+          p_branch_id?: string
+          p_company_id: string
+          p_date_from?: string
+          p_date_to?: string
+          p_loyalty_segment?: string
+          p_metric?: string
+          p_page?: number
+          p_page_size?: number
+          p_search?: string
+        }
+        Returns: {
+          avg_invoice_value: number
+          category_name: string
+          collection_rate: number
+          current_balance: number
+          days_since_last_purchase: number
+          first_purchase_date: string
+          gross_profit: number
+          growth_rate: number
+          invoices_count: number
+          last_purchase_date: string
+          loyalty_segment: string
+          margin_percent: number
+          overdue_balance: number
+          party_id: string
+          party_name: string
+          phone: string
+          summary_champions_count: number
+          summary_total_profit: number
+          summary_total_revenue: number
+          total_cost: number
+          total_records: number
+          total_revenue: number
+        }[]
+      }
+      get_customer_credit_analytics_v1: {
+        Args: {
+          p_branch_id?: string
+          p_company_id: string
+          p_currency?: string
+          p_period_days?: number
+        }
+        Returns: Json
+      }
       get_customer_stats: { Args: { p_company_id: string }; Returns: Json }
       get_daily_drawer_summary: {
         Args: { p_branch_id?: string; p_company_id: string; p_date: string }
+        Returns: Json
+      }
+      get_dashboard_bundle: {
+        Args: {
+          p_branch_id?: string
+          p_company_id: string
+          p_date_from?: string
+          p_date_to?: string
+        }
         Returns: Json
       }
       get_dashboard_summary: {
@@ -14625,6 +16732,17 @@ export type Database = {
           pending_promise_date: string
           reminder_status: string
         }[]
+      }
+      get_debt_followup_dashboard_json: {
+        Args: {
+          p_branch_id?: string
+          p_company_id: string
+          p_critical_days?: number
+          p_due_soon_days?: number
+          p_limit?: number
+          p_reminder_window_days?: number
+        }
+        Returns: Json
       }
       get_debt_party_overview: {
         Args: { p_company_id: string; p_party_id: string }
@@ -14735,6 +16853,26 @@ export type Database = {
           urgency: string
         }[]
       }
+      get_entity_360_profile: {
+        Args: {
+          p_company_id: string
+          p_date_from?: string
+          p_date_to?: string
+          p_entity_id: string
+          p_entity_type: string
+        }
+        Returns: Json
+      }
+      get_executive_bi_summary: {
+        Args: {
+          p_branch_id?: string
+          p_company_id: string
+          p_compare_period?: boolean
+          p_date_from?: string
+          p_date_to?: string
+        }
+        Returns: Json
+      }
       get_expense_categories_summary: {
         Args: {
           p_branch_id?: string
@@ -14747,8 +16885,7 @@ export type Database = {
           total_amount: number
         }[]
       }
-      get_expense_stats: { Args: { p_company_id: string }; Returns: Json }
-      get_unified_expense_stats: {
+      get_expense_stats: {
         Args: {
           p_branch_id?: string
           p_company_id: string
@@ -14757,29 +16894,14 @@ export type Database = {
         }
         Returns: Json
       }
-      get_unified_expenses: {
+      get_inventory_bi_analytics: {
         Args: {
           p_branch_id?: string
           p_company_id: string
           p_date_from?: string
           p_date_to?: string
         }
-        Returns: {
-          amount: number
-          branch_id: string | null
-          category_id: string
-          category_name: string
-          created_at: string
-          currency_code: string
-          description: string
-          exchange_rate: number
-          expense_date: string
-          id: string
-          is_journal_sourced: boolean
-          payment_method: string
-          status: string
-          voucher_number: string | null
-        }[]
+        Returns: Json
       }
       get_inventory_movements_feed: {
         Args: {
@@ -14836,6 +16958,29 @@ export type Database = {
           warehouse_id: string
         }[]
       }
+      get_item_movements_with_balance_v2: {
+        Args: { p_company_id: string; p_product_id: string }
+        Returns: {
+          balance_after: number
+          branch_id: string
+          date: string
+          doc_type: string
+          document_number: string
+          id: string
+          notes: string
+          original_type: string
+          quantity: number
+          raw_quantity: number
+          reference_id: string
+          reference_type: string
+          source_name: string
+          source_user: string
+          transaction_type: string
+          unit_cost: number
+          unit_price: number
+          warehouse_id: string
+        }[]
+      }
       get_low_stock_products: {
         Args: { p_branch_id?: string; p_company_id: string }
         Returns: {
@@ -14875,6 +17020,10 @@ export type Database = {
         Args: { p_company_id: string }
         Returns: number
       }
+      get_next_requisition_number: {
+        Args: { p_company_id: string }
+        Returns: string
+      }
       get_next_sequence: {
         Args: { p_company_id: string; p_sequence_name: string }
         Returns: string
@@ -14896,6 +17045,14 @@ export type Database = {
           remaining: number
           total_amount: number
         }[]
+      }
+      get_owner_reconciliation_report: {
+        Args: {
+          p_as_of_date?: string
+          p_branch_id?: string
+          p_company_id: string
+        }
+        Returns: Json
       }
       get_paginated_invoices: {
         Args: {
@@ -14937,6 +17094,10 @@ export type Database = {
           transaction_count: number
         }[]
       }
+      get_party_balances_by_branch_json: {
+        Args: { p_branch_id?: string; p_company_id: string }
+        Returns: Json
+      }
       get_party_balances_by_company: {
         Args: { p_company_id: string }
         Returns: {
@@ -14944,6 +17105,10 @@ export type Database = {
           party_id: string
           type: string
         }[]
+      }
+      get_party_balances_by_company_json: {
+        Args: { p_company_id: string }
+        Returns: Json
       }
       get_party_collection_timeline: {
         Args: { p_company_id: string; p_limit?: number; p_party_id: string }
@@ -14961,6 +17126,10 @@ export type Database = {
           subject: string
         }[]
       }
+      get_party_currencies_by_branch_json: {
+        Args: { p_branch_id?: string; p_company_id: string }
+        Returns: Json
+      }
       get_party_currencies_by_company: {
         Args: { p_company_id: string }
         Returns: {
@@ -14970,6 +17139,10 @@ export type Database = {
           party_id: string
           transaction_count: number
         }[]
+      }
+      get_party_currencies_by_company_json: {
+        Args: { p_company_id: string }
+        Returns: Json
       }
       get_party_statement: {
         Args: {
@@ -14981,9 +17154,26 @@ export type Database = {
         }
         Returns: Json
       }
+      get_party_statement_v2: {
+        Args: {
+          p_branch_id?: string
+          p_company_id: string
+          p_currency_code?: string
+          p_from_date?: string
+          p_party_id: string
+          p_to_date?: string
+        }
+        Returns: Json
+      }
       get_party_summary: { Args: { p_party_id: string }; Returns: Json }
-      get_platform_service_telemetry: { Args: never; Returns: Json }
-      get_platform_system_metrics: { Args: never; Returns: Json }
+      get_platform_service_telemetry: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_platform_system_metrics: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_popular_products: {
         Args: { p_company_id: string; p_limit?: number }
         Returns: {
@@ -15026,6 +17216,94 @@ export type Database = {
           total_revenue: number
           total_sold: number
           transaction_count: number
+        }[]
+      }
+      get_product_bi_analytics: {
+        Args: {
+          p_branch_id?: string
+          p_category_id?: string
+          p_company_id: string
+          p_date_from?: string
+          p_date_to?: string
+          p_page?: number
+          p_page_size?: number
+          p_search?: string
+          p_view_type?: string
+        }
+        Returns: {
+          brand_name: string
+          category_name: string
+          current_stock: number
+          days_sales_inventory: number
+          gross_margin_percent: number
+          gross_profit: number
+          last_purchase_date: string
+          last_sale_date: string
+          movement_classification: string
+          net_quantity_sold: number
+          product_id: string
+          product_name: string
+          product_sku: string
+          quantity_returned: number
+          quantity_sold: number
+          return_rate_percent: number
+          stock_valuation_cost: number
+          summary_stock_valuation: number
+          summary_total_cogs: number
+          summary_total_profit: number
+          summary_total_revenue: number
+          times_sold: number
+          total_cogs: number
+          total_discount_given: number
+          total_records: number
+          total_revenue: number
+          turnover_ratio: number
+        }[]
+      }
+      get_product_bi_analytics_v2: {
+        Args: {
+          p_branch_id?: string
+          p_brand?: string
+          p_category_id?: string
+          p_company_id: string
+          p_date_from?: string
+          p_date_to?: string
+          p_page?: number
+          p_page_size?: number
+          p_search?: string
+          p_view_type?: string
+        }
+        Returns: {
+          alternative_numbers: string
+          brand_name: string
+          category_name: string
+          current_stock: number
+          days_sales_inventory: number
+          gross_margin_percent: number
+          gross_profit: number
+          last_purchase_date: string
+          last_sale_date: string
+          movement_classification: string
+          net_quantity_sold: number
+          part_number: string
+          product_id: string
+          product_name: string
+          product_sku: string
+          quantity_returned: number
+          quantity_sold: number
+          return_rate_percent: number
+          stock_valuation_cost: number
+          summary_stock_valuation: number
+          summary_total_cogs: number
+          summary_total_profit: number
+          summary_total_revenue: number
+          times_sold: number
+          total_cogs: number
+          total_discount_given: number
+          total_records: number
+          total_revenue: number
+          turnover_ratio: number
+          unit: string
         }[]
       }
       get_product_fitment: {
@@ -15135,20 +17413,43 @@ export type Database = {
       }
       get_purchases_stats_summary: {
         Args: {
-          p_branch_id?: string | null | undefined
+          p_branch_id?: string
           p_company_id: string
-          p_currency?: string | null | undefined
-          p_date_from?: string | null | undefined
-          p_date_to?: string | null | undefined
-          p_payment_method?: string | null | undefined
+          p_currency?: string
+          p_date_from?: string
+          p_date_to?: string
+          p_payment_method?: string
         }
         Returns: Json
+      }
+      get_requisition_low_stock_items: {
+        Args: { p_branch_id?: string; p_company_id: string; p_limit?: number }
+        Returns: {
+          brand: string
+          current_qty: number
+          id: string
+          min_stock_level: number
+          name_ar: string
+          part_number: string
+          sku: string
+          sold_90d: number
+          suggested_qty: number
+        }[]
       }
       get_sales_analytics: {
         Args: {
           p_company_id: string
           p_end_date?: string
           p_start_date?: string
+        }
+        Returns: Json
+      }
+      get_sales_bi_analytics: {
+        Args: {
+          p_branch_id?: string
+          p_company_id: string
+          p_date_from?: string
+          p_date_to?: string
         }
         Returns: Json
       }
@@ -15172,29 +17473,10 @@ export type Database = {
       get_sales_stats: { Args: { p_company_id: string }; Returns: Json }
       get_sales_stats_summary: {
         Args: {
-          p_branch_id?: string | null | undefined
+          p_branch_id?: string
           p_company_id: string
-          p_date_from?: string | null | undefined
-          p_date_to?: string | null | undefined
-        }
-        Returns: Json
-      }
-      commit_sales_requisition: {
-        Args: {
-          p_company_id: string
-          p_data: Json
-          p_user_id: string
-        }
-        Returns: Json
-      }
-      get_next_requisition_number: {
-        Args: { p_company_id: string }
-        Returns: string
-      }
-      set_sales_requisition_status: {
-        Args: {
-          p_pr_id: string
-          p_status: string
+          p_date_from?: string
+          p_date_to?: string
         }
         Returns: Json
       }
@@ -15229,7 +17511,6 @@ export type Database = {
       }
       get_statement_transaction_details: {
         Args: {
-          p_branch_id?: string | null
           p_company_id: string
           p_reference_id: string
           p_reference_type: string
@@ -15237,7 +17518,93 @@ export type Database = {
         Returns: Json
       }
       get_stock_valuation: { Args: { p_company_id: string }; Returns: Json }
+      get_supplier_bi_analytics: {
+        Args: {
+          p_branch_id?: string
+          p_company_id: string
+          p_date_from?: string
+          p_date_to?: string
+          p_metric?: string
+          p_page?: number
+          p_page_size?: number
+          p_search?: string
+        }
+        Returns: {
+          avg_bill_value: number
+          category_name: string
+          current_balance: number
+          distinct_products_count: number
+          first_bill_date: string
+          growth_rate: number
+          invoices_count: number
+          last_bill_date: string
+          overdue_dues: number
+          payment_ratio: number
+          phone: string
+          summary_avg_payment_ratio: number
+          summary_total_dues: number
+          summary_total_purchases: number
+          supplier_id: string
+          supplier_name: string
+          total_items_supplied: number
+          total_paid: number
+          total_purchases: number
+          total_records: number
+        }[]
+      }
       get_supplier_portal_context: { Args: { p_token: string }; Returns: Json }
+      get_supplier_price_comparison: {
+        Args: {
+          p_company_id: string
+          p_date_from?: string
+          p_date_to?: string
+          p_page?: number
+          p_page_size?: number
+          p_search?: string
+        }
+        Returns: {
+          avg_price: number
+          invoices_count: number
+          last_purchase_date: string
+          last_purchase_price: number
+          max_price: number
+          min_price: number
+          product_id: string
+          product_name: string
+          product_sku: string
+          supplier_id: string
+          supplier_name: string
+          total_qty_purchased: number
+          total_records: number
+        }[]
+      }
+      get_supplier_price_comparison_v2: {
+        Args: {
+          p_company_id: string
+          p_date_from?: string
+          p_date_to?: string
+          p_page?: number
+          p_page_size?: number
+          p_search?: string
+        }
+        Returns: {
+          avg_price: number
+          brand_name: string
+          invoices_count: number
+          last_purchase_date: string
+          last_purchase_price: number
+          max_price: number
+          min_price: number
+          part_number: string
+          product_id: string
+          product_name: string
+          product_sku: string
+          supplier_id: string
+          supplier_name: string
+          total_qty_purchased: number
+          total_records: number
+        }[]
+      }
       get_top_customers_by_revenue: {
         Args: { p_company_id: string; p_limit?: number }
         Returns: {
@@ -15261,43 +17628,62 @@ export type Database = {
           top_products: Json
         }[]
       }
-      get_top_selling_products:
-        | {
-            Args: { p_company_id: string; p_days?: number; p_limit?: number }
-            Returns: {
-              category_id: string
-              gross_profit: number
-              id: string
-              name_ar: string
-              sku: string
-              total_cost: number
-              total_revenue: number
-              total_sold: number
-            }[]
-          }
-        | {
-            Args: {
-              p_branch_id?: string
-              p_company_id: string
-              p_days?: number
-              p_limit?: number
-            }
-            Returns: {
-              category_id: string
-              gross_profit: number
-              id: string
-              name_ar: string
-              sku: string
-              total_cost: number
-              total_revenue: number
-              total_sold: number
-            }[]
-          }
+      get_top_selling_products: {
+        Args: {
+          p_branch_id?: string
+          p_company_id: string
+          p_days?: number
+          p_limit?: number
+        }
+        Returns: {
+          category_id: string
+          gross_profit: number
+          id: string
+          name_ar: string
+          sku: string
+          total_cost: number
+          total_revenue: number
+          total_sold: number
+        }[]
+      }
+      get_unified_expense_stats: {
+        Args: {
+          p_branch_id?: string
+          p_company_id: string
+          p_date_from?: string
+          p_date_to?: string
+        }
+        Returns: Json
+      }
+      get_unified_expenses: {
+        Args: {
+          p_branch_id?: string
+          p_company_id: string
+          p_date_from?: string
+          p_date_to?: string
+        }
+        Returns: {
+          amount: number
+          branch_id: string
+          category_id: string
+          category_name: string
+          created_at: string
+          currency_code: string
+          description: string
+          exchange_rate: number
+          expense_date: string
+          id: string
+          is_journal_sourced: boolean
+          payment_method: string
+          status: string
+          voucher_number: string
+        }[]
+      }
       get_user_branch_id: { Args: { p_company_id: string }; Returns: string }
-      get_user_company_id: { Args: never; Returns: string }
+      get_user_company_id: { Args: Record<PropertyKey, never>; Returns: string }
       get_user_permissions:
         | {
-            Args: never
+            Args: Record<PropertyKey, never>
             Returns: {
               permission: string
             }[]
@@ -15310,7 +17696,7 @@ export type Database = {
           }
       get_user_profile: { Args: { p_user_id?: string }; Returns: Json }
       get_user_role:
-        | { Args: never; Returns: string }
+        | { Args: Record<PropertyKey, never>; Returns: string }
         | { Args: { p_company_id: string }; Returns: string }
       get_user_supplier_id: { Args: { p_user_id?: string }; Returns: string }
       get_vehicle_products: {
@@ -15490,7 +17876,10 @@ export type Database = {
         Args: { p_branch_id?: string; p_company_id: string }
         Returns: number
       }
-      incentive_detect_pending_invoices_system: { Args: never; Returns: number }
+      incentive_detect_pending_invoices_system: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       incentive_log_audit: {
         Args: {
           p_action: string
@@ -15569,11 +17958,21 @@ export type Database = {
         }
         Returns: undefined
       }
+      initialize_product_stock_atomic: {
+        Args: {
+          p_company_id: string
+          p_product_id: string
+          p_quantity: number
+          p_unit_cost?: number
+          p_warehouse_id: string
+        }
+        Returns: Json
+      }
       is_main_branch_or_admin: {
         Args: { p_company_id: string }
         Returns: boolean
       }
-      is_super_admin: { Args: never; Returns: boolean }
+      is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_valid_branch: {
         Args: { p_branch_id: string; p_company_id: string }
         Returns: boolean
@@ -15594,7 +17993,10 @@ export type Database = {
           next_action_id: string
         }[]
       }
-      log_cron_backup_event: { Args: never; Returns: undefined }
+      log_cron_backup_event: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       log_debt_reminder_result: {
         Args: {
           p_delivery_status?: string
@@ -15605,14 +18007,38 @@ export type Database = {
         }
         Returns: undefined
       }
+      match_vin_parts_against_inventory: {
+        Args: { p_company_id: string; p_parts: Json }
+        Returns: Json
+      }
       merge_duplicate_parties: {
         Args: { p_company_id: string; p_source_id: string; p_target_id: string }
         Returns: Json
       }
+      merge_sales_invoices_v1: {
+        Args: {
+          p_combine_duplicate_products?: boolean
+          p_exchange_rate?: number
+          p_invoice_ids: string[]
+          p_notes?: string
+          p_target_currency?: string
+          p_target_date?: string
+        }
+        Returns: Json
+      }
+      migrate_cashbox_balances_atomic: {
+        Args: { p_company_id: string }
+        Returns: Json
+      }
+      normalize_ar_text: { Args: { input_text: string }; Returns: string }
       normalize_arabic: { Args: { p_text: string }; Returns: string }
       normalize_oem_v1: { Args: { input_text: string }; Returns: string }
       populate_audit_session_warehouse: {
         Args: { p_session_id: string }
+        Returns: Json
+      }
+      post_due_monthly_rents: {
+        Args: { p_force?: boolean; p_target_date?: string }
         Returns: Json
       }
       post_manual_journal: {
@@ -15643,32 +18069,20 @@ export type Database = {
         }
         Returns: Json
       }
-      merge_sales_invoices_v1: {
-        Args: {
-          p_company_id: string
-          p_exchange_rate?: number | null
-          p_notes?: string | null
-          p_primary_invoice_id: string
-          p_secondary_invoice_ids: string[]
-          p_target_currency?: string | null
-        }
-        Returns: Json
-      }
       process_sales_return: {
         Args: {
-          p_company_id?: string | null
+          p_company_id?: string
           p_currency_code?: string
           p_exchange_rate?: number
-          p_idempotency_key?: string | null
-          p_invoice_id?: string | null
+          p_invoice_id: string
           p_issue_date?: string
           p_items?: Json
           p_notes?: string
-          p_party_id?: string | null
+          p_party_id?: string
           p_payment_method?: string
           p_return_reason?: string
           p_status?: string
-          p_user_id?: string | null
+          p_user_id?: string
         }
         Returns: Json
       }
@@ -15680,8 +18094,14 @@ export type Database = {
         Args: { p_company_id: string; p_items: Json; p_notes?: string }
         Returns: Json
       }
-      reap_stuck_debt_reminders: { Args: never; Returns: number }
-      recalculate_all_party_balances: { Args: never; Returns: undefined }
+      reap_stuck_debt_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      recalculate_all_party_balances: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       recalculate_party_balance: {
         Args: { p_party_id: string }
         Returns: number
@@ -15715,19 +18135,30 @@ export type Database = {
           message_log_id: string
         }[]
       }
-      record_quick_drawer_expense: {
-        Args: {
-          p_amount: number
-          p_branch_id?: string | null
-          p_company_id: string
-          p_currency_code?: string | null
-          p_description: string
-          p_exchange_rate?: number | null
-          p_expense_date?: string
-          p_idempotency_key?: string | null
-        }
-        Returns: Json
-      }
+      record_quick_drawer_expense:
+        | {
+            Args: {
+              p_amount: number
+              p_branch_id?: string
+              p_company_id: string
+              p_description: string
+              p_expense_date?: string
+            }
+            Returns: Json
+          }
+        | {
+            Args: {
+              p_amount: number
+              p_branch_id: string
+              p_company_id: string
+              p_currency_code: string
+              p_description: string
+              p_exchange_rate: number
+              p_expense_date: string
+              p_idempotency_key: string
+            }
+            Returns: Json
+          }
       regenerate_supplier_portal_token: {
         Args: { p_party_id: string }
         Returns: string
@@ -15791,28 +18222,19 @@ export type Database = {
           total_debit: number
         }[]
       }
-      report_cash_flow:
-        | {
-            Args: { p_company_id: string; p_from: string; p_to: string }
-            Returns: {
-              category: string
-              inflow: number
-              outflow: number
-            }[]
-          }
-        | {
-            Args: {
-              p_branch_id?: string
-              p_company_id: string
-              p_from: string
-              p_to: string
-            }
-            Returns: {
-              category: string
-              inflow: number
-              outflow: number
-            }[]
-          }
+      report_cash_flow: {
+        Args: {
+          p_branch_id?: string
+          p_company_id: string
+          p_from: string
+          p_to: string
+        }
+        Returns: {
+          category: string
+          inflow: number
+          outflow: number
+        }[]
+      }
       report_debt_aging: {
         Args: { p_company_id: string }
         Returns: {
@@ -15824,12 +18246,10 @@ export type Database = {
           total: number
         }[]
       }
-      report_debts:
-        | { Args: { p_company_id: string }; Returns: Json }
-        | {
-            Args: { p_branch_id?: string; p_company_id: string }
-            Returns: Json
-          }
+      report_debts: {
+        Args: { p_branch_id?: string; p_company_id: string }
+        Returns: Json
+      }
       report_operational_expenses_detailed: {
         Args: {
           p_branch_id?: string
@@ -15894,6 +18314,10 @@ export type Database = {
           total_credit: number
           total_debit: number
         }[]
+      }
+      resolve_vehicle_aliases: {
+        Args: { p_make: string; p_model?: string }
+        Returns: Json
       }
       resolve_vehicle_from_vin: { Args: { p_vin: string }; Returns: Json }
       respond_stock_transfer_request: {
@@ -16176,6 +18600,14 @@ export type Database = {
         Args: { p_company_id: string }
         Returns: number
       }
+      seed_sub_cashboxes_atomic: {
+        Args: { p_company_id: string }
+        Returns: boolean
+      }
+      seed_yemeni_exchanges_atomic: {
+        Args: { p_company_id: string }
+        Returns: boolean
+      }
       set_member_permissions: {
         Args: {
           p_company_id: string
@@ -16183,6 +18615,10 @@ export type Database = {
           p_revoked_permissions?: string[]
           p_target_user_id: string
         }
+        Returns: Json
+      }
+      set_sales_requisition_status: {
+        Args: { p_pr_id: string; p_status: string }
         Returns: Json
       }
       soft_delete_account_guarded: {
@@ -16217,6 +18653,8 @@ export type Database = {
         Returns: undefined
       }
       test_active_accounts: { Args: { p_company_id: string }; Returns: Json }
+      test_dyn: { Args: Record<PropertyKey, never>; Returns: undefined }
+      test_func: { Args: Record<PropertyKey, never>; Returns: number }
       toggle_company_status: {
         Args: { p_company_id: string; p_is_active: boolean; p_status: string }
         Returns: boolean
@@ -16225,19 +18663,62 @@ export type Database = {
         Args: { p_make_super_admin: boolean; p_target_user_id: string }
         Returns: boolean
       }
+      update_purchase_invoice_v2: {
+        Args: {
+          p_branch_id?: string
+          p_currency_code?: string
+          p_due_date?: string
+          p_exchange_rate?: number
+          p_invoice_date: string
+          p_invoice_id: string
+          p_items?: Json
+          p_notes?: string
+          p_paid_amount?: number
+          p_party_id: string
+          p_payment_account_id?: string
+          p_payment_type?: string
+        }
+        Returns: Json
+      }
+      update_sales_invoice_v2: {
+        Args: {
+          p_branch_id?: string
+          p_currency_code?: string
+          p_due_date?: string
+          p_exchange_rate?: number
+          p_invoice_date?: string
+          p_invoice_id: string
+          p_items?: Json
+          p_notes?: string
+          p_paid_amount?: number
+          p_party_id?: string
+          p_payment_account_id?: string
+          p_payment_type?: string
+        }
+        Returns: Json
+      }
+      upsert_branch_edge_heartbeat: {
+        Args: {
+          p_branch_code: string
+          p_branch_id: string
+          p_company_id: string
+          p_payload?: Json
+        }
+        Returns: Json
+      }
       user_can_access_branch: {
         Args: { p_branch_id: string; p_company_id: string }
         Returns: boolean
       }
       user_can_manage_debts:
-        | { Args: never; Returns: boolean }
+        | { Args: Record<PropertyKey, never>; Returns: boolean }
         | { Args: { p_company_id: string }; Returns: boolean }
       user_has_company_access: {
         Args: { p_company_id: string }
         Returns: boolean
       }
       user_is_admin_or_manager:
-        | { Args: never; Returns: boolean }
+        | { Args: Record<PropertyKey, never>; Returns: boolean }
         | { Args: { p_company_id: string }; Returns: boolean }
       validate_data_integrity: {
         Args: { p_company_id: string }
@@ -16252,22 +18733,10 @@ export type Database = {
         Returns: boolean
       }
       verify_company_access: { Args: { p_company_id: string }; Returns: string }
-      upsert_party_opening_balance_v1: {
-        Args: {
-          p_amount: number
-          p_branch_id?: string | null
-          p_company_id: string
-          p_currency_code?: string
-          p_direction?: string
-          p_entry_date?: string
-          p_notes?: string | null
-          p_party_id: string
-        }
-        Returns: Json
-      }
       void_bond: { Args: { p_payment_id: string }; Returns: undefined }
       void_expense: { Args: { p_expense_id: string }; Returns: Json }
       void_invoice: { Args: { p_invoice_id: string }; Returns: Json }
+      your_function_name: { Args: Record<PropertyKey, never>; Returns: string }
     }
     Enums: {
       fin_account_type: "ASSET" | "LIABILITY" | "EQUITY" | "REVENUE" | "EXPENSE"
@@ -16431,3 +18900,4 @@ export const Constants = {
     },
   },
 } as const
+

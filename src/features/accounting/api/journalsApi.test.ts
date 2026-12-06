@@ -37,6 +37,7 @@ describe('journalsApi.postJournalEntryRPC', () => {
       p_reference_type: 'manual',
       p_currency_code: 'SAR',
       p_exchange_rate: 1,
+      p_idempotency_key: expect.stringMatching(/^journal_/),
       p_lines: [
         { account_id: accountA, party_id: null, debit: 100, credit: 0, description: 'Dr' },
         { account_id: accountB, party_id: null, debit: 0, credit: 100, description: 'Cr' },

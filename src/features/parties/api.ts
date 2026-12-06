@@ -59,18 +59,15 @@ async function fetchPartyCurrencies(
 ): Promise<Map<string, Array<{ currency: string; balance: number; transaction_count?: number }>>> {
   // Single-call JSONB RPC bypasses PostgREST's 1,000-row cap (1 round-trip instead of 4 sequential scans).
   let rows: Array<Record<string, unknown>> | null = null;
-  type JsonRpcFn = (
-    fn: string,
-    args: Record<string, unknown>
-  ) => PromiseLike<{ data: unknown; error: PostgrestError | null }>;
 
   if (!partyCurrenciesBranchRpcUnavailable) {
-    const { data: branchData, error: branchError } = await (
-      supabase.rpc as unknown as JsonRpcFn
-    )('get_party_currencies_by_branch_json', {
-      p_company_id: companyId,
-      p_branch_id: branchId ?? null,
-    });
+    const { data: branchData, error: branchError } = await supabase.rpc(
+      'get_party_currencies_by_branch_json',
+      {
+        p_company_id: companyId,
+        ...(branchId ? { p_branch_id: branchId } : {}),
+      }
+    );
     if (!branchError && Array.isArray(branchData)) {
       rows = branchData as Array<Record<string, unknown>>;
     } else if (branchError?.code === 'PGRST202' || branchError?.code === '42883') {
@@ -106,12 +103,13 @@ async function fetchPartyCurrencies(
     } else if (branchId) {
       throw new Error(canonError.message);
     } else {
-      const { data: jsonData, error: jsonError } = await (
-        supabase.rpc as unknown as JsonRpcFn
-      )('get_party_currencies_by_company_json', {
-        p_company_id: companyId,
-        p_branch_id: branchId ?? null,
-      });
+      const { data: jsonData, error: jsonError } = await supabase.rpc(
+        'get_party_currencies_by_company_json',
+        {
+          p_company_id: companyId,
+          ...(branchId ? { p_branch_id: branchId } : {}),
+        }
+      );
 
       if (!jsonError && Array.isArray(jsonData)) {
         rows = jsonData as Array<Record<string, unknown>>;
@@ -247,18 +245,14 @@ export const partiesApi = {
       error: unknown;
     }> => {
       try {
-        type JsonRpcFn = (
-          fn: string,
-          args: Record<string, unknown>
-        ) => PromiseLike<{ data: unknown; error: PostgrestError | null }>;
-
         if (!partyBalancesBranchRpcUnavailable) {
-          const { data: branchData, error: branchError } = await (
-            supabase.rpc as unknown as JsonRpcFn
-          )('get_party_balances_by_branch_json', {
-            p_company_id: companyId,
-            p_branch_id: branchId ?? null,
-          });
+          const { data: branchData, error: branchError } = await supabase.rpc(
+            'get_party_balances_by_branch_json',
+            {
+              p_company_id: companyId,
+              ...(branchId ? { p_branch_id: branchId } : {}),
+            }
+          );
           if (!branchError && Array.isArray(branchData)) {
             return { data: branchData as Array<Record<string, unknown>>, error: null };
           }
@@ -270,9 +264,10 @@ export const partiesApi = {
         }
 
         if (!partyBalancesJsonRpcUnavailable) {
-          const { data: jsonData, error: jsonError } = await (
-            supabase.rpc as unknown as JsonRpcFn
-          )('get_party_balances_by_company_json', { p_company_id: companyId });
+          const { data: jsonData, error: jsonError } = await supabase.rpc(
+            'get_party_balances_by_company_json',
+            { p_company_id: companyId }
+          );
 
           if (!jsonError && Array.isArray(jsonData)) {
             return { data: jsonData as Array<Record<string, unknown>>, error: null };

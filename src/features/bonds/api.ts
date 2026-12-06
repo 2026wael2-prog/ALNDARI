@@ -3,7 +3,11 @@ import { parseError } from '../../core/utils/errorUtils';
 
 import { supabase } from '../../lib/supabaseClient';
 import { edgeClient, shouldUseLocalFailover } from '@/core/offline/edgeClient';
+import { optArg } from '@/core/utils/rpcArgs';
+import type { Database } from '@/core/database.types';
 import type { BondFormData, BondType } from './types';
+
+type CreateFinancialBondArgs = Database['public']['Functions']['create_financial_bond']['Args'];
 
 interface GetBondsFilter {
   type?: BondType | undefined;
@@ -16,8 +20,8 @@ const isPosNum = (v: unknown): v is number => typeof v === 'number' && v > 0;
 
 function pickOptionalBondFields(
   data: BondFormData & { branchId?: string | null }
-): Record<string, unknown> {
-  const opt: Record<string, unknown> = {};
+): Partial<CreateFinancialBondArgs> {
+  const opt: Partial<CreateFinancialBondArgs> = {};
   if (isNonEmptyStr(data.invoice_id)) opt.p_invoice_id = data.invoice_id;
   if (isNonEmptyStr(data.currency_code)) opt.p_currency_code = data.currency_code;
   if (isPosNum(data.exchange_rate)) opt.p_exchange_rate = data.exchange_rate;
@@ -34,7 +38,7 @@ function buildBondRpcParams(
   companyId: string,
   userId: string,
   data: BondFormData & { branchId?: string | null; idempotency_key?: string }
-): Record<string, unknown> {
+): CreateFinancialBondArgs {
   const paymentType =
     data.type === 'receipt' ? 'receipt' : data.type === 'transfer' ? 'transfer' : 'disbursement';
   const idempotencyKey = isNonEmptyStr(data.idempotency_key)
@@ -163,12 +167,10 @@ export const bondsApi = {
     }
 
     try {
-      const { data: resultData, error } = await (
-        supabase.rpc as unknown as (
-          fn: string,
-          args: Record<string, unknown>
-        ) => Promise<{ data: unknown; error: unknown }>
-      )('create_financial_bond', bondRpcParams);
+      const { data: resultData, error } = await supabase.rpc(
+        'create_financial_bond',
+        bondRpcParams
+      );
 
       if (error !== null && error !== undefined) {
         if (shouldUseLocalFailover(error)) {
@@ -255,15 +257,10 @@ export const bondsApi = {
   },
 
   getBondsStats: async (companyId: string, branchId?: string | null, period?: string) => {
-    return await (
-      supabase.rpc as unknown as (
-        fn: string,
-        args: Record<string, unknown>
-      ) => Promise<{ data: unknown; error: unknown }>
-    )('get_bonds_stats', {
+    return await supabase.rpc('get_bonds_stats', {
       p_company_id: companyId,
-      p_branch_id: branchId ?? null,
-      p_period: period ?? null,
+      ...optArg('p_branch_id', branchId),
+      ...optArg('p_period', period),
     });
   },
 };

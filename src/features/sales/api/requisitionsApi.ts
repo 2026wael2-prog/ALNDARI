@@ -426,12 +426,9 @@ export const requisitionsApi = {
     limit = 25
   ): Promise<LowStockRequisitionItem[]> => {
     if (!companyId) return [];
-    const { data, error } = await (supabase.rpc as unknown as (
-      fn: string,
-      args: Record<string, unknown>
-    ) => Promise<{ data: unknown; error: unknown }>)('get_requisition_low_stock_items', {
+    const { data, error } = await supabase.rpc('get_requisition_low_stock_items', {
       p_company_id: companyId,
-      p_branch_id: branchId ?? null,
+      ...(branchId ? { p_branch_id: branchId } : {}),
       p_limit: limit,
     });
     if (error) throw parseError(error);

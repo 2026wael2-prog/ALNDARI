@@ -133,26 +133,26 @@ export const salesQuotationsApi = {
       discount_percent: item.discountPercent ?? 0,
     }));
 
-    const { data, error } = await (supabase.rpc as Function)('create_quotation', {
+    const { data, error } = await supabase.rpc('create_quotation', {
       p_company_id: companyId,
-      p_party_id: dto.partyId,
+      p_party_id: (dto.partyId ?? null) as unknown as string,
       p_issue_date: dto.issueDate,
-      p_valid_until: dto.validUntil ?? null,
+      ...(dto.validUntil ? { p_valid_until: dto.validUntil } : {}),
       p_discount_amount: dto.discountAmount ?? 0,
       p_currency_code: dto.currencyCode ?? 'SAR',
       p_exchange_rate: dto.exchangeRate ?? 1,
-      p_notes: dto.notes ?? null,
-      p_terms_and_conditions: dto.termsAndConditions ?? null,
-      p_delivery_terms: dto.deliveryTerms ?? null,
-      p_payment_terms: dto.paymentTerms ?? null,
-      p_branch_id: dto.branchId ?? null,
+      ...(dto.notes ? { p_notes: dto.notes } : {}),
+      ...(dto.termsAndConditions ? { p_terms_and_conditions: dto.termsAndConditions } : {}),
+      ...(dto.deliveryTerms ? { p_delivery_terms: dto.deliveryTerms } : {}),
+      ...(dto.paymentTerms ? { p_payment_terms: dto.paymentTerms } : {}),
+      ...(dto.branchId ? { p_branch_id: dto.branchId } : {}),
       p_items: rpcItems,
       p_idempotency_key: crypto.randomUUID(),
     });
 
     if (error) throw error;
 
-    const quotation = data as { id: string; quotation_number: string; total_amount?: number };
+    const quotation = data as unknown as { id: string; quotation_number: string; total_amount?: number };
 
     void broadcastCrossBranchActivity(companyId, {
       id: quotation.id,

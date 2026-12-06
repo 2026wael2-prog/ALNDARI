@@ -302,7 +302,7 @@ export const salesService = {
     try {
       const { data, error } = await supabase.rpc('get_sales_stats_summary', {
         p_company_id: companyId,
-        p_branch_id: branchId ?? null,
+        ...(branchId ? { p_branch_id: branchId } : {}),
         ...(dateFrom ? { p_date_from: dateFrom } : {}),
         ...(dateTo ? { p_date_to: dateTo } : {}),
       });

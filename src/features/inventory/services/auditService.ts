@@ -70,11 +70,7 @@ export const auditService = {
     userId: string
   ) => {
     try {
-      const rpc = supabase.rpc as unknown as (
-        fn: string,
-        params: Record<string, unknown>
-      ) => Promise<{ data: unknown; error: { code?: string; message?: string } | null }>;
-      const { data: rpcData, error: rpcError } = await rpc('add_audit_session_item', {
+      const { data: rpcData, error: rpcError } = await supabase.rpc('add_audit_session_item', {
         p_session_id: sessionId,
         p_product_id: productId,
       });

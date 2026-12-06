@@ -26,10 +26,7 @@ export async function enqueueIntelligenceJob(params: {
     params.idempotencyKey ??
     `${params.jobType}:${params.companyId}:${new Date().toISOString().slice(0, 13)}`;
   try {
-    const { data, error } = await (supabase.rpc as unknown as (
-      fn: string,
-      args: Record<string, unknown>
-    ) => Promise<{ data: { queued?: boolean; job_id?: string } | null; error: { message: string } | null }>)(
+    const { data, error } = await supabase.rpc(
       'fn_enqueue_autonomous_job',
       {
         p_company_id: params.companyId,
@@ -41,9 +38,10 @@ export async function enqueueIntelligenceJob(params: {
     if (error) {
       return { queued: false, reason: error.message };
     }
+    const jobRes = data as unknown as { queued?: boolean; job_id?: string } | null;
     return {
-      queued: Boolean(data?.queued),
-      ...(data?.job_id ? { jobId: data.job_id } : {}),
+      queued: Boolean(jobRes?.queued),
+      ...(jobRes?.job_id ? { jobId: jobRes.job_id } : {}),
     };
   } catch (err) {
     return {

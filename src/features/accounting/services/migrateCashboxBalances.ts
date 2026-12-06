@@ -5,7 +5,7 @@ import { supabase } from '../../../lib/supabaseClient';
  * عبر معاملة ذرية واحدة في قاعدة البيانات (migrate_cashbox_balances_atomic).
  */
 export const migrateCashboxBalances = async (companyId: string, _userId: string) => {
-  const { data, error } = await (supabase.rpc as Function)('migrate_cashbox_balances_atomic', {
+  const { data, error } = await supabase.rpc('migrate_cashbox_balances_atomic', {
     p_company_id: companyId,
   });
 

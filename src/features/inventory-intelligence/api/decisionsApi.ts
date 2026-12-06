@@ -207,7 +207,7 @@ export async function recordRecommendationDecision(params: {
       computedIdempotencyKey ||
       `po:${params.companyId}:${params.recType}:${params.productId}:${new Date().toISOString().slice(0, 10)}`;
 
-    const { data: poResult, error: poErr } = await (supabase.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>)(
+    const { data: poResult, error: poErr } = await supabase.rpc(
       'fn_create_ai_purchase_order_atomic',
       {
         p_company_id:      params.companyId,

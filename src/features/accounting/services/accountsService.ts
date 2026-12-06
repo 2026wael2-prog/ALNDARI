@@ -54,25 +54,19 @@ export const accountsService = {
 
     const otherBranchTreasuryPromise = options?.branchId
       ? Promise.resolve(
-          (supabase.rpc as unknown as (
-            fn: string,
-            params: Record<string, unknown>
-          ) => PromiseLike<{ data: Array<{ account_id: string }> | null; error: unknown }>)(
-            'fn_get_other_branch_treasury_account_ids',
-            { p_company_id: companyId, p_branch_id: options.branchId }
-          )
+          supabase.rpc('fn_get_other_branch_treasury_account_ids', {
+            p_company_id: companyId,
+            p_branch_id: options.branchId,
+          })
         ).catch(() => ({ data: null, error: null }))
       : Promise.resolve({ data: null, error: null });
 
     const branchUsesLegacyMzPromise = options?.branchId
       ? Promise.resolve(
-          (supabase.rpc as unknown as (
-            fn: string,
-            params: Record<string, unknown>
-          ) => PromiseLike<{ data: boolean | null; error: unknown }>)(
-            'fn_branch_uses_legacy_mz_accounts',
-            { p_company_id: companyId, p_branch_id: options.branchId }
-          )
+          supabase.rpc('fn_branch_uses_legacy_mz_accounts', {
+            p_company_id: companyId,
+            p_branch_id: options.branchId,
+          })
         ).catch(() => ({ data: null, error: null }))
       : Promise.resolve({ data: true as boolean | null, error: null });
 
@@ -232,7 +226,7 @@ export const accountsService = {
   },
 
   seedSubCashboxes: async (companyId: string) => {
-    const { data, error } = await (supabase.rpc as Function)('seed_sub_cashboxes_atomic', {
+    const { data, error } = await supabase.rpc('seed_sub_cashboxes_atomic', {
       p_company_id: companyId,
     });
     if (error) throw error;
@@ -240,7 +234,7 @@ export const accountsService = {
   },
 
   seedYemeniExchanges: async (companyId: string) => {
-    const { data, error } = await (supabase.rpc as Function)('seed_yemeni_exchanges_atomic', {
+    const { data, error } = await supabase.rpc('seed_yemeni_exchanges_atomic', {
       p_company_id: companyId,
     });
     if (error) throw error;

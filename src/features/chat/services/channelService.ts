@@ -1,19 +1,7 @@
-import type { PostgrestError } from '@supabase/supabase-js';
 import { supabase } from '../../../lib/supabaseClient';
 import { logger } from '../../../core/utils/logger';
 import { parseError } from '../../../core/utils/errorUtils';
 import type { ChatChannel, ChatMessage, MessageType } from '../types';
-
-type UntypedRpcFn = (
-  fn: string,
-  args: Record<string, unknown>
-) => PromiseLike<{ data: unknown; error: PostgrestError | null }>;
-
-const callUntypedRpc = (
-  fn: string,
-  args: Record<string, unknown>
-): PromiseLike<{ data: unknown; error: PostgrestError | null }> =>
-  (supabase.rpc as unknown as UntypedRpcFn)(fn, args);
 
 interface LegacyChannelMemberRow {
   user_id: string;
@@ -172,7 +160,7 @@ export const channelService = {
    */
   getChannels: async (companyId: string, userId: string): Promise<ChatChannel[]> => {
     try {
-      const { data, error } = await callUntypedRpc('rpc_get_channels_with_meta', {
+      const { data, error } = await supabase.rpc('rpc_get_channels_with_meta', {
         p_company_id: companyId,
       });
 
@@ -305,9 +293,9 @@ export const channelService = {
    */
   markAsRead: async (channelId: string, lastMessageId?: string): Promise<void> => {
     try {
-      await callUntypedRpc('rpc_mark_channel_read', {
+      await supabase.rpc('rpc_mark_channel_read', {
         p_channel_id: channelId,
-        p_last_message_id: lastMessageId || null,
+        ...(lastMessageId ? { p_last_message_id: lastMessageId } : {}),
       });
     } catch (err) {
       logger.error('ChannelService', 'Error marking channel read', err);
@@ -319,7 +307,7 @@ export const channelService = {
    */
   getOrCreateDirectChannel: async (companyId: string, targetUserId: string): Promise<string> => {
     try {
-      const { data, error } = await callUntypedRpc('rpc_get_or_create_direct_channel', {
+      const { data, error } = await supabase.rpc('rpc_get_or_create_direct_channel', {
         p_company_id: companyId,
         p_target_user_id: targetUserId,
       });
@@ -341,7 +329,7 @@ export const channelService = {
     channelName: string
   ): Promise<string> => {
     try {
-      const { data, error } = await callUntypedRpc('rpc_get_or_create_contextual_channel', {
+      const { data, error } = await supabase.rpc('rpc_get_or_create_contextual_channel', {
         p_company_id: companyId,
         p_reference_type: referenceType,
         p_reference_id: referenceId,

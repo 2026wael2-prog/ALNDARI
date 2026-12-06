@@ -38,7 +38,6 @@ describe('reportsService.getDebtReport', () => {
 
     expect(supabaseMock.rpc).toHaveBeenCalledWith('report_debts', {
       p_company_id: 'c1',
-      p_branch_id: null,
     });
     expect(result.summary.receivables).toBe(1000);
     expect(result.summary.payables).toBe(400);

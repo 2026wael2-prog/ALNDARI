@@ -182,18 +182,18 @@ export const messageService = {
       const clientMessageId =
         payload.client_message_id || `msg_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
 
-      const { data, error } = await (supabase.rpc as any)('rpc_send_chat_message', {
+      const { data, error } = await supabase.rpc('rpc_send_chat_message', {
         p_channel_id: payload.channel_id,
         p_content: payload.content || '',
         p_message_type: payload.message_type || 'text',
-        p_metadata: payload.metadata || {},
-        p_reply_to_id: payload.reply_to_id || null,
+        p_metadata: (payload.metadata || {}) as Database['public']['Tables']['chat_messages']['Row']['metadata'],
+        ...(payload.reply_to_id ? { p_reply_to_id: payload.reply_to_id } : {}),
         p_client_message_id: clientMessageId,
       });
 
       if (error) throw error;
       if (!data) return null;
-      return data;
+      return data as unknown as ChatMessage;
     } catch (err) {
       logger.error('MessageService', 'Error sending chat message', err);
       throw err;

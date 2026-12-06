@@ -1,6 +1,8 @@
 import { supabase } from '../../../lib/supabaseClient';
 import { logger } from '../../../core/utils/logger';
 import { parseError } from '../../../core/utils/errorUtils';
+import { optArg } from '@/core/utils/rpcArgs';
+import type { Json } from '@/core/database.types';
 import type {
   DailyDrawerSummary,
   CommitDailyReconciliationDTO,
@@ -9,15 +11,6 @@ import type {
   QuickDrawerExpenseResult,
   ExistingReconciliationRecord,
 } from '../types';
-
-// Helper for newly defined database RPCs not yet in the generated TypeScript snapshot
-const callRpc = async (name: string, params: Record<string, unknown>) => {
-  const rpcFn = supabase.rpc.bind(supabase) as unknown as (
-    fn: string,
-    args: Record<string, unknown>
-  ) => Promise<{ data: unknown; error: unknown }>;
-  return await rpcFn(name, params);
-};
 
 export const reconciliationApi = {
   /**
@@ -29,10 +22,10 @@ export const reconciliationApi = {
     branchId?: string | null
   ): Promise<DailyDrawerSummary> => {
     try {
-      const { data, error } = await callRpc('get_daily_drawer_summary', {
+      const { data, error } = await supabase.rpc('get_daily_drawer_summary', {
         p_company_id: companyId,
         p_date: date,
-        p_branch_id: branchId || null,
+        ...optArg('p_branch_id', branchId),
       });
 
       if (error) {
@@ -44,7 +37,7 @@ export const reconciliationApi = {
         throw parseError(error);
       }
 
-      return data as DailyDrawerSummary;
+      return data as unknown as DailyDrawerSummary;
     } catch (err) {
       logger.error('reconciliationApi', 'fetchDailyDrawerSummary exception', err);
       throw err;
@@ -58,19 +51,19 @@ export const reconciliationApi = {
     payload: CommitDailyReconciliationDTO
   ): Promise<CommitDailyReconciliationResult> => {
     try {
-      const { data, error } = await callRpc('commit_daily_reconciliation', {
+      const { data, error } = await supabase.rpc('commit_daily_reconciliation', {
         p_company_id: payload.company_id,
         p_date: payload.date,
-        p_branch_id: payload.branch_id || null,
+        p_branch_id: (payload.branch_id || null) as unknown as string,
         p_opening_float: payload.opening_float,
         p_actual_cash_counted: payload.actual_cash_counted,
-        p_cash_denominations: payload.cash_denominations,
-        p_cash_rates: payload.cash_rates ?? null,
+        p_cash_denominations: payload.cash_denominations as unknown as Json,
+        ...(payload.cash_rates != null ? { p_cash_rates: payload.cash_rates as unknown as Json } : {}),
         p_card_terminal_receipt_total: payload.card_terminal_receipt_total,
         p_float_retained_for_tomorrow: payload.float_retained_for_tomorrow,
         p_cash_handed_to_owner: payload.cash_handed_to_owner,
-        p_variance_reason: payload.variance_reason || null,
-        p_notes: payload.notes || null,
+        ...optArg('p_variance_reason', payload.variance_reason),
+        ...optArg('p_notes', payload.notes),
       });
 
       if (error) {
@@ -81,7 +74,7 @@ export const reconciliationApi = {
         throw parseError(error);
       }
 
-      return data as CommitDailyReconciliationResult;
+      return data as unknown as CommitDailyReconciliationResult;
     } catch (err) {
       logger.error('reconciliationApi', 'commitReconciliation exception', err);
       throw err;
@@ -97,15 +90,15 @@ export const reconciliationApi = {
    */
   recordQuickExpense: async (payload: QuickDrawerExpenseDTO): Promise<QuickDrawerExpenseResult> => {
     try {
-      const { data, error } = await callRpc('record_quick_drawer_expense', {
+      const { data, error } = await supabase.rpc('record_quick_drawer_expense', {
         p_company_id: payload.company_id,
         p_amount: payload.amount,
         p_description: payload.description,
-        p_branch_id: payload.branch_id || null,
-        p_expense_date: payload.expense_date || null,
-        p_currency_code: payload.currency_code || null,
-        p_exchange_rate: payload.exchange_rate || null,
-        p_idempotency_key: payload.idempotency_key || null,
+        ...optArg('p_branch_id', payload.branch_id),
+        ...optArg('p_expense_date', payload.expense_date),
+        ...optArg('p_currency_code', payload.currency_code),
+        ...(payload.exchange_rate != null ? { p_exchange_rate: payload.exchange_rate } : {}),
+        ...optArg('p_idempotency_key', payload.idempotency_key),
       });
 
       if (error) {
@@ -116,7 +109,7 @@ export const reconciliationApi = {
         throw parseError(error);
       }
 
-      return data as QuickDrawerExpenseResult;
+      return data as unknown as QuickDrawerExpenseResult;
     } catch (err) {
       logger.error('reconciliationApi', 'recordQuickExpense exception', err);
       throw err;

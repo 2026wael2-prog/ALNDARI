@@ -1,4 +1,5 @@
 import { supabase } from '../../../lib/supabaseClient';
+import { optArg } from '@/core/utils/rpcArgs';
 import type { InventoryIntelligenceSnapshot } from '../types';
 import { aggregateFallbackSnapshot, type FallbackRawInputs } from './fallbackAggregator';
 
@@ -20,47 +21,65 @@ async function fetchPaginated<T>(
   return rows;
 }
 
+export interface InventorySummaryResponse {
+  branches?: InventoryIntelligenceSnapshot['branches'];
+  totals?: {
+    total_products?: number;
+    total_avail_qty?: number;
+    total_stock_cost?: number;
+    low_stock_count?: number;
+    out_of_stock_count?: number;
+  };
+  [key: string]: unknown;
+}
+
+export interface InventoryProductsPageResponse {
+  total_count?: number;
+  items?: Array<Record<string, unknown>>;
+  [key: string]: unknown;
+}
+
 export async function getInventorySummary(
   companyId: string,
   lookbackDays = 365,
   branchId?: string | null
-) {
-  const { data, error } = await (supabase.rpc as Function)(
+): Promise<InventorySummaryResponse | null> {
+  const { data, error } = await supabase.rpc(
     'fn_get_inventory_intelligence_summary',
     {
       p_company_id: companyId,
       p_lookback_days: lookbackDays,
-      p_branch_id: branchId ?? null,
+      ...optArg('p_branch_id', branchId),
     }
   );
   if (error) throw new Error(error.message || 'تعذر تحميل ملخص ذكاء المخزون');
-  return data;
+  return data as unknown as InventorySummaryResponse | null;
 }
 
 export async function getInventoryProductsPage(
   companyId: string,
   opts: { lookbackDays?: number; branchId?: string | null; search?: string | null; limit?: number; offset?: number } = {}
-) {
-  const { data, error } = await (supabase.rpc as Function)(
+): Promise<InventoryProductsPageResponse | null> {
+  const { data, error } = await supabase.rpc(
     'fn_get_inventory_intelligence_products_page',
     {
       p_company_id: companyId,
       p_lookback_days: opts.lookbackDays ?? 365,
-      p_branch_id: opts.branchId ?? null,
-      p_search: opts.search ?? null,
+      ...optArg('p_branch_id', opts.branchId),
+      ...optArg('p_search', opts.search),
       p_limit: opts.limit ?? 50,
       p_offset: opts.offset ?? 0,
     }
   );
   if (error) throw new Error(error.message || 'تعذر تحميل صفحة منتجات ذكاء المخزون');
-  return data;
+  return data as unknown as InventoryProductsPageResponse | null;
 }
 
 export async function getInventorySnapshot(
   companyId: string,
   lookbackDays = 365
 ): Promise<InventoryIntelligenceSnapshot> {
-  const { data, error } = await (supabase.rpc as Function)(
+  const { data, error } = await supabase.rpc(
     'fn_get_inventory_intelligence_snapshot',
     {
       p_company_id: companyId,
@@ -69,7 +88,7 @@ export async function getInventorySnapshot(
   );
 
   if (!error && data) {
-    return data as InventoryIntelligenceSnapshot;
+    return data as unknown as InventoryIntelligenceSnapshot;
   }
 
   const isMissingRpc =

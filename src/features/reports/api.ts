@@ -313,12 +313,10 @@ export const reportsApi = {
         return { data: null, error: canonErr };
       }
 
-      const { data: jsonData, error: jsonErr } = await (
-        supabase.rpc as unknown as (
-          fn: string,
-          args: Record<string, unknown>
-        ) => PromiseLike<{ data: unknown; error: { code?: string } | null }>
-      )('get_party_balances_by_company_json', { p_company_id: companyId });
+      const { data: jsonData, error: jsonErr } = await supabase.rpc(
+        'get_party_balances_by_company_json',
+        { p_company_id: companyId }
+      );
 
       if (!jsonErr && Array.isArray(jsonData)) {
         return { data: jsonData as Array<{ party_id: string; balance: number }>, error: null };

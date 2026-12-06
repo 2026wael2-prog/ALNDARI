@@ -131,12 +131,20 @@ export const useReturnsReport = () => {
     // كان يُسقط التقرير عند أول إعادة تحميل بعد حفظ الذاكرة:
     // "TypeError: o?.get is not a function".
     queryFn: async (): Promise<Record<string, string>> => {
-      const { data, error } = await supabase
-        .from('invoices')
-        .select('id, invoice_number')
-        .in('id', referenceIds);
-      if (error) throw error;
-      return Object.fromEntries((data ?? []).map(r => [r.id, r.invoice_number ?? '']));
+      const entries: Array<[string, string]> = [];
+      const CHUNK_SIZE = 100;
+      for (let i = 0; i < referenceIds.length; i += CHUNK_SIZE) {
+        const chunk = referenceIds.slice(i, i + CHUNK_SIZE);
+        const { data, error } = await supabase
+          .from('invoices')
+          .select('id, invoice_number')
+          .in('id', chunk);
+        if (error) throw error;
+        for (const r of data ?? []) {
+          entries.push([r.id, r.invoice_number ?? '']);
+        }
+      }
+      return Object.fromEntries(entries);
     },
   });
 

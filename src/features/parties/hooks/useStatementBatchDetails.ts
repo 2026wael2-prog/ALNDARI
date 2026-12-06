@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabaseClient';
+import { fetchAllQueryPages } from '@/core/utils/dataFetching';
 import { useAuthStore } from '@/features/auth/store';
 import type {
   StatementMovement,
@@ -8,7 +9,7 @@ import type {
   StatementTransactionItem,
 } from '../services/statementTypes';
 
-const CHUNK_SIZE = 75;
+const CHUNK_SIZE = 25;
 const INVOICE_KEYWORDS = ['invoice', 'sale', 'purchase'];
 const BOND_KEYWORDS = ['bond', 'payment', 'receipt', 'voucher'];
 
@@ -196,13 +197,16 @@ async function fetchInvoiceDetailsBatch(
     ),
     Promise.all(
       chunks.map(chunk =>
-        supabase
-          .from('invoice_items')
-          .select(
-            'id, invoice_id, description, quantity, unit_price, discount_amount, tax_amount, total, products(name_ar, sku, part_number)'
-          )
-          .in('invoice_id', chunk)
-          .order('id', { ascending: true })
+        fetchAllQueryPages<RawInvoiceItemRow>((from, to) =>
+          supabase
+            .from('invoice_items')
+            .select(
+              'id, invoice_id, description, quantity, unit_price, discount_amount, tax_amount, total, products(name_ar, sku, part_number)'
+            )
+            .in('invoice_id', chunk)
+            .order('id', { ascending: true })
+            .range(from, to)
+        )
       )
     ),
   ]);

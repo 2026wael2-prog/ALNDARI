@@ -19,12 +19,12 @@ export const categoryService = {
      */
     getCategories: async (companyId: string) => {
         try {
-            const { data, error } = await (supabase.rpc as Function)(
+            const { data, error } = await supabase.rpc(
                 'fn_get_product_categories_with_stats',
                 { p_company_id: companyId }
             );
             if (!error && Array.isArray(data)) {
-                return data.map((row: RawCategory) => ({
+                return (data as unknown as RawCategory[]).map((row: RawCategory) => ({
                     id: row.id,
                     name: row.name || row.name_ar || '',
                     productsCount: Number(row.productsCount) || 0,

@@ -27,15 +27,6 @@ export interface DebtEngineParams {
   reminderWindowDays: number;
 }
 
-interface UntypedRpcResult {
-  data: unknown;
-  error: (Error & { code?: string }) | null;
-}
-type UntypedRpc = (fn: string, args: Record<string, unknown>) => PromiseLike<UntypedRpcResult>;
-
-export const untypedRpc: UntypedRpc = (fn, args) =>
-  (supabase.rpc as unknown as UntypedRpc)(fn, args);
-
 export const isMissingRpcError = (error: { code?: string | undefined; message?: string | undefined }): boolean =>
   error.code === 'PGRST202' || /could not find the function/i.test(error.message ?? '');
 

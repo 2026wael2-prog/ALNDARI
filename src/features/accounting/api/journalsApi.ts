@@ -1,6 +1,7 @@
 // Refactored for type safety
 import { supabase } from '../../../lib/supabaseClient';
 import { parseError } from '../../../core/utils/errorUtils';
+import { createIdempotencyKey } from '../../../core/utils/idempotency';
 import { safeDecimal, SOX_BALANCE_TOLERANCE } from '../../../core/utils/decimalUtils';
 import { logger } from '../../../core/utils/logger';
 
@@ -224,6 +225,9 @@ export const journalsApi = {
       p_reference_type: data.reference_type || 'manual',
       p_currency_code: data.currency_code || 'SAR',
       p_exchange_rate: exchangeRate,
+      p_idempotency_key:
+        (data as PostJournalEntryInput & { idempotencyKey?: string }).idempotencyKey ||
+        createIdempotencyKey('journal'),
       p_lines: data.lines.map(l => ({
         account_id: l.account_id,
         party_id: l.party_id || null,

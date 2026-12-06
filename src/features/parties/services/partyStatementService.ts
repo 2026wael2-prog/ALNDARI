@@ -82,14 +82,7 @@ export async function fetchPartyStatement(
   let rows: RawStatementRpcRow[] = [];
 
   if (!statementV2RpcUnavailable) {
-    type StatementV2RpcFn = (
-      fn: string,
-      args: Record<string, unknown>
-    ) => PromiseLike<{ data: unknown; error: { code?: string; message?: string } | null }>;
-
-    const { data: v2Data, error: v2Error } = await (
-      supabase.rpc as unknown as StatementV2RpcFn
-    )('get_party_statement_v2', {
+    const { data: v2Data, error: v2Error } = await supabase.rpc('get_party_statement_v2', {
       ...baseArgs,
       ...optArg('p_branch_id', options?.branchId),
     });

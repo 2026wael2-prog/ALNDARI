@@ -2,20 +2,6 @@ import { supabase } from '../../../lib/supabaseClient';
 import { logger } from '../../../core/utils/logger';
 import { parseError } from '../../../core/utils/errorUtils';
 
-// الأنواع المولّدة تقيّد supabase.rpc بالدوال المعروفة وقت التوليد؛
-// دوال الصلاحيات الدقيقة أحدث من تلك اللقطة — نوسّع التوقيع عمداً
-// (نفس النمط في dashboard/api). عبر arrow لضمان ربط `this` بشكل سليم.
-const looseRpc = async (
-  name: string,
-  args: Record<string, unknown>
-): Promise<{ data: unknown; error: unknown }> => {
-  const rpcFn = supabase.rpc.bind(supabase) as unknown as (
-    fn: string,
-    params: Record<string, unknown>
-  ) => Promise<{ data: unknown; error: unknown }>;
-  return await rpcFn(name, args);
-};
-
 const toError = (error: unknown): Error => parseError(error);
 
 /** طبقة api لصلاحيات/أعضاء المنشأة — تستدعيها الهوكات (Hook → API). */
@@ -56,7 +42,7 @@ export const permissionsApi = {
   },
 
   getMemberEffectivePermissions: async (companyId: string, targetUserId: string) => {
-    const { data, error } = await looseRpc('get_member_effective_permissions', {
+    const { data, error } = await supabase.rpc('get_member_effective_permissions', {
       p_target_user_id: targetUserId,
       p_company_id: companyId,
     });
@@ -70,7 +56,7 @@ export const permissionsApi = {
     grantedPermissions: string[],
     revokedPermissions: string[]
   ) => {
-    const { data, error } = await looseRpc('set_member_permissions', {
+    const { data, error } = await supabase.rpc('set_member_permissions', {
       p_target_user_id: targetUserId,
       p_company_id: companyId,
       p_granted_permissions: grantedPermissions,

@@ -16169,7 +16169,7 @@ export type Database = {
         Returns: string
       }
       fn_get_default_cash_account: {
-        Args: { p_company_id: string; p_currency?: string }
+        Args: { p_branch_id?: string; p_company_id: string; p_currency?: string }
         Returns: string
       }
       fn_get_inventory_intelligence_products_page: {

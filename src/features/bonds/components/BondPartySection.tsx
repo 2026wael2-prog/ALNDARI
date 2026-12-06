@@ -3,6 +3,7 @@ import type React from 'react';
 import { Search, Landmark, Building, Wallet } from 'lucide-react';
 import type { UseFormRegister } from 'react-hook-form';
 import { cn, formatCurrency } from '../../../core/utils';
+import { filterAccountsByCurrency } from '../../accounting/utils/currencyCashboxBinding';
 import type { BondType, BondFormData } from '../types';
 import type { Party } from '../../parties/types';
 import {
@@ -15,6 +16,7 @@ interface AccountOption {
   id: string;
   code: string;
   name: string;
+  currency_code?: string | null;
 }
 
 interface BondPartySectionProps {
@@ -86,6 +88,7 @@ export const BondPartySection: React.FC<BondPartySectionProps> = ({
   enteredAmount = 0,
 }) => {
   const isPartyMode = counterpartyType === 'party';
+  const currencyScopedCashAccounts = filterAccountsByCurrency(cashAccounts, selectedCurrency);
 
   return (
     <div className="space-y-4 rounded-2xl border border-gray-100 bg-[var(--app-surface)] p-4 shadow-sm dark:border-slate-800 sm:rounded-3xl sm:p-6">
@@ -143,9 +146,9 @@ export const BondPartySection: React.FC<BondPartySectionProps> = ({
             {...register('counterparty_id', { required: true })}
           >
             <option value="">-- اختر الحساب {type === 'transfer' ? 'الهدف' : ''} --</option>
-            {(type === 'transfer' ? cashAccounts : otherAccounts).map(acc => (
+            {(type === 'transfer' ? currencyScopedCashAccounts : otherAccounts).map(acc => (
               <option key={acc.id} value={acc.id}>
-                {acc.code} - {acc.name}
+                {acc.code} - {acc.name}{acc.currency_code ? ` (${acc.currency_code})` : ''}
               </option>
             ))}
           </AccountSelector>
@@ -158,9 +161,9 @@ export const BondPartySection: React.FC<BondPartySectionProps> = ({
         {...register('cash_account_id', { required: true })}
       >
         <option value="">-- اختر الصندوق أو البنك {type === 'transfer' ? 'المصدر' : ''} --</option>
-        {cashAccounts.map(acc => (
+        {currencyScopedCashAccounts.map(acc => (
           <option key={acc.id} value={acc.id}>
-            {acc.code} - {acc.name}
+            {acc.code} - {acc.name}{acc.currency_code ? ` (${acc.currency_code})` : ''}
           </option>
         ))}
       </AccountSelector>

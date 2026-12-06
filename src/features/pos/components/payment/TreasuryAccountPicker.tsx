@@ -6,6 +6,7 @@ import {
   useExchangePaymentAccounts,
 } from '../../../accounting/hooks/usePaymentAccounts';
 import type { PaymentAccount } from '../../../accounting/hooks/usePaymentAccounts';
+import { filterAccountsByCurrency } from '../../../accounting/utils/currencyCashboxBinding';
 import { formatBalance } from './categorizeAccounts';
 
 interface TreasuryAccountPickerProps {
@@ -32,27 +33,26 @@ export const TreasuryAccountPicker: React.FC<TreasuryAccountPickerProps> = ({
 
   const isLoadingAccounts = loadingCash || loadingExchange;
 
-  const filteredExchanges = exchangeAccounts.filter(a => {
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase();
-    return (
-      (a.name_ar ?? '').toLowerCase().includes(q) ||
-      (a.currency_code ?? '').toLowerCase().includes(q)
-    );
-  });
-
-  const sortedCashAccounts = React.useMemo(() => {
+  const filteredCashAccounts = React.useMemo(() => {
     if (!paymentCurrency) return cashAccounts;
-    const norm = paymentCurrency.toUpperCase().trim();
-    return [...cashAccounts].sort((a, b) => {
-      const aMatch = (a.currency_code ?? '').toUpperCase() === norm ? 1 : 0;
-      const bMatch = (b.currency_code ?? '').toUpperCase() === norm ? 1 : 0;
-      return bMatch - aMatch;
-    });
+    return filterAccountsByCurrency(cashAccounts, paymentCurrency);
   }, [cashAccounts, paymentCurrency]);
 
+  const filteredExchanges = React.useMemo(() => {
+    const base = paymentCurrency
+      ? filterAccountsByCurrency(exchangeAccounts, paymentCurrency)
+      : exchangeAccounts;
+    if (!searchQuery.trim()) return base;
+    const q = searchQuery.toLowerCase();
+    return base.filter(
+      a =>
+        (a.name_ar ?? '').toLowerCase().includes(q) ||
+        (a.currency_code ?? '').toLowerCase().includes(q)
+    );
+  }, [exchangeAccounts, paymentCurrency, searchQuery]);
+
   const displayAccounts: PaymentAccount[] =
-    method === 'cash' ? sortedCashAccounts : filteredExchanges;
+    method === 'cash' ? filteredCashAccounts : filteredExchanges;
   const allAccounts = [...cashAccounts, ...exchangeAccounts];
   const selectedAccount = allAccounts.find(a => a.id === selectedAccountId);
 

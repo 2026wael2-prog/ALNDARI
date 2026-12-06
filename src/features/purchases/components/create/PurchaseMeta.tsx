@@ -111,6 +111,14 @@ const PurchaseMeta: React.FC = () => {
       if (matching !== undefined) {
         setMetadata('cashboxId', matching.id);
       }
+    } else if (field === 'cashboxId') {
+      const selected = paymentAccounts.find(acc => acc.id === value);
+      const boxCurr = (selected?.currency_code ?? '').toUpperCase();
+      if (boxCurr && boxCurr !== currency.toUpperCase()) {
+        prevCurrency.current = boxCurr;
+        setMetadata('currency', boxCurr);
+        setMetadata('exchangeRate', resolveCurrencyRate(boxCurr));
+      }
     }
   };
 

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Calendar, Coins, CreditCard, Hash, Wallet, Warehouse } from 'lucide-react';
 import type { PaymentAccount } from '../../../../accounting/hooks/usePaymentAccounts';
+import { filterAccountsByCurrency } from '../../../../accounting/utils/currencyCashboxBinding';
 import type { Warehouse as WarehouseType } from '../../../../inventory/types';
 import { MetaBlock } from './MetaBlock';
 import { ExchangeRateBlock } from './ExchangeRateBlock';
@@ -92,7 +93,10 @@ export const MetadataGrid: React.FC<MetadataGridProps> = ({
         value={cashboxId}
         icon={Wallet}
         isSelect
-        options={paymentAccounts.map(account => ({ id: account.id, label: account.name_ar }))}
+        options={filterAccountsByCurrency(paymentAccounts, currency).map(account => ({
+          id: account.id,
+          label: account.name_ar,
+        }))}
         onChange={onChange}
       />
       <MetaBlock

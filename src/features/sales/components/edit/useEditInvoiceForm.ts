@@ -5,6 +5,7 @@ import { usePaymentAccounts } from '../../../accounting/hooks';
 import { useCurrencies } from '../../../settings/hooks';
 import { useAuthStore } from '../../../auth/store';
 import { useFeedbackStore } from '../../../feedback/store';
+import { resolveCashboxForCurrency } from '../../../accounting/utils/currencyCashboxBinding';
 import type { ProductSearchResult } from '../../hooks/useProductSearch';
 
 export type EditInvoiceMode = 'sale' | 'purchase';
@@ -244,18 +245,8 @@ export function useEditInvoiceForm(params: {
     }
 
     // مزامنة حساب الصندوق/الخزينة تلقائياً مع العملة الجديدة لمنع خطأ تعارض عملة الصندوق
-    const accountsList = (paymentAccounts || []) as Array<{
-      id: string;
-      currency_code?: string | null;
-    }>;
-    const currentBox = accountsList.find(a => a.id === paymentAccountId);
-    const currentBoxCurr = String(currentBox?.currency_code || 'SAR').toUpperCase();
-    if (!currentBox || currentBoxCurr !== nextCurrency) {
-      const matchingBox = accountsList.find(
-        a => String(a.currency_code || 'SAR').toUpperCase() === nextCurrency
-      );
-      setPaymentAccountId(matchingBox?.id || '');
-    }
+    const matchingBox = resolveCashboxForCurrency(paymentAccounts, nextCurrency);
+    setPaymentAccountId(matchingBox?.id || '');
   };
 
   const handleQuantityChange = (index: number, newQty: number) => {

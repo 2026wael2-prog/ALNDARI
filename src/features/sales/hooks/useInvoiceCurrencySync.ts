@@ -8,6 +8,10 @@ import {
   resolveAutoExchangeRate,
   getDefaultExchangeOperator,
 } from '../../../core/utils/currencyUtils';
+import {
+  doesAccountMatchCurrency,
+  resolveCashboxForCurrency,
+} from '../../accounting/utils/currencyCashboxBinding';
 
 /**
  * useInvoiceCurrencySync
@@ -85,30 +89,17 @@ export const useInvoiceCurrencySync = () => {
       ratesLoaded.current = true;
     }
 
-    // Auto-Treasury (Cashbox) Selection on currency change
+    // Auto-Treasury (Cashbox) Selection on currency change (tightly coupled to currency)
+    const selectedAccount = paymentAccounts?.find(acc => acc.id === cashboxId);
     const isCashboxValid = Boolean(
-      cashboxId && paymentAccounts?.some(acc => acc.id === cashboxId)
+      selectedAccount && doesAccountMatchCurrency(selectedAccount, currency || 'SAR')
     );
     if ((currencyChanged || !isCashboxValid) && paymentAccounts && paymentAccounts.length > 0) {
-      const normalizedCurrency = (currency || 'SAR').toUpperCase();
-      const searchTerms = [
-        normalizedCurrency,
-        ...(normalizedCurrency === 'SAR'
-          ? ['سعودي', 'ريال سعودي']
-          : normalizedCurrency === 'YER'
-            ? ['يمني', 'ريال يمني']
-            : []),
-      ];
-      const matchingAccount = paymentAccounts.find(acc => {
-        const accCurrency = (acc.currency_code ?? '').toUpperCase();
-        const currencyMatches = accCurrency !== '' && accCurrency === normalizedCurrency;
-        const searchableText = `${acc.name_ar} ${acc.code ?? ''}`.toLowerCase();
-        const keywordMatches = searchTerms.some(term =>
-          searchableText.includes(term.toLowerCase())
-        );
-        return currencyMatches || keywordMatches;
-      });
-
+      const matchingAccount = resolveCashboxForCurrency(
+        paymentAccounts,
+        currency || 'SAR',
+        currencyChanged ? undefined : cashboxId
+      );
       setMetadata('cashboxId', matchingAccount ? matchingAccount.id : paymentAccounts[0]?.id ?? '');
     }
 
@@ -173,25 +164,7 @@ export const useInvoiceCurrencySync = () => {
     }
 
     if (paymentAccounts && paymentAccounts.length > 0) {
-      const normalizedCurrency = (newCurr || 'SAR').toUpperCase();
-      const searchTerms = [
-        normalizedCurrency,
-        ...(normalizedCurrency === 'SAR'
-          ? ['سعودي', 'ريال سعودي']
-          : normalizedCurrency === 'YER'
-            ? ['يمني', 'ريال يمني']
-            : []),
-      ];
-      const matchingAccount = paymentAccounts.find(acc => {
-        const accCurrency = (acc.currency_code ?? '').toUpperCase();
-        const currencyMatches = accCurrency !== '' && accCurrency === normalizedCurrency;
-        const searchableText = `${acc.name_ar} ${acc.code ?? ''}`.toLowerCase();
-        const keywordMatches = searchTerms.some(term =>
-          searchableText.includes(term.toLowerCase())
-        );
-        return currencyMatches || keywordMatches;
-      });
-
+      const matchingAccount = resolveCashboxForCurrency(paymentAccounts, newCurr);
       setMetadata('cashboxId', matchingAccount ? matchingAccount.id : '');
     }
   };

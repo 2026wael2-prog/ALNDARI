@@ -10,6 +10,7 @@ import { useCurrencies } from '../../settings/hooks';
 import { formatCurrency, resolveAutoExchangeRate } from '../../../core/utils/currencyUtils';
 import { formatLocalDate } from '../../../core/utils/dateUtils';
 import { resolveAlNadaryIdentity } from '../../../core/utils/alNadaryIdentity';
+import { resolveCashboxForCurrency } from '../../accounting/utils/currencyCashboxBinding';
 import { cn } from '../../../core/utils';
 import type { POSPaymentResult, POSPaymentMethod, PaymentAccount } from './payment';
 
@@ -108,24 +109,17 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
   const cashList = useMemo(() => cashAccountsData ?? [], [cashAccountsData]);
   const exchangeList = useMemo(() => exchangeAccountsData ?? [], [exchangeAccountsData]);
 
-  // Auto-select cashbox matching payment currency or first exchange
+  // Auto-select cashbox or exchange matching payment currency
   useEffect(() => {
-    if (method === 'exchange') {
-      setSelectedAccountId(prev =>
-        exchangeList.some((a: { id: string }) => a.id === prev)
-          ? prev
-          : (exchangeList[0]?.id ?? null)
-      );
-    } else {
-      const norm = (paymentCurrency || 'SAR').toUpperCase().trim();
-      const matchingAccount = cashList.find(
-        (a: any) =>
-          (a.currency_code ?? '').toUpperCase() === norm ||
-          (norm === 'YER' && (a.name_ar ?? '').includes('يمني')) ||
-          (norm === 'SAR' && (a.name_ar ?? '').includes('سعودي'))
-      );
-      setSelectedAccountId(matchingAccount?.id ?? cashList[0]?.id ?? null);
+    const targetList = method === 'exchange' ? exchangeList : cashList;
+    if (targetList.length === 0) {
+      setSelectedAccountId(null);
+      return;
     }
+    setSelectedAccountId(prev => {
+      const matched = resolveCashboxForCurrency(targetList, paymentCurrency || 'SAR', prev);
+      return matched?.id ?? targetList[0]?.id ?? null;
+    });
   }, [method, paymentCurrency, cashList, exchangeList]);
 
   // Compute payable total converted to payment currency

@@ -52,18 +52,11 @@ export const useTreasuryMutations = () => {
   const queryClient = useQueryClient();
   const { user } = useAuthStore();
   const { showToast } = useFeedbackStore();
-  const { branchId } = useBranchFilter();
 
   const createCashbox = useMutation({
     mutationFn: (input: CreateTreasuryInput) => {
       if (user?.company_id === undefined || user.company_id === '') throw new Error('No Company ID');
-      const effectiveBranch = input.branch_id ?? branchId;
-      return treasuryApi.createCashbox(user.company_id, {
-        ...input,
-        ...(effectiveBranch !== null && effectiveBranch !== undefined && effectiveBranch !== ''
-          ? { branch_id: effectiveBranch }
-          : {}),
-      });
+      return treasuryApi.createCashbox(user.company_id, input);
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['cashboxes'] });
@@ -78,13 +71,7 @@ export const useTreasuryMutations = () => {
   const createExchangeCompany = useMutation({
     mutationFn: (input: CreateTreasuryInput) => {
       if (user?.company_id === undefined || user.company_id === '') throw new Error('No Company ID');
-      const effectiveBranch = input.branch_id ?? branchId;
-      return treasuryApi.createExchangeCompany(user.company_id, {
-        ...input,
-        ...(effectiveBranch !== null && effectiveBranch !== undefined && effectiveBranch !== ''
-          ? { branch_id: effectiveBranch }
-          : {}),
-      });
+      return treasuryApi.createExchangeCompany(user.company_id, input);
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['exchange_companies'] });

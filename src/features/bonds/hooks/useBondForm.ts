@@ -12,6 +12,10 @@ import { useBondNumericInputs } from './useBondNumericInputs';
 import { useBondCurrencyConversion } from './useBondCurrencyConversion';
 import { resolveBondPartyBalance } from '../utils/bondPartyBalance';
 import {
+  doesAccountMatchCurrency,
+  resolveCashboxForCurrency,
+} from '../../accounting/utils/currencyCashboxBinding';
+import {
   getBondTheme,
   partitionBondAccounts,
   validateBondSubmission,
@@ -182,14 +186,16 @@ export function useBondForm(
   );
 
   useEffect(() => {
+    if (cashAccounts.length === 0) return;
+    const targetCurrency = (selectedCurrency || 'SAR').toUpperCase();
     const currentCashId = watch('cash_account_id');
-    const isValid = Boolean(currentCashId && cashAccounts.some(a => a.id === currentCashId));
-    if (cashAccounts.length > 0 && !isValid) {
-      const currencyMatch = cashAccounts.find(
-        a => (a.currency_code ?? 'SAR').toUpperCase() === (selectedCurrency || 'SAR').toUpperCase()
-      );
-      const primaryCash = currencyMatch || cashAccounts[0];
-      if (primaryCash) setValue('cash_account_id', primaryCash.id);
+    const selectedCash = currentCashId ? cashAccounts.find(a => a.id === currentCashId) : undefined;
+    const isCashValid = Boolean(
+      selectedCash && doesAccountMatchCurrency(selectedCash, targetCurrency)
+    );
+    if (!isCashValid) {
+      const matched = resolveCashboxForCurrency(cashAccounts, targetCurrency);
+      if (matched) setValue('cash_account_id', matched.id);
     }
   }, [cashAccounts, selectedCurrency, setValue, watch]);
 

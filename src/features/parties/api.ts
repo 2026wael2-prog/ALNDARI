@@ -160,11 +160,11 @@ const PARTIES_PAGE_SIZE = 1000;
 async function fetchAllParties(
   companyId: string,
   typeFilter: string[],
-  branchId?: string | null,
+  _branchId?: string | null,
   _requestedType: PartyType = 'customer'
 ): Promise<{ data: Array<Record<string, unknown>>; error: PostgrestError | null }> {
   const buildPageQuery = (from: number, includeCount = false) => {
-    let query = supabase
+    return supabase
       .from('parties')
       .select(
         '*, party_categories(id, name)',
@@ -176,11 +176,6 @@ async function fetchAllParties(
       .order('name', { ascending: true })
       .order('id', { ascending: true })
       .range(from, from + PARTIES_PAGE_SIZE - 1);
-
-    if (branchId) {
-      query = query.eq('branch_id', branchId);
-    }
-    return query;
   };
 
   // الصفحة الأولى مع count لتحديد عدد الصفحات المتبقية وجلبها بالتوازي بدل الانتظار المتسلسل
@@ -326,18 +321,7 @@ export const partiesApi = {
       });
     }
 
-    const scopedParties =
-      branchId && (type === 'customer' || type === 'all')
-        ? partiesData.filter(p => {
-            if (p.type === 'both' && !p.branch_id) {
-              const pid = typeof p.id === 'string' ? p.id : '';
-              return (currencyMap.get(pid)?.length ?? 0) > 0;
-            }
-            return true;
-          })
-        : partiesData;
-
-    const mergedData = scopedParties.map(p => {
+    const mergedData = partiesData.map(p => {
       const partyId = typeof p.id === 'string' ? p.id : '';
       return {
         ...p,
@@ -411,22 +395,18 @@ export const partiesApi = {
     companyId: string,
     type: PartyType,
     query: string,
-    branchId?: string | null
+    _branchId?: string | null
   ) => {
     const sanitized = query.replace(/[%_\\*()]/g, '');
     if (!sanitized.trim()) return { data: [], error: null };
     // 'all' → البحث في جميع الأطراف؛ غير ذلك نشمل 'both' أيضاً
     const typeFilter = type === 'all' ? ['customer', 'supplier', 'both'] : [type, 'both'];
-    let req = supabase
+    const req = supabase
       .from('parties')
       .select('*')
       .eq('company_id', companyId)
       .in('type', typeFilter)
       .is('deleted_at', null);
-
-    if (branchId) {
-      req = req.eq('branch_id', branchId);
-    }
 
     return await req
       .textSearch('search_vector', sanitized, {

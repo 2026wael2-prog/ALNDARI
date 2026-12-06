@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Check, Coins, Search, User } from 'lucide-react';
 import { useParties } from '../../../parties/hooks';
+import { filterAccountsByCurrency } from '../../../accounting/utils/currencyCashboxBinding';
 import { cn } from '../../../../core/utils';
 
 interface PaymentAccountOption {
@@ -175,7 +176,7 @@ export const EditInvoiceMetaBar: React.FC<EditInvoiceMetaBarProps> = ({
           className="w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2 text-xs font-semibold text-[var(--app-text)] focus:border-blue-500 focus:outline-none"
         >
           <option value="">الصندوق الافتراضي للفرع</option>
-          {paymentAccounts.map(acc => (
+          {filterAccountsByCurrency(paymentAccounts, currencyCode).map(acc => (
             <option key={acc.id} value={acc.id}>
               {acc.name_ar} {acc.currency_code ? `(${acc.currency_code})` : ''}
             </option>

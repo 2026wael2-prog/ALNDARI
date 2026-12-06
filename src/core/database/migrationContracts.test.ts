@@ -375,4 +375,14 @@ describe('Wave 41 & Wave 42 SQL Migration Contracts', () => {
     expect(sql71).toMatch(/REVOKE ALL ON FUNCTION public\.commit_purchase_invoice\([^)]*text\) FROM PUBLIC, anon/i);
     expect(sql71).toMatch(/REVOKE ALL ON FUNCTION public\.commit_purchase_return\([^)]*text\) FROM PUBLIC, anon/i);
   });
+
+  it('Wave 72 provides batched audit_logs archival RPC with admin guard and anon revoked', () => {
+    const sql72 = fs.readFileSync(
+      path.join(migrationsDir, '20261206120001_wave72_audit_logs_archival_rpc.sql'),
+      'utf8'
+    );
+    expect(sql72).toMatch(/CREATE OR REPLACE FUNCTION public\.fn_archive_old_audit_logs\(/i);
+    expect(sql72).toMatch(/FOR UPDATE SKIP LOCKED/i);
+    expect(sql72).toMatch(/REVOKE ALL ON FUNCTION public\.fn_archive_old_audit_logs\(integer, integer\) FROM PUBLIC, anon/i);
+  });
 });

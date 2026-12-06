@@ -373,10 +373,10 @@ export const purchasesApi = {
   },
 
   createPurchaseRPC: async (companyId: string, userId: string, data: CreatePurchaseDTO) => {
-    const { data: result, error } = await supabase.rpc(
-      'commit_purchase_invoice',
-      buildPurchaseParams(companyId, userId, data)
-    );
+    const { data: result, error } = await supabase.rpc('commit_purchase_invoice', {
+      ...buildPurchaseParams(companyId, userId, data),
+      p_idempotency_key: `pur_${Date.now()}_${crypto.randomUUID()}`,
+    });
     if (error) throw asError(parseError(error));
 
     const invId =
@@ -405,10 +405,10 @@ export const purchasesApi = {
   },
 
   createPurchaseReturnRPC: async (companyId: string, userId: string, data: CreatePurchaseDTO) => {
-    const { data: result, error } = await supabase.rpc(
-      'commit_purchase_return',
-      buildReturnParams(companyId, userId, data)
-    );
+    const { data: result, error } = await supabase.rpc('commit_purchase_return', {
+      ...buildReturnParams(companyId, userId, data),
+      p_idempotency_key: `pur_ret_${Date.now()}_${crypto.randomUUID()}`,
+    });
     if (error) throw asError(parseError(error));
     return result;
   },

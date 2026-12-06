@@ -10,11 +10,25 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
  * - Logs immutable agent execution records to `inv_agent_execution_logs`
  */
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
+const ALLOWED_ORIGIN = Deno.env.get('ALLOWED_ORIGIN') ?? '';
+
+const corsHeaders: Record<string, string> = {
+  ...(ALLOWED_ORIGIN ? { 'Access-Control-Allow-Origin': ALLOWED_ORIGIN, Vary: 'Origin' } : {}),
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-worker-secret',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
+
+function timingSafeEqualStr(a: string, b: string): boolean {
+  const enc = new TextEncoder();
+  const ab = enc.encode(a);
+  const bb = enc.encode(b);
+  if (ab.length !== bb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < ab.length; i += 1) {
+    diff |= ab[i] ^ bb[i];
+  }
+  return diff === 0;
+}
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
@@ -30,7 +44,7 @@ Deno.serve(async (req: Request) => {
       });
     }
     const incoming = req.headers.get('x-worker-secret') ?? '';
-    if (incoming !== workerSecret) {
+    if (!timingSafeEqualStr(incoming, workerSecret)) {
       return new Response(JSON.stringify({ error: 'Unauthorized worker secret' }), {
         status: 401,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },

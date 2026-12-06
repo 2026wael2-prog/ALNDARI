@@ -351,4 +351,28 @@ describe('Wave 41 & Wave 42 SQL Migration Contracts', () => {
     expect(sql70c).toMatch(/ERRCODE = '23505'/i);
     expect(sql70c).toMatch(/trg_products_prevent_new_duplicates/i);
   });
+
+  it('Wave 71 enforces zero-inventory service items, cash sales return paid_amount parity, and idempotency keys across purchase/return RPCs', () => {
+    const sql71 = fs.readFileSync(
+      path.join(migrationsDir, '20261206110001_wave71_service_items_return_cash_and_idempotency.sql'),
+      'utf8'
+    );
+
+    // 1. Operational service catalog items (item_type = 'service', zero inventory)
+    expect(sql71).toMatch(/SRV-CASH-ADV/);
+    expect(sql71).toMatch(/SRV-CASH-HAND/);
+    expect(sql71).toMatch(/IF v_item_type <> 'service' THEN/i);
+
+    // 2. Cash sales return sets paid_amount = v_base_total and status = 'paid'
+    expect(sql71).toMatch(/v_final_status := 'paid'/i);
+    expect(sql71).toMatch(/v_final_paid\s*:=\s*v_base_total/i);
+
+    // 3. Old signatures dropped & p_idempotency_key added with anon revoked
+    expect(sql71).toMatch(/DROP FUNCTION IF EXISTS public\.process_sales_return\(uuid, uuid, text, jsonb, text, text, text, date, text, numeric, uuid, uuid\)/i);
+    expect(sql71).toMatch(/DROP FUNCTION IF EXISTS public\.commit_purchase_invoice\(uuid, uuid, uuid, jsonb, numeric, text, date, text, uuid, text, text, uuid, date, numeric\)/i);
+    expect(sql71).toMatch(/DROP FUNCTION IF EXISTS public\.commit_purchase_return\(uuid, uuid, uuid, jsonb, text, text, numeric, uuid, text, uuid\)/i);
+    expect(sql71).toMatch(/REVOKE ALL ON FUNCTION public\.process_sales_return\([^)]*text\) FROM PUBLIC, anon/i);
+    expect(sql71).toMatch(/REVOKE ALL ON FUNCTION public\.commit_purchase_invoice\([^)]*text\) FROM PUBLIC, anon/i);
+    expect(sql71).toMatch(/REVOKE ALL ON FUNCTION public\.commit_purchase_return\([^)]*text\) FROM PUBLIC, anon/i);
+  });
 });

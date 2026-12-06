@@ -306,6 +306,7 @@ export const invoicesApi = {
         p_exchange_rate: payload.exchangeRate ? payload.exchangeRate : 1,
         p_company_id: companyId,
         p_user_id: userId,
+        p_idempotency_key: `sale_ret_${Date.now()}_${crypto.randomUUID()}`,
       });
 
       if (error) throw error;

@@ -15694,6 +15694,7 @@ export type Database = {
           p_currency?: string
           p_due_date?: string
           p_exchange_rate?: number
+          p_idempotency_key?: string
           p_invoice_number?: string
           p_issue_date?: string
           p_items: Json
@@ -15712,6 +15713,7 @@ export type Database = {
           p_company_id: string
           p_currency: string
           p_exchange_rate: number
+          p_idempotency_key?: string
           p_items: Json
           p_notes: string
           p_reference_invoice_id?: string
@@ -18074,6 +18076,7 @@ export type Database = {
           p_company_id?: string
           p_currency_code?: string
           p_exchange_rate?: number
+          p_idempotency_key?: string
           p_invoice_id: string
           p_issue_date?: string
           p_items?: Json

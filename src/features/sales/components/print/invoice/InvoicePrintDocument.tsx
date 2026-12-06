@@ -3,6 +3,7 @@ import type { CompanyHeaderData, HeaderLayoutMode } from '../PrintDocumentHeader
 import type { InvoiceCompanyHeader } from './companyHeader';
 import type { InvoicePrintView } from './invoicePrintModel';
 import { AlNadaryPrintShell } from '@/ui/print/AlNadaryPrintShell';
+import { truncatePrintProductName } from '@/ui/print/printFormatters';
 import { PRINT_STAMP_SRC, usePrintStampStore } from '@/ui/print/printStampStore';
 import { ZatcaInvoiceQRCode } from '../ZatcaInvoiceQRCode';
 
@@ -87,7 +88,7 @@ const InvoicePrintDocument = ({
               <tr key={item.id || idx}>
                 <td className="alnadary-td-center">{idx + 1}</td>
                 <td className="alnadary-td-right">
-                  <div>{item.name}</div>
+                  <div>{truncatePrintProductName(item.name, 3)}</div>
                   {item.partNumber && (
                     <div style={{ fontSize: '10px', fontWeight: 600 }} dir="ltr">
                       {item.partNumber}

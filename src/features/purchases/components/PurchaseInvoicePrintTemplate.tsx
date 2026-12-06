@@ -4,6 +4,7 @@ import { tafqeet } from '../../../core/utils/tafqeet';
 import { useCompany } from '../../settings/hooks';
 import { useInvoiceSettings } from '../../settings/settingsStore';
 import { AlNadaryPrintShell } from '@/ui/print/AlNadaryPrintShell';
+import { truncatePrintProductName } from '@/ui/print/printFormatters';
 
 export interface PurchasePrintParty {
   name: string | null;
@@ -195,7 +196,12 @@ const PurchaseInvoicePrintTemplate = React.forwardRef<
                 <tr key={item.id || idx}>
                   <td className="alnadary-td-center">{idx + 1}</td>
                   <td className="alnadary-td-right">
-                    <div>{item.product?.name_ar || item.description || 'بدون وصف'}</div>
+                    <div>
+                      {truncatePrintProductName(
+                        item.product?.name_ar || item.description || 'بدون وصف',
+                        3
+                      )}
+                    </div>
                     {(item.product?.part_number || item.product?.sku) && (
                       <div style={{ fontSize: '10px', fontWeight: 600 }} dir="ltr">
                         {item.product.part_number || item.product.sku}

@@ -32,12 +32,12 @@ export const ALNADARY_PRINT_CSS = `
     color: #000000;
   }
 
-  /* ── 1. الهيدر الموحد ثلاثي الأعمدة المؤطّر (مطابق لهوية مستودع النظاري التجاري) ── */
+  /* ── 1. الهيدر الموحد ثلاثي الأعمدة المؤطّر (مضغوط واحترافي) ── */
   .alnadary-letterhead-card {
-    border: 1.8px solid #000000;
-    border-radius: 14px;
-    padding: 8px 14px;
-    margin-bottom: 8px;
+    border: 1.6px solid #000000;
+    border-radius: 10px;
+    padding: 4px 10px;
+    margin-bottom: 4px;
     background-color: #ffffff !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
@@ -55,29 +55,29 @@ export const ALNADARY_PRINT_CSS = `
   .alnadary-header-right {
     display: table-cell !important;
     vertical-align: middle !important;
-    width: 39% !important;
+    width: 40% !important;
     text-align: center;
-    padding-inline-end: 6px;
+    padding-inline-end: 4px;
     box-sizing: border-box;
   }
 
   .alnadary-company-title {
     font-family: 'Cairo', 'Tajawal', 'Segoe UI', Tahoma, Arial, sans-serif !important;
-    font-size: 20px;
+    font-size: 16.5px;
     font-weight: 900;
     color: #000000 !important;
     letter-spacing: normal !important;
-    line-height: 1.25;
-    margin: 0 0 3px 0;
+    line-height: 1.15;
+    margin: 0 0 1px 0;
     word-break: keep-all;
   }
 
   .alnadary-tagline {
     margin: 0;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 800;
     color: #991b1b !important;
-    line-height: 1.45;
+    line-height: 1.25;
   }
 
   .alnadary-tagline-line {
@@ -86,26 +86,26 @@ export const ALNADARY_PRINT_CSS = `
   }
 
   .alnadary-owner-line {
-    margin-top: 3px;
-    font-size: 11px;
+    margin-top: 1px;
+    font-size: 10px;
     font-weight: 900;
     color: #000000 !important;
-    line-height: 1.35;
+    line-height: 1.2;
   }
 
   .alnadary-header-center {
     display: table-cell !important;
     vertical-align: middle !important;
-    width: 22% !important;
+    width: 20% !important;
     text-align: center;
-    padding: 0 4px;
+    padding: 0 3px;
     box-sizing: border-box;
   }
 
   .alnadary-logo-img {
-    height: 86px;
+    height: 54px;
     width: auto;
-    max-width: 112px;
+    max-width: 82px;
     object-fit: contain;
     display: block;
     margin: 0 auto;
@@ -114,21 +114,21 @@ export const ALNADARY_PRINT_CSS = `
   .alnadary-header-left {
     display: table-cell !important;
     vertical-align: middle !important;
-    width: 39% !important;
+    width: 40% !important;
     text-align: center;
-    padding-inline-start: 6px;
+    padding-inline-start: 4px;
     box-sizing: border-box;
   }
 
   .alnadary-address-block {
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 800;
     color: #000000 !important;
-    line-height: 1.6;
+    line-height: 1.3;
   }
 
   .alnadary-phone-line {
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 800;
     color: #000000 !important;
     direction: rtl;
@@ -150,15 +150,15 @@ export const ALNADARY_PRINT_CSS = `
 
   .alnadary-header-branch {
     display: inline-block;
-    margin-top: 4px;
-    padding: 2px 10px;
+    margin-top: 2px;
+    padding: 1px 8px;
     border: 1px solid #cbd5e1;
     border-radius: 4px;
     background-color: #f8fafc !important;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 800;
     color: #0f172a !important;
-    line-height: 1.35;
+    line-height: 1.2;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -187,26 +187,27 @@ export const ALNADARY_PRINT_CSS = `
 
   .alnadary-dashed-divider {
     border: 0;
-    border-bottom: 1.2px dashed #94a3b8;
-    margin: 7px 0 10px 0;
+    border-bottom: 1px dashed #94a3b8;
+    margin: 3px 0 5px 0;
   }
 
-  /* ── 2. شريط عنوان المستند وبيانات الطرف ── */
+  /* ── 2. شريط عنوان المستند وبيانات الطرف (مضغوط) ── */
   .alnadary-doc-title-wrap {
     text-align: center;
-    margin: 2px 0 8px 0;
+    margin: 0 0 3px 0;
   }
 
   .alnadary-doc-title {
     display: inline-block;
     text-align: center;
-    padding: 4px 26px;
-    border: 1.5px solid #0f172a;
-    border-radius: 6px;
+    padding: 2px 18px;
+    border: 1.4px solid #0f172a;
+    border-radius: 5px;
     background-color: #f1f5f9 !important;
-    font-size: 14.5px;
+    font-size: 12.5px;
     font-weight: 900;
     color: #0f172a !important;
+    line-height: 1.25;
     margin: 0;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
@@ -216,12 +217,13 @@ export const ALNADARY_PRINT_CSS = `
     display: table !important;
     width: 100% !important;
     table-layout: fixed !important;
-    margin: 4px 0 4px 0;
-    padding: 7px 12px;
+    margin: 2px 0 3px 0;
+    padding: 4px 8px;
     border: 1px solid #cbd5e1;
-    border-radius: 6px;
+    border-radius: 5px;
     background-color: #fafafa !important;
-    font-size: 12px;
+    font-size: 11px;
+    line-height: 1.3;
     box-sizing: border-box;
     border-collapse: separate;
     -webkit-print-color-adjust: exact;
@@ -231,27 +233,35 @@ export const ALNADARY_PRINT_CSS = `
   .alnadary-meta-col-right,
   .alnadary-meta-grid > div:first-child {
     display: table-cell !important;
-    width: 58% !important;
-    vertical-align: top !important;
+    width: 48% !important;
+    vertical-align: middle !important;
     text-align: right;
-    padding-inline-end: 10px;
+    padding-inline-end: 8px;
   }
 
   .alnadary-meta-col-left,
   .alnadary-meta-grid > div:last-child {
     display: table-cell !important;
-    width: 42% !important;
-    vertical-align: top !important;
+    width: 52% !important;
+    vertical-align: middle !important;
     text-align: right;
-    padding-inline-start: 10px;
+    padding-inline-start: 8px;
     border-inline-start: 1px dashed #cbd5e1;
+  }
+
+  .alnadary-meta-inline-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 10px;
+    row-gap: 2px;
   }
 
   .alnadary-meta-item {
     display: flex;
     align-items: baseline;
-    gap: 8px;
+    gap: 5px;
     flex-wrap: wrap;
+    min-width: 0;
   }
 
   .alnadary-meta-label {

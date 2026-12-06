@@ -160,44 +160,48 @@ export const AlNadaryPrintHeader: React.FC<AlNadaryPrintHeaderProps> = ({
         <div className="alnadary-doc-title">{documentTitle}</div>
       </div>
 
-      {/* بيانات العميل / المورد والرقم والتاريخ وطريقة الدفع */}
+      {/* بيانات العميل / المورد والرقم والتاريخ وطريقة الدفع (مضغوطة في شريط واحد منسّق) */}
       <div className="alnadary-meta-grid">
-        <div className="alnadary-meta-col-right" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          {rightMeta.map((field, idx) => (
-            <div key={idx} className="alnadary-meta-item">
-              <span className="alnadary-meta-label">{field.label} :</span>
-              <span className="alnadary-meta-value" dir={field.dir}>
-                {field.value}
-              </span>
-            </div>
-          ))}
+        <div className="alnadary-meta-col-right">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            {rightMeta.map((field, idx) => (
+              <div key={idx} className="alnadary-meta-item">
+                <span className="alnadary-meta-label">{field.label} :</span>
+                <span className="alnadary-meta-value" dir={field.dir}>
+                  {field.value}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
 
-        <div className="alnadary-meta-col-left" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          {documentNumber && (
-            <div className="alnadary-meta-item">
-              <span className="alnadary-meta-label">{documentNumberLabel} :</span>
-              <span className="alnadary-meta-value" dir="ltr">
-                {documentNumber}
-              </span>
-            </div>
-          )}
-          {formattedDate && (
-            <div className="alnadary-meta-item">
-              <span className="alnadary-meta-label">التاريخ :</span>
-              <span className="alnadary-meta-value" dir="ltr">
-                {formattedDate}
-              </span>
-            </div>
-          )}
-          {leftMeta.map((field, idx) => (
-            <div key={idx} className="alnadary-meta-item">
-              <span className="alnadary-meta-label">{field.label} :</span>
-              <span className="alnadary-meta-value" dir={field.dir}>
-                {field.value}
-              </span>
-            </div>
-          ))}
+        <div className="alnadary-meta-col-left">
+          <div className="alnadary-meta-inline-grid">
+            {documentNumber && (
+              <div className="alnadary-meta-item">
+                <span className="alnadary-meta-label">{documentNumberLabel} :</span>
+                <span className="alnadary-meta-value" dir="ltr">
+                  {documentNumber}
+                </span>
+              </div>
+            )}
+            {formattedDate && (
+              <div className="alnadary-meta-item">
+                <span className="alnadary-meta-label">التاريخ :</span>
+                <span className="alnadary-meta-value" dir="ltr">
+                  {formattedDate}
+                </span>
+              </div>
+            )}
+            {leftMeta.map((field, idx) => (
+              <div key={idx} className="alnadary-meta-item">
+                <span className="alnadary-meta-label">{field.label} :</span>
+                <span className="alnadary-meta-value" dir={field.dir}>
+                  {field.value}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 

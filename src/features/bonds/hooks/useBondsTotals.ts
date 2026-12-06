@@ -3,17 +3,27 @@ import { useMemo } from 'react';
 import type { Bond } from '../types';
 import type { BondsQuickAnalytics, BondsQuickTotals } from '../components/BondsQuickKpiBar';
 import { toBaseCurrency } from '../../../core/utils';
+import { logger } from '../../../core/utils/logger';
 
-const toBondBaseAmount = (b: Bond): number => {
+export const toBondBaseAmount = (b: Bond): number => {
   if (b.base_amount !== undefined && b.base_amount !== null) return b.base_amount;
+  const currencyCode = (b.currency_code || 'SAR').toUpperCase().trim();
+  if (currencyCode === 'SAR') {
+    return b.amount || 0;
+  }
   try {
     return toBaseCurrency({
       amount: b.amount || 0,
-      currency_code: b.currency_code || 'SAR',
-      exchange_rate: b.exchange_rate ?? 1,
+      currency_code: currencyCode,
+      exchange_rate: b.exchange_rate ?? null,
     });
-  } catch {
-    return b.amount || 0;
+  } catch (err) {
+    logger.warn(
+      'useBondsTotals',
+      `Skipping unconverted bond amount for foreign currency ${currencyCode}:`,
+      err
+    );
+    return 0;
   }
 };
 

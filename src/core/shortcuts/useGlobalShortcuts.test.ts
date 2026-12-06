@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { renderHook, act } from '@testing-library/react';
+import { act } from 'react';
+import { renderHook } from '@testing-library/react';
 import { useGlobalShortcuts } from './useGlobalShortcuts';
 
 const mockNavigate = vi.fn();
@@ -25,43 +26,43 @@ describe('useGlobalShortcuts', () => {
     vi.restoreAllMocks();
   });
 
-  it('navigates to sales create on Ctrl + ف', () => {
+  it('navigates to sales create on Alt + ف', () => {
     renderHook(() => useGlobalShortcuts());
 
     act(() => {
       window.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'ف', ctrlKey: true, bubbles: true })
+        new KeyboardEvent('keydown', { key: 'ف', altKey: true, bubbles: true })
       );
     });
 
     expect(mockNavigate).toHaveBeenCalledWith('/sales?tab=create');
   });
 
-  it('navigates to customer statements on Ctrl + ك', () => {
+  it('navigates to customer statements on Alt + ك', () => {
     renderHook(() => useGlobalShortcuts());
 
     act(() => {
       window.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'ك', ctrlKey: true, bubbles: true })
+        new KeyboardEvent('keydown', { key: 'ك', altKey: true, bubbles: true })
       );
     });
 
     expect(mockNavigate).toHaveBeenCalledWith('/clients?tab=statements');
   });
 
-  it('navigates to inventory with action=new on Ctrl + م from home', () => {
+  it('navigates to inventory with action=new on Alt + م from home', () => {
     renderHook(() => useGlobalShortcuts());
 
     act(() => {
       window.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'م', ctrlKey: true, bubbles: true })
+        new KeyboardEvent('keydown', { key: 'م', altKey: true, bubbles: true })
       );
     });
 
     expect(mockNavigate).toHaveBeenCalledWith('/inventory?action=new');
   });
 
-  it('dispatches alzhra-open-add-product on Ctrl + م if already on inventory', () => {
+  it('dispatches alzhra-open-add-product on Alt + م if already on inventory', () => {
     mockPathname = '/inventory';
     const eventSpy = vi.fn();
     window.addEventListener('alzhra-open-add-product', eventSpy);
@@ -70,7 +71,7 @@ describe('useGlobalShortcuts', () => {
 
     act(() => {
       window.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'م', ctrlKey: true, bubbles: true })
+        new KeyboardEvent('keydown', { key: 'م', altKey: true, bubbles: true })
       );
     });
 
@@ -79,24 +80,24 @@ describe('useGlobalShortcuts', () => {
     window.removeEventListener('alzhra-open-add-product', eventSpy);
   });
 
-  it('navigates to bonds receipt on Ctrl + ق', () => {
+  it('navigates to bonds receipt on Alt + ق', () => {
     renderHook(() => useGlobalShortcuts());
 
     act(() => {
       window.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'ق', ctrlKey: true, bubbles: true })
+        new KeyboardEvent('keydown', { key: 'ق', altKey: true, bubbles: true })
       );
     });
 
     expect(mockNavigate).toHaveBeenCalledWith('/bonds?tab=receipt&action=new');
   });
 
-  it('navigates to bonds payment on Ctrl + د', () => {
+  it('navigates to bonds payment on Alt + د', () => {
     renderHook(() => useGlobalShortcuts());
 
     act(() => {
       window.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'د', ctrlKey: true, bubbles: true })
+        new KeyboardEvent('keydown', { key: 'د', altKey: true, bubbles: true })
       );
     });
 

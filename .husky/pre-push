@@ -1,0 +1,4 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh" 2>/dev/null || true
+
+npm run check:migrations && npm run check:fonts && npm run check:classes && npm run check:layers && npm run type-check

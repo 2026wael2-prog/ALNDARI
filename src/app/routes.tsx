@@ -1,5 +1,7 @@
-import React, { lazy } from 'react';
+import type React from 'react';
+import { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import PageLoader from '../ui/base/PageLoader';
 const MainLayout = lazy(() => import('../ui/layout/MainLayout'));
 import { ROUTES } from '../core/routes/paths';
 import { useTranslation } from '../lib/hooks/useTranslation';
@@ -150,9 +152,15 @@ export const AppRoutes: React.FC = () => {
       <Route
         path="/chatwoot-widget"
         element={
-          <FeatureBoundary name="chatwoot-widget">
-            <ChatwootWidgetPage />
-          </FeatureBoundary>
+          <MaintenanceGuard>
+            <AuthGuard>
+              <PermissionGuard permission="customers:read" label="خدمة العملاء">
+                <FeatureBoundary name="chatwoot-widget">
+                  <ChatwootWidgetPage />
+                </FeatureBoundary>
+              </PermissionGuard>
+            </AuthGuard>
+          </MaintenanceGuard>
         }
       />
       <Route
@@ -219,7 +227,9 @@ export const AppRoutes: React.FC = () => {
         element={
           <MaintenanceGuard>
             <AuthGuard>
-              <MainLayout />
+              <Suspense fallback={<PageLoader />}>
+                <MainLayout />
+              </Suspense>
             </AuthGuard>
           </MaintenanceGuard>
         }
@@ -228,9 +238,11 @@ export const AppRoutes: React.FC = () => {
         <Route
           index
           element={
-            <DeferredRouteGate delayMs={500} variant="dashboard">
-              <DashboardPage />
-            </DeferredRouteGate>
+            <FeatureBoundary name="dashboard">
+              <DeferredRouteGate delayMs={500} variant="dashboard">
+                <DashboardPage />
+              </DeferredRouteGate>
+            </FeatureBoundary>
           }
         />
 
@@ -320,13 +332,15 @@ export const AppRoutes: React.FC = () => {
         <Route
           path={ROUTES.DASHBOARD.VIN}
           element={
-            <FeatureBoundary name="vin-intelligence">
-              <FeatureFlagGate flag="vin_intelligence" label="ذكاء الشاصي (VIN)">
-                <DeferredRouteGate variant="form">
-                  <VINPage />
-                </DeferredRouteGate>
-              </FeatureFlagGate>
-            </FeatureBoundary>
+            <PermissionGuard permission="inventory:read" label="ذكاء الشاصي (VIN)">
+              <FeatureBoundary name="vin-intelligence">
+                <FeatureFlagGate flag="vin_intelligence" label="ذكاء الشاصي (VIN)">
+                  <DeferredRouteGate variant="form">
+                    <VINPage />
+                  </DeferredRouteGate>
+                </FeatureFlagGate>
+              </FeatureBoundary>
+            </PermissionGuard>
           }
         />
         {/* المشتريات (أولوية قصوى: جلب فوري) */}
@@ -546,13 +560,15 @@ export const AppRoutes: React.FC = () => {
         <Route
           path={ROUTES.DASHBOARD.SUPPLIER_PORTAL}
           element={
-            <FeatureBoundary name="supplier-portal">
-              <FeatureFlagGate flag="supplier_portal" label="بوابة الموردين">
-                <DeferredRouteGate variant="table">
-                  <SupplierPortalPage />
-                </DeferredRouteGate>
-              </FeatureFlagGate>
-            </FeatureBoundary>
+            <PermissionGuard permission="purchases:read" label="بوابة الموردين">
+              <FeatureBoundary name="supplier-portal">
+                <FeatureFlagGate flag="supplier_portal" label="بوابة الموردين">
+                  <DeferredRouteGate variant="table">
+                    <SupplierPortalPage />
+                  </DeferredRouteGate>
+                </FeatureFlagGate>
+              </FeatureBoundary>
+            </PermissionGuard>
           }
         />
 
@@ -560,13 +576,15 @@ export const AppRoutes: React.FC = () => {
         <Route
           path={ROUTES.DASHBOARD.CHAT}
           element={
-            <FeatureBoundary name="chat">
-              <FeatureFlagGate flag="internal_chat" label="المحادثات والتواصل">
-                <DeferredRouteGate variant="default">
-                  <ChatHubPage />
-                </DeferredRouteGate>
-              </FeatureFlagGate>
-            </FeatureBoundary>
+            <PermissionGuard permission="sales:read" label="المحادثات والتواصل">
+              <FeatureBoundary name="chat">
+                <FeatureFlagGate flag="internal_chat" label="المحادثات والتواصل">
+                  <DeferredRouteGate variant="default">
+                    <ChatHubPage />
+                  </DeferredRouteGate>
+                </FeatureFlagGate>
+              </FeatureBoundary>
+            </PermissionGuard>
           }
         />
 
@@ -574,11 +592,13 @@ export const AppRoutes: React.FC = () => {
         <Route
           path={ROUTES.DASHBOARD.CUSTOMER_SERVICE}
           element={
-            <FeatureBoundary name="customer-service">
-              <DeferredRouteGate variant="default">
-                <ChatwootWidgetPage />
-              </DeferredRouteGate>
-            </FeatureBoundary>
+            <PermissionGuard permission="customers:read" label="خدمة العملاء">
+              <FeatureBoundary name="customer-service">
+                <DeferredRouteGate variant="default">
+                  <ChatwootWidgetPage />
+                </DeferredRouteGate>
+              </FeatureBoundary>
+            </PermissionGuard>
           }
         />
 

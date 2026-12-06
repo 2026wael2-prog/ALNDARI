@@ -120,3 +120,6 @@ local-edge/.env.edge
 local-edge/data/
 local-edge/*.sqlite*
 !local-edge/scripts/*.ps1
+
+# Playwright auth storage state
+e2e/.auth/

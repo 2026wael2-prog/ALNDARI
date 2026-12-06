@@ -100,7 +100,7 @@ const ActiveBalancePill: React.FC<{
     >
       <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', alertTone ? 'bg-rose-600' : 'bg-emerald-600')} />
       <Wallet size={11} className={cn('shrink-0', alertTone ? 'text-rose-600' : 'text-emerald-600')} />
-      <span className="shrink-0 text-[9.5px] opacity-80">السابق:</span>
+      <span className="shrink-0 text-[10px] opacity-80">السابق:</span>
       <span dir="ltr" className="truncate font-mono text-[10.5px] font-black tabular-nums">
         {primaryText}
       </span>
@@ -109,7 +109,7 @@ const ActiveBalancePill: React.FC<{
       </span>
       <CreditWarningTag isBlocked={isBlocked} isOverLimit={isOverLimit} />
       {secondaryText !== null && (
-        <span dir="ltr" className="hidden shrink-0 border-r border-slate-300/70 pr-1.5 font-mono text-[9.5px] font-bold opacity-85 dark:border-slate-700 xl:inline">
+        <span dir="ltr" className="hidden shrink-0 border-r border-slate-300/70 pr-1.5 font-mono text-[10px] font-bold opacity-85 dark:border-slate-700 xl:inline">
           {secondaryText}
         </span>
       )}

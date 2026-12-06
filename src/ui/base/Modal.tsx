@@ -1,4 +1,5 @@
-import React, { useState, useRef, useEffect, useId, useCallback } from 'react';
+import type React from 'react';
+import { useState, useRef, useEffect, useId, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { X, type LucideIcon, Expand, Shrink } from 'lucide-react';
 import { cn } from '../../core/utils';
@@ -42,13 +43,78 @@ export const allocateModalZIndex = (): number => {
   return 9990 + (openModalStackCounter % 500) * 10;
 };
 
+const MODAL_Z_REGEX = /z-\[(\d+)\]|z-(\d+)/;
+
 const parseTailwindZIndex = (zIndexClass?: string): number | null => {
-  if (!zIndexClass) return null;
-  const match = zIndexClass.match(/z-\[(\d+)\]|z-(\d+)/);
+  if (zIndexClass === undefined || zIndexClass === '') return null;
+  const match = MODAL_Z_REGEX.exec(zIndexClass);
   if (!match) return null;
-  const parsed = Number(match[1] ?? match[2]);
+  const raw = match[1] || match[2] || '';
+  const parsed = Number(raw);
   return Number.isFinite(parsed) ? parsed : null;
 };
+
+function getModalFocusableElements(dialogEl: HTMLElement | null): HTMLElement[] {
+  if (dialogEl === null) return [];
+  return Array.from(
+    dialogEl.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )
+  ).filter(el => el.offsetParent !== null || el === document.activeElement);
+}
+
+function createModalFocusTrapHandler(
+  dialogEl: HTMLElement | null,
+  isTopmost: () => boolean
+): (e: KeyboardEvent) => void {
+  return (e: KeyboardEvent): void => {
+    if (dialogEl === null || e.key !== 'Tab' || !isTopmost()) return;
+    const focusables = getModalFocusableElements(dialogEl);
+    if (focusables.length === 0) return;
+
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement;
+    const isOutside = !dialogEl.contains(active);
+    const shouldWrapBackward = e.shiftKey && (active === first || isOutside);
+    const shouldWrapForward = !e.shiftKey && (active === last || isOutside);
+    const target = shouldWrapBackward ? last : shouldWrapForward ? first : null;
+
+    if (target !== null) {
+      e.preventDefault();
+      target.focus();
+    }
+  };
+}
+
+function useModalFocusTrap(
+  isOpen: boolean,
+  modalRef: React.RefObject<HTMLDivElement | null>,
+  stackOrder: number
+): void {
+  useEffect(() => {
+    if (!isOpen) return;
+    const previousActiveElement = document.activeElement as HTMLElement | null;
+    const dialogEl = modalRef.current;
+
+    if (dialogEl !== null && !dialogEl.contains(document.activeElement)) {
+      const focusables = getModalFocusableElements(dialogEl);
+      if (focusables.length > 0) focusables[0].focus();
+    }
+
+    const handleTrapKeyDown = createModalFocusTrapHandler(
+      dialogEl,
+      () => stackOrder === openModalStackCounter
+    );
+    window.addEventListener('keydown', handleTrapKeyDown);
+    return (): void => {
+      window.removeEventListener('keydown', handleTrapKeyDown);
+      if (previousActiveElement !== null && typeof previousActiveElement.focus === 'function') {
+        previousActiveElement.focus();
+      }
+    };
+  }, [isOpen, modalRef, stackOrder]);
+}
 
 const Modal: React.FC<ModalProps> = ({
   isOpen,
@@ -107,6 +173,9 @@ const Modal: React.FC<ModalProps> = ({
     }
     wasOpenRef.current = isOpen;
   }, [isOpen, size]);
+
+  // Trap Tab focus inside topmost modal and restore prior focus on close
+  useModalFocusTrap(isOpen, modalRef, stackOrder);
 
   // Close topmost modal on Escape key
   useEffect(() => {
@@ -292,6 +361,7 @@ const Modal: React.FC<ModalProps> = ({
 
   return createPortal(
     <div
+      data-theme-scope="app"
       style={{ zIndex: computedZIndex }}
       className={cn(
         'animate-in fade-in fixed inset-0 flex items-end justify-center p-0 duration-100 md:items-center md:p-4',

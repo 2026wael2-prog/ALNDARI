@@ -8,83 +8,99 @@ describe('matchesKeyboardShortcut', () => {
     return s;
   };
 
-  it('matches new_sales_invoice with Arabic ف and English F', () => {
+  it('matches new_sales_invoice with Arabic ف and English F (Alt modifier)', () => {
     const shortcut = getShortcut('new_sales_invoice');
 
-    // Ctrl + ف
+    // Alt + ف
     expect(
       matchesKeyboardShortcut(
-        new KeyboardEvent('keydown', { key: 'ف', ctrlKey: true }),
+        new KeyboardEvent('keydown', { key: 'ف', altKey: true }),
         shortcut
       )
     ).toBe(true);
 
-    // Ctrl + f
+    // Alt + f
+    expect(
+      matchesKeyboardShortcut(
+        new KeyboardEvent('keydown', { key: 'f', altKey: true, code: 'KeyF' }),
+        shortcut
+      )
+    ).toBe(true);
+
+    // Physical key T with Alt (Arabic keyboard layout for ف)
+    expect(
+      matchesKeyboardShortcut(
+        new KeyboardEvent('keydown', { key: 't', altKey: true, code: 'KeyT' }),
+        shortcut
+      )
+    ).toBe(true);
+
+    // Browser Ctrl+F must NOT be hijacked
     expect(
       matchesKeyboardShortcut(
         new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, code: 'KeyF' }),
         shortcut
       )
-    ).toBe(true);
+    ).toBe(false);
 
-    // Physical key T with Ctrl (Arabic keyboard layout for ف)
+    // Without Alt should be false
     expect(
       matchesKeyboardShortcut(
-        new KeyboardEvent('keydown', { key: 't', ctrlKey: true, code: 'KeyT' }),
-        shortcut
-      )
-    ).toBe(true);
-
-    // Without Ctrl should be false
-    expect(
-      matchesKeyboardShortcut(
-        new KeyboardEvent('keydown', { key: 'ف', ctrlKey: false }),
+        new KeyboardEvent('keydown', { key: 'ف', altKey: false }),
         shortcut
       )
     ).toBe(false);
   });
 
-  it('matches customer_statement with Arabic ك and English K', () => {
+  it('matches customer_statement with Arabic ك and English K (Alt modifier)', () => {
     const shortcut = getShortcut('customer_statement');
 
-    // Ctrl + ك
+    // Alt + ك
     expect(
       matchesKeyboardShortcut(
-        new KeyboardEvent('keydown', { key: 'ك', ctrlKey: true }),
+        new KeyboardEvent('keydown', { key: 'ك', altKey: true }),
         shortcut
       )
     ).toBe(true);
 
-    // Ctrl + k
+    // Alt + k
+    expect(
+      matchesKeyboardShortcut(
+        new KeyboardEvent('keydown', { key: 'k', altKey: true, code: 'KeyK' }),
+        shortcut
+      )
+    ).toBe(true);
+
+    // Browser Ctrl+K must NOT be hijacked
     expect(
       matchesKeyboardShortcut(
         new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, code: 'KeyK' }),
         shortcut
       )
-    ).toBe(true);
+    ).toBe(false);
 
-    // Semicolon with Ctrl (Arabic keyboard layout for ك)
+    // Semicolon with Alt (Arabic keyboard layout for ك)
     expect(
       matchesKeyboardShortcut(
-        new KeyboardEvent('keydown', { key: ';', ctrlKey: true, code: 'Semicolon' }),
+        new KeyboardEvent('keydown', { key: ';', altKey: true, code: 'Semicolon' }),
         shortcut
       )
     ).toBe(true);
   });
 
-  it('matches new_product with Arabic م and English M', () => {
+  it('matches new_product with Arabic م and English M (Alt modifier)', () => {
     const shortcut = getShortcut('new_product');
 
     expect(
       matchesKeyboardShortcut(
-        new KeyboardEvent('keydown', { key: 'م', ctrlKey: true }),
+        new KeyboardEvent('keydown', { key: 'م', altKey: true }),
         shortcut
       )
     ).toBe(true);
 
     expect(
       matchesKeyboardShortcut(
-        new KeyboardEvent('keydown', { key: 'm', ctrlKey: true, code: 'KeyM' }),
+        new KeyboardEvent('keydown', { key: 'm', altKey: true, code: 'KeyM' }),
         shortcut
       )
     ).toBe(true);
@@ -97,7 +113,7 @@ describe('matchesKeyboardShortcut', () => {
     // On Arabic layout, pressing 'ب' has key='ب' and code='KeyF'
     const arabicBEvent = new KeyboardEvent('keydown', {
       key: 'ب',
-      ctrlKey: true,
+      altKey: true,
       code: 'KeyF',
     });
 
@@ -110,7 +126,7 @@ describe('matchesKeyboardShortcut', () => {
     // English B
     expect(
       matchesKeyboardShortcut(
-        new KeyboardEvent('keydown', { key: 'b', ctrlKey: true, code: 'KeyB' }),
+        new KeyboardEvent('keydown', { key: 'b', altKey: true, code: 'KeyB' }),
         productExplorer
       )
     ).toBe(true);
@@ -121,21 +137,21 @@ describe('matchesKeyboardShortcut', () => {
 
     expect(
       matchesKeyboardShortcut(
-        new KeyboardEvent('keydown', { key: 'ق', ctrlKey: true }),
+        new KeyboardEvent('keydown', { key: 'ق', altKey: true }),
         shortcut
       )
     ).toBe(true);
 
     expect(
       matchesKeyboardShortcut(
-        new KeyboardEvent('keydown', { key: 'q', ctrlKey: true, code: 'KeyQ' }),
+        new KeyboardEvent('keydown', { key: 'q', altKey: true, code: 'KeyQ' }),
         shortcut
       )
     ).toBe(true);
 
     expect(
       matchesKeyboardShortcut(
-        new KeyboardEvent('keydown', { key: 'g', ctrlKey: true, code: 'KeyG' }),
+        new KeyboardEvent('keydown', { key: 'g', altKey: true, code: 'KeyG' }),
         shortcut
       )
     ).toBe(true);
@@ -146,14 +162,14 @@ describe('matchesKeyboardShortcut', () => {
 
     expect(
       matchesKeyboardShortcut(
-        new KeyboardEvent('keydown', { key: 'د', ctrlKey: true }),
+        new KeyboardEvent('keydown', { key: 'د', altKey: true }),
         shortcut
       )
     ).toBe(true);
 
     expect(
       matchesKeyboardShortcut(
-        new KeyboardEvent('keydown', { key: 'd', ctrlKey: true, code: 'KeyD' }),
+        new KeyboardEvent('keydown', { key: 'd', altKey: true, code: 'KeyD' }),
         shortcut
       )
     ).toBe(true);

@@ -2,6 +2,7 @@
  * Currency Utilities for Spark
  * Unified currency conversion and formatting functions
  */
+import Decimal from 'decimal.js';
 
 /**
  * Supported currency codes
@@ -59,12 +60,15 @@ export const convertToBaseCurrency = (params: CurrencyConversionParams): number 
 
   // إذا كان المعامل 'divide' وسعر الصرف كسري أصغر من 1 (مثل 0.002439 = 1/410)،
   // فالقسمة المباشرة ستضخم المبلغ أضعافاً مضاعفة بملايين، لذا نعتمد مقلوب الكسر كقاسم حقيقي.
+  const rateDec = new Decimal(exchangeRate);
+  const amountDec = new Decimal(amount);
   const effectiveRate =
-    exchangeOperator === 'divide' && exchangeRate < 1 ? 1 / exchangeRate : exchangeRate;
+    exchangeOperator === 'divide' && rateDec.lt(1) ? new Decimal(1).dividedBy(rateDec) : rateDec;
 
-  const converted = exchangeOperator === 'divide' ? amount / effectiveRate : amount * effectiveRate;
+  const converted =
+    exchangeOperator === 'divide' ? amountDec.dividedBy(effectiveRate) : amountDec.times(effectiveRate);
 
-  return Math.round((converted + Number.EPSILON) * 100) / 100;
+  return converted.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber();
 };
 
 export const convertFromBaseCurrency = (params: CurrencyConversionParams): number => {
@@ -83,12 +87,15 @@ export const convertFromBaseCurrency = (params: CurrencyConversionParams): numbe
     return amount;
   }
 
+  const rateDec = new Decimal(exchangeRate);
+  const amountDec = new Decimal(amount);
   const effectiveRate =
-    exchangeOperator === 'divide' && exchangeRate < 1 ? 1 / exchangeRate : exchangeRate;
+    exchangeOperator === 'divide' && rateDec.lt(1) ? new Decimal(1).dividedBy(rateDec) : rateDec;
 
-  const converted = exchangeOperator === 'divide' ? amount * effectiveRate : amount / effectiveRate;
+  const converted =
+    exchangeOperator === 'divide' ? amountDec.times(effectiveRate) : amountDec.dividedBy(effectiveRate);
 
-  return Math.round((converted + Number.EPSILON) * 100) / 100;
+  return converted.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber();
 };
 
 /**
@@ -309,12 +316,22 @@ export const toBaseCurrency = (entity: {
   exchange_operator?: string | null;
 }): number => {
   const amount = Number(entity.amount ?? entity.total_amount ?? 0);
+  const currencyCode = (entity.currency_code || 'SAR').toUpperCase().trim() || 'SAR';
+  if (isNaN(amount)) return 0;
+
+  if (
+    currencyCode !== 'SAR' &&
+    amount !== 0 &&
+    (entity.exchange_rate === null || entity.exchange_rate === undefined)
+  ) {
+    throw new CurrencyError(
+      `Missing exchange_rate for foreign currency ${currencyCode}. Cannot silently treat as SAR.`
+    );
+  }
+
   const exchangeRate = Number(entity.exchange_rate ?? 1);
-  const currencyCode = entity.currency_code || 'SAR';
   const exchangeOperator =
     (entity.exchange_operator as 'multiply' | 'divide') || getDefaultExchangeOperator(currencyCode);
-
-  if (isNaN(amount)) return 0;
 
   // Fail loudly instead of silently returning the foreign amount as if it were
   // base currency. A missing/zero/negative rate makes the stored amount
@@ -333,9 +350,13 @@ export const sumInBaseCurrency = (
     total_amount?: number | null;
     currency_code?: string | null;
     exchange_rate?: number | null;
+    exchange_operator?: string | null;
   }>
 ): number => {
-  return items.reduce((sum, item) => sum + toBaseCurrency(item), 0);
+  return items
+    .reduce((sum, item) => sum.plus(new Decimal(toBaseCurrency(item))), new Decimal(0))
+    .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+    .toNumber();
 };
 
 /**

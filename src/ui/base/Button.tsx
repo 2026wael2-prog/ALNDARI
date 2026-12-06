@@ -34,7 +34,7 @@ const Button: React.FC<ButtonProps> = ({
     success:
       'bg-[#059669] text-white border-[#059669] hover:bg-emerald-700 hover:border-emerald-700 shadow-sm hover:shadow-md',
     amber:
-      'bg-[#f59e0b] text-white border-[#f59e0b] hover:bg-amber-600 hover:border-amber-600 shadow-sm hover:shadow-md',
+      'bg-[#b45309] text-white border-[#b45309] hover:bg-amber-800 hover:border-amber-800 shadow-sm hover:shadow-md',
     outline:
       'bg-[var(--app-surface)] text-[var(--app-text)] border-[var(--app-border)] hover:bg-[var(--app-surface-hover)]',
     danger:
@@ -44,14 +44,13 @@ const Button: React.FC<ButtonProps> = ({
   };
 
   const sizes = {
-    sm: 'px-3 py-1.5 text-xs gap-1.5 min-h-[30px] max-md:min-h-[26px] max-md:px-2.5 max-md:py-1',
-    md: 'px-4 py-2 text-sm gap-2 min-h-[42px] max-md:min-h-[34px] max-md:px-3 max-md:py-1.5',
-    lg: 'px-6 py-3 text-sm gap-3 min-h-[50px] max-md:min-h-[40px] max-md:px-4 max-md:py-2',
+    sm: 'px-3 py-1.5 text-xs gap-1.5 min-h-[30px] max-md:min-h-[32px] max-md:px-2.5 max-md:py-1',
+    md: 'px-4 py-2 text-sm gap-2 min-h-[42px] max-md:min-h-[40px] max-md:px-3 max-md:py-1.5',
+    lg: 'px-6 py-3 text-sm gap-3 min-h-[50px] max-md:min-h-[44px] max-md:px-4 max-md:py-2',
   };
 
   return (
     <button
-      role="button"
       aria-busy={isLoading}
       aria-disabled={disabled || isLoading}
       className={cn(baseStyles, variants[variant], sizes[size], fullWidth && 'w-full', className)}

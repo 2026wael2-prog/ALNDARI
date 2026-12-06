@@ -1,0 +1,59 @@
+name: CI Verification
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Quality & Build Gate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check UTF-8 encoding
+        run: npm run check:encoding
+
+      - name: Check SQL migration timestamps
+        run: npm run check:migrations
+
+      - name: Check minimum font sizes
+        run: npm run check:fonts
+
+      - name: Check contradicting utility classes
+        run: npm run check:classes
+
+      - name: Check layer boundaries
+        run: npm run check:layers
+
+      - name: Type-check application
+        run: npm run type-check
+
+      - name: Type-check tests
+        run: npm run type-check:tests
+
+      - name: Run unit & integration tests (Vitest)
+        run: npx vitest run
+
+      - name: Run local-edge Node tests
+        run: node --test local-edge/test/edge.test.mjs
+
+      - name: Production Vite build
+        run: npm run build

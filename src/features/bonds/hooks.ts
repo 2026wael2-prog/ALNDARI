@@ -10,6 +10,7 @@ import { invalidateFinancialQueries } from '../../core/utils/querySyncUtils';
 import { invalidateByPreset } from '../../lib/invalidation';
 import { parseError } from '../../core/utils/errorUtils';
 import { syncStore } from '../../core/lib/sync-store';
+import { buildQueryScopeMeta, keepPreviousDataIfSameScope } from '../../core/lib/queryHelpers';
 
 const BONDS_PAGE_SIZE = 200;
 
@@ -57,6 +58,7 @@ export const useBondsAnalytics = (period?: 'today' | 'week' | 'month' | 'quarter
   const { branchId } = useBranchFilter();
   return useQuery({
     queryKey: ['bonds_analytics', user?.company_id, branchId, period],
+    meta: buildQueryScopeMeta(user?.company_id, branchId),
     queryFn: () =>
       user?.company_id
         ? bondsService.getBondsStats(user.company_id, branchId, period)
@@ -64,7 +66,7 @@ export const useBondsAnalytics = (period?: 'today' | 'week' | 'month' | 'quarter
     enabled: !!user?.company_id,
     staleTime: 5 * 60 * 1000,
     gcTime: 15 * 60 * 1000,
-    placeholderData: prev => prev,
+    placeholderData: keepPreviousDataIfSameScope(user?.company_id, branchId),
   });
 };
 

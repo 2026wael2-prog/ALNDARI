@@ -10,6 +10,7 @@ import {
   isNonNegativeDecimal,
   isZeroDecimal,
   formatDecimal,
+  convertCurrency,
   SOX_BALANCE_TOLERANCE,
   TAX_PRECISION,
   CURRENCY_PRECISION,
@@ -302,5 +303,62 @@ describe('GAAP Compliance Edge Cases', () => {
 
   it('preserves micro-precision for SOX tolerance', () => {
     expect(safeDecimal('0.000001').toString()).toBe('0.000001');
+  });
+});
+
+// ── Decimal convertCurrency (Wave 64 FX fixes) ────────
+
+describe('decimalUtils convertCurrency', () => {
+  it('divides YER to SAR using human divisor rate (e.g. 410)', () => {
+    const res = convertCurrency({
+      amount: 41000,
+      exchangeRate: 410,
+      fromCurrency: 'YER',
+      toCurrency: 'SAR',
+    });
+    expect(res.convertedAmount.toNumber()).toBe(100);
+  });
+
+  it('divides YER to SAR when given inverse fraction rate (< 1) with divide operator', () => {
+    const res = convertCurrency({
+      amount: 53000,
+      exchangeRate: 0.002439,
+      fromCurrency: 'YER',
+      toCurrency: 'SAR',
+      exchangeOperator: 'divide',
+    });
+    expect(res.convertedAmount.toNumber()).toBe(129.27);
+  });
+
+  it('multiplies USD to SAR (rate 3.75)', () => {
+    const res = convertCurrency({
+      amount: 100,
+      exchangeRate: 3.75,
+      fromCurrency: 'USD',
+      toCurrency: 'SAR',
+      exchangeOperator: 'multiply',
+    });
+    expect(res.convertedAmount.toNumber()).toBe(375);
+  });
+
+  it('returns exact amount when fromCurrency equals toCurrency', () => {
+    const res = convertCurrency({
+      amount: 250.5,
+      exchangeRate: 0,
+      fromCurrency: 'SAR',
+      toCurrency: 'SAR',
+    });
+    expect(res.convertedAmount.toNumber()).toBe(250.5);
+  });
+
+  it('throws on zero or negative exchange rate across different currencies', () => {
+    expect(() =>
+      convertCurrency({
+        amount: 100,
+        exchangeRate: 0,
+        fromCurrency: 'USD',
+        toCurrency: 'SAR',
+      })
+    ).toThrow(/سعر الصرف/);
   });
 });

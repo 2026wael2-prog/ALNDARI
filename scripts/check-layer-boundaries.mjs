@@ -45,37 +45,64 @@ function* walk(dir) {
     const full = join(dir, entry);
     if (statSync(full).isDirectory()) {
       yield* walk(full);
-    } else if (full.endsWith('.tsx')) {
+    } else if (full.endsWith('.tsx') || (full.endsWith('.ts') && !full.endsWith('.test.ts'))) {
       yield full;
     }
   }
 }
 
+/**
+ * Frozen legacy hooks that currently import supabaseClient directly.
+ * Zero new hooks may be added here; migrate existing entries out over time.
+ */
+const LEGACY_HOOK_SUPABASE_ALLOWLIST = new Set([
+  'src/core/hooks/usePermission.ts',
+  'src/core/hooks/usePlatformFeatureFlags.ts',
+  'src/features/chat/hooks/useChatPresence.ts',
+  'src/features/chat/hooks/useChatRealtime.ts',
+  'src/features/inventory/hooks/useBranchTransferSubscription.ts',
+  'src/features/inventory/hooks/useExcelImport.ts',
+  'src/features/inventory/hooks/useStockAudit.ts',
+  'src/features/inventory/hooks/useStockTransferRequests.ts',
+  'src/features/parties/hooks/useCustomerCreditAnalytics.ts',
+  'src/features/parties/hooks/useStatementBatchDetails.ts',
+  'src/features/reports/hooks/useReturnsReport.ts',
+  'src/features/sales/hooks/useCustomerCreditAlert.ts',
+  'src/features/sales/hooks/useProductSelectionTable.ts',
+  'src/features/sales/hooks/useRelatedProducts.ts',
+  'src/features/sales/hooks/useSalesReturns.ts',
+  'src/features/settings/hooks/useBackupManager.ts',
+  'src/lib/hooks/useRealtimeSync.ts',
+]);
+
 for (const file of walk(SRC_ROOT)) {
+  const relPath = relative(process.cwd(), file).split(sep).join('/');
+  const isTsxComponent = relPath.endsWith('.tsx');
+  const isHookFile = /(^|\/)hooks\/[^/]+\.ts$/.test(relPath);
+
+  if (!isTsxComponent && !isHookFile) continue;
+  if (isHookFile && LEGACY_HOOK_SUPABASE_ALLOWLIST.has(relPath)) continue;
+
   const source = readFileSync(file, 'utf8');
 
   for (const match of source.matchAll(NAMED_IMPORT_RE)) {
     if (clauseExposesClient(match[1])) {
       const line = source.slice(0, match.index).split('\n').length;
-      violations.push(
-        `${relative(process.cwd(), file).split(sep).join('/')}:${line} → ${match[0].trim()}`
-      );
+      violations.push(`${relPath}:${line} → ${match[0].trim()}`);
     }
   }
 
   for (const match of source.matchAll(DEFAULT_IMPORT_RE)) {
     if (match[1] === 'supabase') {
       const line = source.slice(0, match.index).split('\n').length;
-      violations.push(
-        `${relative(process.cwd(), file).split(sep).join('/')}:${line} → ${match[0].trim()}`
-      );
+      violations.push(`${relPath}:${line} → ${match[0].trim()}`);
     }
   }
 }
 
 if (violations.length > 0) {
   console.error(
-    '❌ Layer-boundary violations — .tsx components must not import the Supabase runtime client:\n'
+    '❌ Layer-boundary violations — .tsx components and non-allowlisted hooks/*.ts must not import the Supabase runtime client:\n'
   );
   for (const v of violations) console.error(`  ${v}`);
   console.error(
@@ -84,4 +111,4 @@ if (violations.length > 0) {
   process.exit(1);
 }
 
-console.log('✅ Layer boundaries clean — no direct Supabase client imports in .tsx components.');
+console.log('✅ Layer boundaries clean — no direct Supabase client imports in .tsx components or new hooks.');

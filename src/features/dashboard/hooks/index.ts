@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { logger } from '../../../core/utils/logger';
+import { buildQueryScopeMeta, keepPreviousDataIfSameScope } from '../../../core/lib/queryHelpers';
 import { useAuthStore } from '../../auth/store';
 import { useBranchFilter } from '../../branches/hooks/useBranchFilter';
 import { dashboardApi } from '../api/index';
@@ -11,7 +12,6 @@ import {
   type RawDashboardData,
   transformRawDashboardData,
 } from './dashboardMappers';
-import { useDashboardRealtime } from './useDashboardRealtime';
 
 interface UseDashboardDataResult extends DashboardDataPayload {
   isLoading: boolean;
@@ -23,16 +23,15 @@ interface UseDashboardDataResult extends DashboardDataPayload {
 }
 
 export const useDashboardData = (period: DashboardPeriod = 'today'): UseDashboardDataResult => {
-  const { user } = useAuthStore();
+  const user = useAuthStore(s => s.user);
   const companyId = user?.company_id;
   const { branchId } = useBranchFilter();
 
   const { dateFrom, dateTo } = useMemo(() => getPeriodDates(period), [period]);
 
-  useDashboardRealtime(companyId, branchId);
-
   const rawDataQuery = useQuery({
     queryKey: ['dashboard_raw_data', companyId, branchId, period],
+    meta: buildQueryScopeMeta(companyId, branchId),
     queryFn: async ({ signal }): Promise<RawDashboardData | null> => {
       if (!companyId) return null;
       try {
@@ -55,7 +54,7 @@ export const useDashboardData = (period: DashboardPeriod = 'today'): UseDashboar
       }
     },
     enabled: !!companyId,
-    placeholderData: prev => prev,
+    placeholderData: keepPreviousDataIfSameScope(companyId, branchId),
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
     retry: 1,

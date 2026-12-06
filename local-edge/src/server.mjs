@@ -3,6 +3,7 @@
  * Serves LAN / Failover APIs + SPA static fallback (`dist/`) with < 90 MB RAM target.
  */
 import http from 'node:http';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { URL, fileURLToPath } from 'node:url';
@@ -25,9 +26,35 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon',
 };
 
-function isAllowedCorsOrigin(origin) {
+const ALLOWED_EXACT_ORIGINS = new Set([
+  'https://alndari.vercel.app',
+  'https://alndari-erp.vercel.app',
+  'https://aljaafari-alzhra.vercel.app',
+]);
+
+function isLoopbackHost(host) {
+  const normalized = String(host || '').trim().toLowerCase();
+  return (
+    normalized === '127.0.0.1' ||
+    normalized === 'localhost' ||
+    normalized === '::1' ||
+    normalized === '[::1]'
+  );
+}
+
+function timingSafeSecretEqual(provided, expected) {
+  const a = Buffer.from(String(provided || ''), 'utf8');
+  const b = Buffer.from(String(expected || ''), 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+function isAllowedCorsOrigin(origin, config = null) {
   if (!origin) return true;
-  if (/^https:\/\/(alndari|aljaafari-alzhra)[a-z0-9-]*\.vercel\.app$/i.test(origin)) return true;
+  if (ALLOWED_EXACT_ORIGINS.has(origin)) return true;
+  if (Array.isArray(config?.allowedCorsOrigins) && config.allowedCorsOrigins.includes(origin)) {
+    return true;
+  }
   if (/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(origin)) return true;
   if (/^http:\/\/(192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?$/i.test(origin)) {
     return true;
@@ -35,13 +62,13 @@ function isAllowedCorsOrigin(origin) {
   return false;
 }
 
-function sendJson(res, status, data, origin = null) {
+function sendJson(res, status, data, origin = null, config = null) {
   const body = JSON.stringify(data);
   const headers = {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
   };
-  if (origin && isAllowedCorsOrigin(origin)) {
+  if (origin && isAllowedCorsOrigin(origin, config)) {
     headers['Access-Control-Allow-Origin'] = origin;
     headers['Vary'] = 'Origin';
   }
@@ -77,7 +104,7 @@ export function createEdgeServer({ config, mirror, syncWorker, backupWorker }) {
   const server = http.createServer(async (req, res) => {
     const origin = req.headers.origin || null;
 
-    if (origin && !isAllowedCorsOrigin(origin)) {
+    if (origin && !isAllowedCorsOrigin(origin, config)) {
       res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ error: 'forbidden_origin' }));
       return;
@@ -109,26 +136,47 @@ export function createEdgeServer({ config, mirror, syncWorker, backupWorker }) {
       pathname.startsWith('/backup/') ||
       pathname.startsWith('/config/');
 
-    if (config.edgeSharedSecret && isProtectedApi) {
-      const provided = String(req.headers['x-edge-secret'] || '');
-      if (provided !== config.edgeSharedSecret) {
-        return sendJson(res, 401, { error: 'unauthorized_edge_secret' }, origin);
-      }
+    if (isProtectedApi && !config.edgeSharedSecret && !isLoopbackHost(config.host)) {
+      return sendJson(res, 503, { error: 'edge_secret_not_configured' }, origin, config);
+    }
+
+    const secretAuthorized =
+      !config.edgeSharedSecret ||
+      timingSafeSecretEqual(req.headers['x-edge-secret'], config.edgeSharedSecret);
+
+    if (config.edgeSharedSecret && isProtectedApi && !secretAuthorized) {
+      return sendJson(res, 401, { error: 'unauthorized_edge_secret' }, origin, config);
     }
 
     if (req.method === 'POST' && isProtectedApi) {
       const ct = String(req.headers['content-type'] || '').toLowerCase();
       if (!ct.includes('application/json')) {
-        return sendJson(res, 415, { error: 'unsupported_media_type' }, origin);
+        return sendJson(res, 415, { error: 'unsupported_media_type' }, origin, config);
       }
     }
 
-    const token = extractBearer(req);
-    const userId = req.headers['x-edge-user-id'] ? String(req.headers['x-edge-user-id']) : null;
-    if (token) syncWorker.setBearerToken(token, userId);
+    if (isProtectedApi) {
+      const token = extractBearer(req);
+      const userId = req.headers['x-edge-user-id'] ? String(req.headers['x-edge-user-id']) : null;
+      if (token) syncWorker.setBearerToken(token, userId);
+    }
 
     try {
       if (req.method === 'GET' && pathname === '/health') {
+        if (config.edgeSharedSecret && !secretAuthorized) {
+          return sendJson(
+            res,
+            200,
+            {
+              ok: true,
+              edgeVersion: config.edgeVersion,
+              authRequired: true,
+              isSyncing: syncWorker.isSyncing,
+            },
+            origin,
+            config
+          );
+        }
         const stats = mirror.getStats();
         return sendJson(
           res,
@@ -149,7 +197,8 @@ export function createEdgeServer({ config, mirror, syncWorker, backupWorker }) {
             memoryRssMb: Math.round((process.memoryUsage().rss / 1024 / 1024) * 100) / 100,
             ...stats,
           },
-          origin
+          origin,
+          config
         );
       }
 
@@ -261,7 +310,11 @@ export function createEdgeServer({ config, mirror, syncWorker, backupWorker }) {
         }
         if (fs.existsSync(targetFile)) {
           const ext = path.extname(targetFile).toLowerCase();
-          res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+          res.writeHead(200, {
+            'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+            'X-Content-Type-Options': 'nosniff',
+            'X-Frame-Options': 'SAMEORIGIN',
+          });
           fs.createReadStream(targetFile).pipe(res);
           return;
         }

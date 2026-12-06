@@ -43,6 +43,8 @@ const DOMAIN_KEYS = {
     'bonds_stats',
     'bond_stats',
     'bonds_details',
+    'bonds_analytics',
+    'unpaid_invoices',
     'treasury_balance',
   ],
   // Inventory related
@@ -108,6 +110,10 @@ const DOMAIN_KEYS = {
     'party_statement_v4',
     'party_details',
     'party_balances',
+    'customer_credit_alert',
+    'customer_credit_analytics_v1',
+    'statement_batch_details_v2',
+    'accompanying_info',
   ],
   // Reports
   reports: [
@@ -190,6 +196,8 @@ const INVALIDATION_PRESETS = {
   /** After creating/deleting a receipt or payment bond */
   bond: [
     ...DOMAIN_KEYS.bonds,
+    ...DOMAIN_KEYS.sales,
+    ...DOMAIN_KEYS.purchases,
     ...DOMAIN_KEYS.parties,
     ...DOMAIN_KEYS.debts,
     ...DOMAIN_KEYS.accounting,
@@ -206,7 +214,13 @@ const INVALIDATION_PRESETS = {
   ],
 
   /** After posting/voiding a journal entry */
-  journal: [...DOMAIN_KEYS.accounting, ...DOMAIN_KEYS.dashboard, ...DOMAIN_KEYS.reports],
+  journal: [
+    ...DOMAIN_KEYS.accounting,
+    ...DOMAIN_KEYS.parties,
+    ...DOMAIN_KEYS.debts,
+    ...DOMAIN_KEYS.dashboard,
+    ...DOMAIN_KEYS.reports,
+  ],
 
   /** After modifying inventory (products, transfers, stock counts, adjustments) */
   inventory: [...DOMAIN_KEYS.inventory, ...DOMAIN_KEYS.dashboard, ...DOMAIN_KEYS.ai],
@@ -268,6 +282,16 @@ const PRESET_PRIMARY_DOMAIN: Partial<Record<InvalidationPreset, keyof typeof DOM
   debts: 'debts',
 };
 
+let partyCacheClearer: (() => void) | null = null;
+
+/**
+ * Registers an imperative RAM cache clearer (such as `partyCache.clearAll`)
+ * without creating upward feature-layer imports inside `src/lib/`.
+ */
+export function registerPartyCacheClearer(fn: () => void): void {
+  partyCacheClearer = fn;
+}
+
 /**
  * Invalidate all queries related to a mutation preset in a single cache traversal pass.
  */
@@ -279,6 +303,10 @@ export function invalidateByPreset(
   const keys = INVALIDATION_PRESETS[preset];
   if (!keys) return;
   const uniqueKeys = new Set<string>(keys);
+
+  if (uniqueKeys.has('parties') || uniqueKeys.has('party_balances')) {
+    partyCacheClearer?.();
+  }
 
   if (options?.primaryOnlyRefetch) {
     const primaryDomain = PRESET_PRIMARY_DOMAIN[preset];

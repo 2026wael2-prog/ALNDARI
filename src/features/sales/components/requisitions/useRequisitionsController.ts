@@ -20,6 +20,7 @@ import { useAuthStore } from '@/features/auth/store';
 import { usePermission } from '@/core/hooks/usePermission';
 import { exportToPDF } from '@/core/utils/pdfExporter';
 import { formatLocalDate } from '@/core/utils/dateUtils';
+import { escapeHtmlText, sanitizePrintHtml } from '@/core/utils/sanitizePrintHtml';
 import { logger } from '@/core/utils/logger';
 import type { Product } from '@/features/inventory/types';
 
@@ -217,14 +218,14 @@ export const useRequisitionsController = () => {
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8" />
-  <title>${title || 'قائمة المطلوبات'}</title>
+  <title>${escapeHtmlText(title || 'قائمة المطلوبات')}</title>
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; padding: 14px; font-family: 'Cairo', 'Tajawal', 'Segoe UI', Tahoma, Arial, sans-serif; color: #000; background: #fff; direction: rtl; }
     @page { size: A4 portrait; margin: 10mm; }
   </style>
 </head>
-<body>${printRef.current.innerHTML}</body>
+<body>${sanitizePrintHtml(printRef.current.innerHTML)}</body>
 </html>`;
 
     printWindow.document.open();

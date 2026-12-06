@@ -14,7 +14,9 @@
  *   </FeatureBoundary>
  */
 
-import React, { Suspense, type ReactNode } from 'react';
+import type React from 'react';
+import { Suspense, type ReactNode } from 'react';
+import { useInRouterContext, useLocation } from 'react-router-dom';
 import { ErrorBoundary } from './ErrorBoundary';
 import PageLoader from '../../ui/base/PageLoader';
 import { logger } from '../utils/logger';
@@ -25,13 +27,31 @@ interface FeatureBoundaryProps {
   name: string;
 }
 
+const RouterAwareFeatureBoundary: React.FC<FeatureBoundaryProps> = ({ children, name }) => {
+  const { pathname } = useLocation();
+  return (
+    <ErrorBoundary
+      inline
+      resetKeys={[name, pathname]}
+      onError={(err, errorInfo) => {
+        logger.error('FeatureBoundary', `Error in feature: ${name}`, { error: err, ...errorInfo });
+      }}
+    >
+      <Suspense fallback={<PageLoader />}>{children}</Suspense>
+    </ErrorBoundary>
+  );
+};
+
 export const FeatureBoundary: React.FC<FeatureBoundaryProps> = ({ children, name }) => {
+  const inRouter = useInRouterContext();
+  if (inRouter) {
+    return <RouterAwareFeatureBoundary name={name}>{children}</RouterAwareFeatureBoundary>;
+  }
   return (
     <ErrorBoundary
       inline
       resetKeys={[name]}
       onError={(err, errorInfo) => {
-        // In production this is where you'd forward to Sentry / analytics
         logger.error('FeatureBoundary', `Error in feature: ${name}`, { error: err, ...errorInfo });
       }}
     >

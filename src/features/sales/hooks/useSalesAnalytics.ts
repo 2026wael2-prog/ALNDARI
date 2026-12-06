@@ -7,6 +7,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { salesApi } from '@/features/sales/api';
 import { useBranchFilter } from '@/features/branches/hooks/useBranchFilter';
+import { buildQueryScopeMeta, keepPreviousDataIfSameScope } from '@/core/lib/queryHelpers';
 
 interface SalesAnalyticsParams {
   companyId: string;
@@ -176,10 +177,11 @@ export const useSalesAnalytics = (params: SalesAnalyticsParams) => {
 
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey,
+    meta: buildQueryScopeMeta(companyId, effectiveBranchId),
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
-    placeholderData: previousData => previousData,
+    placeholderData: keepPreviousDataIfSameScope(companyId, effectiveBranchId),
     queryFn: async () => {
       if (!companyId) {
         return null;

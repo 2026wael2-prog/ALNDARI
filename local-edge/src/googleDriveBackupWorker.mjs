@@ -36,6 +36,19 @@ const BACKUP_TABLES = [
   { table: 'payment_allocations', orderBy: 'id.asc', filterType: 'company_id' },
   { table: 'journal_entries', orderBy: 'id.asc', filterType: 'company_id' },
   { table: 'journal_entry_lines', orderBy: 'id.asc', filterType: 'company_id' },
+  { table: 'quotations', orderBy: 'id.asc', filterType: 'company_id' },
+  { table: 'quotation_items', orderBy: 'id.asc', filterType: 'company_id' },
+  { table: 'inventory_transactions', orderBy: 'id.asc', filterType: 'company_id' },
+  { table: 'daily_reconciliations', orderBy: 'id.asc', filterType: 'company_id' },
+  { table: 'cashboxes', orderBy: 'id.asc', filterType: 'company_id' },
+  { table: 'fixed_assets', orderBy: 'id.asc', filterType: 'company_id' },
+  { table: 'fixed_asset_depreciations', orderBy: 'id.asc', filterType: 'company_id' },
+  { table: 'tax_rates', orderBy: 'id.asc', filterType: 'company_id' },
+  { table: 'exchange_companies', orderBy: 'id.asc', filterType: 'company_id' },
+  { table: 'shipping_companies', orderBy: 'id.asc', filterType: 'company_id' },
+  { table: 'purchase_quotation_shipments', orderBy: 'id.asc', filterType: 'company_id' },
+  { table: 'product_kit_items', orderBy: 'id.asc', filterType: 'company_id' },
+  { table: 'audit_logs', orderBy: 'id.asc', filterType: 'company_id' },
   { table: 'prc_purchase_requests', orderBy: 'pr_id.asc', filterType: 'company_id' },
   { table: 'prc_purchase_request_items', orderBy: 'pr_item_id.asc', filterType: 'company_id' },
 ];
@@ -403,8 +416,9 @@ export class GoogleDriveBackupWorker {
     const startedAt = new Date().toISOString();
     const now = new Date();
     const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const hasEncryption = Boolean(String(this.config.backupEncryptionKey || '').trim());
     const stamp = `${ym}-${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
-    const fileName = `AlNadary_${this.config.branchCode}_${stamp}.json.gz`;
+    const fileName = `AlNadary_${this.config.branchCode}_${stamp}.${hasEncryption ? 'json.gz.enc' : 'json.gz'}`;
     const monthDir = path.join(this.config.backupDir, ym);
     fs.mkdirSync(monthDir, { recursive: true });
     const localPath = path.join(monthDir, fileName);
@@ -412,6 +426,9 @@ export class GoogleDriveBackupWorker {
     let driveFileId = null;
     let driveWebLink = null;
     let destination = 'local_disk';
+    let status = 'success';
+    let errorMessage = null;
+    let localArchiveReady = false;
 
     try {
       const headers = this.syncWorker.getAuthHeaders();
@@ -427,23 +444,69 @@ export class GoogleDriveBackupWorker {
         },
       });
       const out = fs.createWriteStream(localPath);
-      await pipeline(source, gzip, hashTap, out);
+      if (hasEncryption) {
+        const key = crypto
+          .createHash('sha256')
+          .update(String(this.config.backupEncryptionKey), 'utf8')
+          .digest();
+        const iv = crypto.randomBytes(12);
+        const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+        let headerEmitted = false;
+        const encryptTransform = new Transform({
+          transform(chunk, _encoding, callback) {
+            try {
+              const outChunks = [];
+              if (!headerEmitted) {
+                headerEmitted = true;
+                outChunks.push(Buffer.from('NDARIENC1', 'ascii'), iv);
+              }
+              const enc = cipher.update(chunk);
+              if (enc.length > 0) outChunks.push(enc);
+              callback(null, Buffer.concat(outChunks));
+            } catch (encErr) {
+              callback(encErr);
+            }
+          },
+          flush(callback) {
+            try {
+              const tail = [cipher.final(), cipher.getAuthTag()];
+              if (!headerEmitted) {
+                headerEmitted = true;
+                tail.unshift(Buffer.from('NDARIENC1', 'ascii'), iv);
+              }
+              callback(null, Buffer.concat(tail));
+            } catch (flushErr) {
+              callback(flushErr);
+            }
+          },
+        });
+        await pipeline(source, gzip, encryptTransform, hashTap, out);
+      } else {
+        await pipeline(source, gzip, hashTap, out);
+      }
 
       const compressedBytes = fs.statSync(localPath).size;
       const sha256 = hash.digest('hex');
+      localArchiveReady = true;
 
       if (this.hasDriveCredentials()) {
-        const accessToken = await this.getGoogleAccessToken();
-        const rootFolderId = await this.ensureDriveFolder(accessToken, this.config.gdriveFolderName);
-        const monthFolderId = await this.ensureDriveFolder(accessToken, ym, rootFolderId);
-        const uploaded = await this.uploadFileResumable(accessToken, localPath, fileName, monthFolderId);
-        driveFileId = uploaded.id || null;
-        driveWebLink = uploaded.webViewLink || (driveFileId ? `https://drive.google.com/file/d/${driveFileId}/view` : null);
-        destination = 'both';
         try {
-          await this.pruneOldDriveBackups(accessToken, rootFolderId, retentionDays);
-        } catch {
-          // Non-fatal: uploaded archive already succeeded
+          const accessToken = await this.getGoogleAccessToken();
+          const rootFolderId = await this.ensureDriveFolder(accessToken, this.config.gdriveFolderName);
+          const monthFolderId = await this.ensureDriveFolder(accessToken, ym, rootFolderId);
+          const uploaded = await this.uploadFileResumable(accessToken, localPath, fileName, monthFolderId);
+          driveFileId = uploaded.id || null;
+          driveWebLink = uploaded.webViewLink || (driveFileId ? `https://drive.google.com/file/d/${driveFileId}/view` : null);
+          destination = 'both';
+          try {
+            await this.pruneOldDriveBackups(accessToken, rootFolderId, retentionDays);
+          } catch {
+            // Non-fatal: uploaded archive already succeeded
+          }
+        } catch (driveErr) {
+          destination = 'local_disk';
+          status = 'partial_local_only';
+          errorMessage = driveErr?.message || 'Google Drive upload failed';
         }
       }
 
@@ -455,7 +518,7 @@ export class GoogleDriveBackupWorker {
         branch_id: this.config.branchId,
         trigger_type: triggerType,
         destination,
-        status: 'success',
+        status,
         file_name: fileName,
         compressed_bytes: compressedBytes,
         total_rows: this._lastExportedRowCount,
@@ -463,6 +526,7 @@ export class GoogleDriveBackupWorker {
         drive_file_id: driveFileId,
         drive_web_link: driveWebLink,
         local_path: localPath,
+        ...(errorMessage ? { error_message: errorMessage } : {}),
         started_at: startedAt,
         completed_at: completedAt,
       };
@@ -470,7 +534,7 @@ export class GoogleDriveBackupWorker {
       await this.logBackupRun(summary);
       return summary;
     } catch (err) {
-      if (fs.existsSync(localPath)) {
+      if (!localArchiveReady && fs.existsSync(localPath)) {
         try {
           fs.unlinkSync(localPath);
         } catch {

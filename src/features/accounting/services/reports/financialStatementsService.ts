@@ -227,9 +227,7 @@ async function fetchBalanceSheetData(
       }
     }
 
-    const existingRetainedAcc = equityTBI.find(e => e.code === '3200');
-    const existingRetainedBalance = existingRetainedAcc?.net_balance || 0;
-    const priorEarnings = totalRetainedToDate - netIncome - existingRetainedBalance;
+    const priorEarnings = totalRetainedToDate - netIncome;
 
     if (priorEarnings > 0.001 || priorEarnings < -0.001) {
       equityTBI.push({
@@ -296,7 +294,7 @@ async function fetchBalanceSheetData(
       liabilities: totalLiabilities,
       equity: totalEquity,
     },
-    isBalanced: difference > -1 && difference < 1,
+    isBalanced: Math.abs(difference) < 0.01,
     difference,
   };
 }

@@ -2,6 +2,7 @@ import { formatCurrency } from '../../../core/utils';
 import { exportToPDF } from '../../../core/utils/pdfExporter';
 import { tafqeet } from '../../../core/utils/tafqeet';
 import { ALNADARY_DEFAULT_PLAIN_NAME } from '../../../core/utils/alNadaryIdentity';
+import { sanitizePrintHtml } from '../../../core/utils/sanitizePrintHtml';
 import type { QuotationItemDraft } from '../types';
 
 export interface PDFQuotationOptions {
@@ -96,11 +97,11 @@ export const generateQuotationPDF = async (options: PDFQuotationOptions): Promis
   const host = document.createElement('div');
   host.className = 'pdf-capture-host';
   host.setAttribute('aria-hidden', 'true');
-  host.innerHTML = `
+  host.innerHTML = sanitizePrintHtml(`
     <div dir="rtl" style="width:794px;background:#ffffff;color:#0f172a;padding:24px;font-family:'Cairo','Tajawal',Tahoma,Arial,sans-serif;box-sizing:border-box;">
       <div style="background:#1e293b;color:#ffffff;padding:16px 20px;border-radius:8px;text-align:center;margin-bottom:16px;">
         <div style="font-size:18px;font-weight:900;">عرض سعر مورد رسمي</div>
-        <div style="font-size:12px;margin-top:4px;opacity:0.9;" dir="ltr">${quotationNumber} (Rev ${options.revisionNumber})</div>
+        <div style="font-size:12px;margin-top:4px;opacity:0.9;" dir="ltr">${quotationNumber} (Rev ${Number(options.revisionNumber) || 1})</div>
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border:1px solid #cbd5e1;background:#f8fafc;border-radius:8px;padding:12px;margin-bottom:16px;font-size:12px;">
@@ -114,7 +115,7 @@ export const generateQuotationPDF = async (options: PDFQuotationOptions): Promis
           <div style="font-weight:800;color:#475569;margin-bottom:4px;">المورد:</div>
           <div style="font-weight:900;font-size:13px;">${supplierName}</div>
           <div>التاريخ: <span dir="ltr">${escapeHtml(options.issueDate)}</span> | الصلاحية: ${escapeHtml(options.validUntil || '30 يوماً')}</div>
-          <div>التوريد: ${options.deliveryDays || 3} أيام | العملة: ${escapeHtml(currencyUnit)}</div>
+          <div>التوريد: ${Number(options.deliveryDays) || 3} أيام | العملة: ${escapeHtml(currencyUnit)}</div>
         </div>
       </div>
 
@@ -173,7 +174,7 @@ export const generateQuotationPDF = async (options: PDFQuotationOptions): Promis
         </div>
       </div>
     </div>
-  `;
+  `);
 
   document.body.appendChild(host);
   try {

@@ -113,7 +113,7 @@ export const productsApi = {
       });
       if (!error) return { data, error: null };
 
-      // If the function is missing, fallback to client-side non-atomic sequence
+      // Only degrade to direct write if the atomic RPC is not deployed (PGRST202)
       const pgError = error as { code?: string; message?: string };
       const errCode = pgError.code || '';
       const errMessage = pgError.message?.toLowerCase() || '';
@@ -125,15 +125,38 @@ export const productsApi = {
         return await writeUoMsDirectly();
       }
       return { error };
-    } catch {
-      // Unexpected exception from the RPC path (network / serialization…).
-      // Degrade to the direct write so the feature keeps working, but
-      // surface any real failure instead of faking success.
-      return await writeUoMsDirectly();
+    } catch (err) {
+      return { error: err };
     }
   },
 
   deleteProduct: async (id: string) => {
+    const rpcFn = (supabase as unknown as {
+      rpc?: (
+        fn: string,
+        args: Record<string, unknown>
+      ) => Promise<{ data: unknown; error: { code?: string; message?: string } | null }>;
+    }).rpc;
+
+    if (typeof rpcFn === 'function') {
+      const { data, error } = await rpcFn('delete_product_safe', { p_product_id: id });
+      if (!error) {
+        return { data, error: null };
+      }
+
+      const errCode = error.code || '';
+      const errMsg = error.message?.toLowerCase() || '';
+      const isMissingRpc =
+        errCode === 'PGRST202' ||
+        errMsg.includes('could not find the function') ||
+        errMsg.includes('404');
+
+      if (!isMissingRpc) {
+        return { data: null, error };
+      }
+    }
+
+    // Fallback when delete_product_safe RPC is not deployed yet:
     // Safety check: prevent deleting products with existing invoice items
     const { count: invoiceCount, error: invErr } = await supabase
       .from('invoice_items')
@@ -148,21 +171,14 @@ export const productsApi = {
     const { count: txCount, error: txErr } = await supabase
       .from('inventory_transactions')
       .select('id', { count: 'exact', head: true })
-      .eq('product_id', id);
+      .eq('product_id', id)
+      .is('deleted_at', null);
     if (txErr) throw txErr;
     if (txCount && txCount > 0) {
       throw new Error('لا يمكن حذف منتج له حركات مخزون أو فواتير مسجلة.');
     }
 
-    // Clean up child tables
-    try {
-      await supabase.from('product_uoms').delete().eq('product_id', id);
-      await supabase.from('product_stock').delete().eq('product_id', id);
-    } catch {
-      // ignore non-fatal child deletion error
-    }
-
-    // Try hard delete first
+    // Try hard delete FIRST without destroying child UOMs/stock prematurely.
     const { error: hardDeleteErr } = await supabase.from('products').delete().eq('id', id);
     if (!hardDeleteErr) {
       return { data: null, error: null };
@@ -175,9 +191,7 @@ export const productsApi = {
       return { data: null, error: hardDeleteErr };
     }
 
-    // Fallback: soft-delete via status='archived' + deleted_at so
-    // search_inventory_paginated excludes it. 'deleted' is NOT a permitted value
-    // of products_status_check (active|inactive|archived) and used to fail with 23514.
+    // Fallback: soft-archive while keeping child records intact
     return await supabase
       .from('products')
       .update({ status: 'archived', deleted_at: new Date().toISOString() })

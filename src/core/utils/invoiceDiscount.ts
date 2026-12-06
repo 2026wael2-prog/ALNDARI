@@ -7,6 +7,8 @@
  * unit_price للبنود (بعد تقريب 4 منازل) يطابق المبلغ المخزَّن إجمالي الواجهة.
  */
 
+import Decimal from 'decimal.js';
+
 export interface NetUnitLine {
   productId: string;
   quantity: number;
@@ -14,7 +16,7 @@ export interface NetUnitLine {
 }
 
 export const roundTo4 = (value: number): number =>
-  Math.round((value + Number.EPSILON) * 10000) / 10000;
+  new Decimal(value).toDecimalPlaces(4, Decimal.ROUND_HALF_UP).toNumber();
 
 /**
  * توزيع الخصم الكلي على البنود بنسبة (قيمة البند / الإجمالي) مع سقف للخصم عند
@@ -22,6 +24,43 @@ export const roundTo4 = (value: number): number =>
  *
  * @returns نسخة جديدة من البنود بأسعار وحدات صافية (تُترك البنود بلا خصم كما هي)
  */
+function reconcileNetRoundingDrift(
+  adjusted: NetUnitLine[],
+  targetNetTotal: number
+): NetUnitLine[] {
+  const actualNetTotal = adjusted.reduce(
+    (sum, item) => sum + (item.quantity > 0 ? item.quantity : 0) * Math.max(0, item.unitPrice),
+    0
+  );
+  const residual = targetNetTotal - actualNetTotal;
+  if (Math.abs(residual) < 0.005) return adjusted;
+
+  let bestIdx = -1;
+  let bestQty = Infinity;
+  adjusted.forEach((item, idx) => {
+    if (item.quantity > 0 && item.unitPrice > 0 && item.quantity < bestQty) {
+      bestQty = item.quantity;
+      bestIdx = idx;
+    }
+  });
+  if (bestIdx === -1) return adjusted;
+
+  return adjusted.map((line, idx) => {
+    if (idx !== bestIdx) return line;
+    const newUnit = Math.max(0, line.unitPrice + residual / line.quantity);
+    const fitsAt4 =
+      Math.abs(
+        roundTo4(newUnit) * line.quantity - (line.unitPrice * line.quantity + residual)
+      ) < 0.005;
+    return {
+      ...line,
+      unitPrice: fitsAt4
+        ? roundTo4(newUnit)
+        : new Decimal(newUnit).toDecimalPlaces(6, Decimal.ROUND_HALF_UP).toNumber(),
+    };
+  });
+}
+
 export const netUnitPrices = (
   items: readonly NetUnitLine[],
   invoiceDiscount: number
@@ -47,41 +86,10 @@ export const netUnitPrices = (
     const unit = item.unitPrice > 0 ? item.unitPrice : 0;
     const lineGross = qty * unit;
     if (qty <= 0 || lineGross <= 0) return { ...item };
-    const lineShare = lineGross / subtotal;
-    const netLine = lineGross - cappedDiscount * lineShare;
+    const netLine = lineGross - cappedDiscount * (lineGross / subtotal);
     return { ...item, unitPrice: roundTo4(Math.max(0, netLine) / qty) };
   });
 
   // [AUDIT FIX 12] Reconcile rounding drift (e.g. 300 × 1 with 0.01 discount)
-  const actualNetTotal = adjusted.reduce(
-    (sum, item) => sum + (item.quantity > 0 ? item.quantity : 0) * Math.max(0, item.unitPrice),
-    0
-  );
-  const residual = targetNetTotal - actualNetTotal;
-  if (Math.abs(residual) >= 0.005) {
-    // Pick the eligible line with the smallest quantity (best unit-price granularity)
-    let bestIdx = -1;
-    let bestQty = Infinity;
-    adjusted.forEach((item, idx) => {
-      if (item.quantity > 0 && item.unitPrice > 0 && item.quantity < bestQty) {
-        bestQty = item.quantity;
-        bestIdx = idx;
-      }
-    });
-    if (bestIdx !== -1) {
-      const targetLine = adjusted[bestIdx];
-      const deltaPerUnit = residual / targetLine.quantity;
-      const newUnit = Math.max(0, targetLine.unitPrice + deltaPerUnit);
-      adjusted[bestIdx] = {
-        ...targetLine,
-        // Use up to 6 decimals only when 4 decimals would lose the residual on large quantities
-        unitPrice:
-          Math.abs(roundTo4(newUnit) * targetLine.quantity - (targetLine.unitPrice * targetLine.quantity + residual)) < 0.005
-            ? roundTo4(newUnit)
-            : Math.round((newUnit + Number.EPSILON) * 1_000_000) / 1_000_000,
-      };
-    }
-  }
-
-  return adjusted;
+  return reconcileNetRoundingDrift(adjusted, targetNetTotal);
 };

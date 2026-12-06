@@ -13522,6 +13522,41 @@ export type Database = {
         Args: { p_product_id: string; p_session_id: string }
         Returns: Json
       }
+      create_branch_with_default_warehouse: {
+        Args: {
+          p_address?: string
+          p_code?: string
+          p_company_id: string
+          p_email?: string
+          p_integration_mode?: string
+          p_is_main?: boolean
+          p_name: string
+          p_phone?: string
+          p_status?: string
+        }
+        Returns: Json
+      }
+      create_purchase_quotation_v1: {
+        Args: {
+          p_company_id: string
+          p_currency_code?: string
+          p_delivery_terms?: string
+          p_exchange_rate?: number
+          p_issue_date: string
+          p_items: Json
+          p_notes?: string
+          p_party_id: string
+          p_payment_terms?: string
+          p_quotation_number: string
+          p_rfq_group_id?: string
+          p_valid_until?: string
+        }
+        Returns: Json
+      }
+      delete_product_safe: {
+        Args: { p_product_id: string }
+        Returns: Json
+      }
       add_vin_parts_to_inventory: {
         Args: { p_company_id: string; p_parts: Json; p_vehicle: Json }
         Returns: Json

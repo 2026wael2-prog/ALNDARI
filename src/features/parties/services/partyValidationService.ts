@@ -27,7 +27,7 @@ export async function validateAndSanitizePartyData(
     .in('type', relevantTypes)
     .ilike('name', trimmedName)
     .limit(1);
-  if (partyType === 'customer' && targetBranchId) {
+  if (targetBranchId) {
     nameQuery = nameQuery.eq('branch_id', targetBranchId);
   }
   if (id) nameQuery = nameQuery.neq('id', id);
@@ -46,7 +46,7 @@ export async function validateAndSanitizePartyData(
       .in('type', relevantTypes)
       .eq('phone', trimmedPhone)
       .limit(1);
-    if (partyType === 'customer' && targetBranchId) {
+    if (targetBranchId) {
       phoneQuery = phoneQuery.eq('branch_id', targetBranchId);
     }
     if (id) phoneQuery = phoneQuery.neq('id', id);
@@ -65,8 +65,12 @@ export async function validateAndSanitizePartyData(
       .select('id, name, tax_number')
       .eq('company_id', companyId)
       .is('deleted_at', null)
+      .in('type', relevantTypes)
       .eq('tax_number', trimmedTaxNumber)
       .limit(1);
+    if (targetBranchId) {
+      taxQuery = taxQuery.eq('branch_id', targetBranchId);
+    }
     if (id) taxQuery = taxQuery.neq('id', id);
 
     const { data: duplicateTax } = await taxQuery;

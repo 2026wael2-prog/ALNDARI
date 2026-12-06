@@ -2,7 +2,7 @@ import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useReactToPrint } from 'react-to-print';
 import { AlertTriangle, Edit, Eye, FilePlus2, Loader2, Printer } from 'lucide-react';
-import { supabase } from '@/lib/supabaseClient';
+import { purchasesService } from '../service';
 import { useAuthStore } from '../../auth/store';
 import { formatCurrency } from '@/core/utils';
 import { usePurchaseStore } from '../store';
@@ -82,42 +82,12 @@ const CreatePurchaseModal: React.FC<Props> = ({ onSuccess }) => {
     ],
     queryFn: async () => {
       if (!companyId) return null;
-      if (trimmedInvNum.length > 0) {
-        const { data: numMatches } = await supabase
-          .from('invoices')
-          .select('id, invoice_number, issue_date, total_amount, total_document_amount, currency_code, party:party_id(name)')
-          .eq('company_id', companyId)
-          .eq('type', 'purchase')
-          .eq('invoice_number', trimmedInvNum)
-          .neq('status', 'void')
-          .neq('status', 'cancelled')
-          .is('deleted_at', null)
-          .limit(1);
-        if (numMatches && numMatches.length > 0) {
-          return { reason: 'number' as const, invoice: numMatches[0] as any };
-        }
-      }
-      if (supplier?.id && issueDate && totals.grandTotal > 0) {
-        const { data: sameDayMatches } = await supabase
-          .from('invoices')
-          .select('id, invoice_number, issue_date, total_amount, total_document_amount, currency_code, party:party_id(name)')
-          .eq('company_id', companyId)
-          .eq('type', 'purchase')
-          .eq('party_id', supplier.id)
-          .eq('issue_date', issueDate)
-          .neq('status', 'void')
-          .neq('status', 'cancelled')
-          .is('deleted_at', null)
-          .limit(20);
-        const matched = (sameDayMatches ?? []).find((row: any) => {
-          const docAmt = Number(row.total_document_amount || row.total_amount || 0);
-          return Math.abs(docAmt - totals.grandTotal) <= 0.05;
-        });
-        if (matched) {
-          return { reason: 'supplier_date_total' as const, invoice: matched as any };
-        }
-      }
-      return null;
+      return await purchasesService.findDuplicatePurchaseInvoice(companyId, {
+        invoiceNumber: trimmedInvNum,
+        supplierId: supplier?.id ?? null,
+        issueDate,
+        grandTotal: totals.grandTotal,
+      });
     },
     enabled: Boolean(companyId) && !viewingInvoiceId && (trimmedInvNum.length > 0 || (Boolean(supplier?.id) && totals.grandTotal > 0)),
     staleTime: 15_000,
@@ -413,7 +383,9 @@ const CreatePurchaseModal: React.FC<Props> = ({ onSuccess }) => {
               <button
                 type="button"
                 onClick={() => {
-                  void navigation.jumpToInvoiceNumber(duplicateInvoiceMatch.invoice.invoice_number);
+                  void navigation.jumpToInvoiceNumber(
+                    duplicateInvoiceMatch.invoice.invoice_number ?? ''
+                  );
                 }}
                 className="flex shrink-0 items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1 text-xs font-black text-white shadow-xs transition-all hover:bg-rose-700 active:scale-95"
               >

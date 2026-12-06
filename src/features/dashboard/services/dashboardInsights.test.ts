@@ -255,6 +255,17 @@ describe('resolveNetProfit', () => {
     // NaN من الخادم → fallback: 100 - 40 = 60
     expect(result).toBe(60);
   });
+
+  it('normalizes signed raw report_trial_balance rows (debit - credit where 4xxx revenue is negative)', () => {
+    const result = resolveNetProfit(
+      [],
+      [
+        { account_code: '4001', balance: -1500 },
+        { account_code: '5001', balance: 600 },
+      ]
+    );
+    expect(result).toBe(900);
+  });
 });
 
 // ── Trial-balance prefix aggregation (used as the net-profit fallback) ─────────

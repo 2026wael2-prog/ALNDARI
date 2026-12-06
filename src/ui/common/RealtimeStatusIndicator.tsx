@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import { RefreshCw, Server, CloudOff } from 'lucide-react';
 import { useConnectionStore } from '../../core/store/connectionStore';
-import { useOfflineQueueStatus } from '../../core/sync/offlineMutationQueue';
+import { subscribeSyncQueueProcessing } from '../../core/lib/react-query';
 import { syncStore, SYNC_STORE_CHANGED_EVENT } from '../../core/lib/sync-store';
 import { OfflineOutboxDrawer } from './OfflineOutboxDrawer';
 import { cn } from '../../core/utils';
@@ -161,9 +161,14 @@ const RealtimeStatusIndicator = (): ReactElement => {
   const edgePendingOutbox = useConnectionStore(s => s.pendingOutboxCount);
   const lastMirrorSyncAt = useConnectionStore(s => s.lastMirrorSyncAt);
 
-  const { pendingCount: queuePendingCount, isSyncing } = useOfflineQueueStatus();
   const syncStorePending = useSyncStorePendingCount();
-  const pendingCount = Math.max(queuePendingCount, syncStorePending, edgePendingOutbox);
+  const [isSyncing, setIsSyncing] = useState(false);
+
+  useEffect(() => {
+    return subscribeSyncQueueProcessing(setIsSyncing);
+  }, []);
+
+  const pendingCount = Math.max(syncStorePending, edgePendingOutbox);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
 

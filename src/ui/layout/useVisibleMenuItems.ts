@@ -9,7 +9,7 @@ import type { MenuItem } from '../../core/types';
  * فلترة الصلاحيات تبقى حارساً في الواجهة فقط — الحماية الحقيقية عبر RLS والخدمات.
  */
 export const useVisibleMenuItems = (): MenuItem[] => {
-  const { user } = useAuthStore();
+  const user = useAuthStore(s => s.user);
   const { permissions, isLoading } = useAllPermissions();
   const isOwner = user?.role?.toLowerCase() === 'owner';
 

@@ -134,7 +134,7 @@ async function fetchAllParties(
   companyId: string,
   typeFilter: string[],
   branchId?: string | null,
-  requestedType: PartyType = 'customer'
+  _requestedType: PartyType = 'customer'
 ): Promise<{ data: Array<Record<string, unknown>>; error: PostgrestError | null }> {
   const buildPageQuery = (from: number, includeCount = false) => {
     let query = supabase
@@ -151,21 +151,7 @@ async function fetchAllParties(
       .range(from, from + PARTIES_PAGE_SIZE - 1);
 
     if (branchId) {
-      if (requestedType === 'customer') {
-        // عزل تام لعملاء كل فرع: العملاء المربوطون بهذا الفرع فقط + الحسابات المشتركة (both)
-        query = query.or(
-          `and(type.eq.customer,branch_id.eq.${branchId}),and(type.eq.both,or(branch_id.eq.${branchId},branch_id.is.null))`
-        );
-      } else if (requestedType === 'employee') {
-        query = query.eq('branch_id', branchId);
-      } else if (requestedType === 'all') {
-        // عزل العملاء والموظفين بالفرع النشط مع إبقاء الموردين والحسابات المشتركة متاحة
-        query = query.or(
-          `and(type.in.(customer,employee),branch_id.eq.${branchId}),type.eq.supplier,and(type.eq.both,or(branch_id.eq.${branchId},branch_id.is.null))`
-        );
-      } else {
-        query = query.or(`branch_id.eq.${branchId},branch_id.is.null`);
-      }
+      query = query.eq('branch_id', branchId);
     }
     return query;
   };
@@ -415,19 +401,7 @@ export const partiesApi = {
       .is('deleted_at', null);
 
     if (branchId) {
-      if (type === 'customer') {
-        req = req.or(
-          `and(type.eq.customer,branch_id.eq.${branchId}),and(type.eq.both,branch_id.eq.${branchId})`
-        );
-      } else if (type === 'employee') {
-        req = req.eq('branch_id', branchId);
-      } else if (type === 'all') {
-        req = req.or(
-          `and(type.in.(customer,employee),branch_id.eq.${branchId}),type.in.(supplier,both)`
-        );
-      } else {
-        req = req.or(`branch_id.eq.${branchId},branch_id.is.null`);
-      }
+      req = req.eq('branch_id', branchId);
     }
 
     return await req

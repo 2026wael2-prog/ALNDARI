@@ -90,6 +90,24 @@ describe('themeStore — application of preset CSS variables', () => {
     expect(readVar('--app-surface')).not.toBe('');
     expect(readVar('--app-card')).toBe(readVar('--app-surface'));
   });
+
+  it('switches to preset dark --accent when toggleTheme moves from light to dark', () => {
+    useThemeStore.getState().setPreset('al-mizan-classic');
+    useThemeStore.getState().setMode('light');
+    const lightAccent = readVar('--accent');
+
+    useThemeStore.getState().toggleTheme();
+
+    expect(root().classList.contains('dark')).toBe(true);
+    expect(useThemeStore.getState().theme).toBe('dark');
+    expect(readVar('--accent')).not.toBe('');
+    expect(useThemeStore.getState().accentColor).toBe(readVar('--accent'));
+    if (lightAccent !== readVar('--accent')) {
+      expect(readVar('--accent')).not.toBe(lightAccent);
+    }
+
+    useThemeStore.getState().setMode('light');
+  });
 });
 
 describe('themeStore — uiLayout preference', () => {

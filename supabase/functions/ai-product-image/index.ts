@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { buildCorsHeaders } from '../_shared/cors.ts';
+import { assertSafeOutboundUrl } from '../_shared/ssrf.ts';
 
 // CORS is resolved centrally in `_shared/cors.ts` (production allow-list +
 // loopback dev origins + SITE_URL fallback). The previous local list fell back
@@ -26,7 +27,11 @@ function extractProductImages(html: string): string[] {
   while ((match = imgPattern.exec(html)) !== null) {
     const src = match[1];
     const fullTag = match[0].toLowerCase();
-    if (!src.startsWith('http')) continue;
+    try {
+      assertSafeOutboundUrl(src);
+    } catch {
+      continue;
+    }
     if (src.includes('icon') || src.includes('logo') || src.includes('flag') || src.includes('placeholder') || src.includes('avatar') || src.includes('banner') || src.includes('sprite')) continue;
     if (src.includes('pixel') || src.includes('tracker') || src.includes('analytics') || src.includes('1x1') || src.includes('spacer')) continue;
     const widthMatch = fullTag.match(/width=["']?(\d+)/);
@@ -74,6 +79,29 @@ Deno.serve(async (req: Request) => {
     const { data: { user }, error: authErr } = await su.auth.getUser();
     if (authErr || !user) {
       return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders(req), 'Content-Type': 'application/json' } });
+    }
+
+    const { data: roleRows, error: roleErr } = await su
+      .from('user_company_roles')
+      .select('company_id')
+      .eq('user_id', user.id)
+      .order('company_id')
+      .limit(1);
+    const companyId = roleRows?.[0]?.company_id;
+    if (roleErr || !companyId) {
+      return new Response(JSON.stringify({ error: 'Forbidden' }), { status: 403, headers: { ...corsHeaders(req), 'Content-Type': 'application/json' } });
+    }
+    const { data: rlAllowed, error: rlErr } = await su.rpc('check_rate_limit', {
+      p_company_id: companyId,
+      p_endpoint: `ai_product_image:user:${user.id}`,
+      p_max_requests: 20,
+      p_window_seconds: 60,
+    });
+    if (rlErr) {
+      return new Response(JSON.stringify({ error: 'Rate limit service unavailable' }), { status: 503, headers: { ...corsHeaders(req), 'Content-Type': 'application/json' } });
+    }
+    if (rlAllowed !== true) {
+      return new Response(JSON.stringify({ error: 'Rate limit exceeded' }), { status: 429, headers: { ...corsHeaders(req), 'Content-Type': 'application/json' } });
     }
 
     const { part_number, brand, product_id } = await req.json();

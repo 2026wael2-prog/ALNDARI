@@ -1,4 +1,5 @@
-import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { buildQueryScopeMeta, keepPreviousDataIfSameScope } from '../../../core/lib/queryHelpers';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { inventoryService } from '../service';
 import { useAuthStore } from '../../auth/store';
@@ -139,6 +140,7 @@ export const useProducts = (
 
   const query = useQuery({
     queryKey: ['products', companyId, options.limitNum, options.warehouseId, branchId],
+    meta: buildQueryScopeMeta(companyId, branchId),
     // The signal lets TanStack Query cancel this heavy (up to 10000-row)
     // fetch at the network layer when it is superseded or unmounted.
     queryFn: ({ signal }) =>
@@ -155,7 +157,7 @@ export const useProducts = (
     enabled: options.enabled ?? (companyId !== undefined && companyId !== ''),
     staleTime: 60 * 1000,
     gcTime: 10 * 60 * 1000,
-    placeholderData: keepPreviousData,
+    placeholderData: keepPreviousDataIfSameScope(companyId, branchId),
   });
 
   // NOTE: live updates for `products` are handled by the app-wide
@@ -400,6 +402,7 @@ export const useSearchProducts = (
 
   return useQuery({
     queryKey: ['products_search', companyId, normalizedTerm, branchId],
+    meta: buildQueryScopeMeta(companyId, branchId),
     queryFn: () =>
       companyId !== undefined && companyId !== '' && normalizedTerm.length > 1
         ? inventoryService.searchProducts(companyId, normalizedTerm, branchId)
@@ -407,7 +410,7 @@ export const useSearchProducts = (
     enabled: isSearchable,
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
-    placeholderData: keepPreviousData,
+    placeholderData: keepPreviousDataIfSameScope(companyId, branchId),
     refetchOnWindowFocus: false,
   }) as unknown as UseQueryResult<Product[]>;
 };

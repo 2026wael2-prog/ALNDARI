@@ -5,17 +5,19 @@ import { useNavigate } from 'react-router-dom';
 import { salesQuotationsApi } from '../../sales/api/quotationsApi';
 import { purchaseQuotationsApi } from '../../purchases/api/quotationsApi';
 import { useAuthStore } from '../../auth/store';
+import { useBranchFilter } from '../../branches/hooks/useBranchFilter';
 
 const QuotationSummaryWidget: React.FC = () => {
   const { user } = useAuthStore();
+  const { branchId } = useBranchFilter();
   const navigate = useNavigate();
   const companyId = user?.company_id;
 
   const { data: salesQuots, isLoading: salesLoading } = useQuery({
-    queryKey: ['sales_quotations_summary', companyId],
+    queryKey: ['sales_quotations_summary', companyId, branchId],
     queryFn: () =>
       companyId
-        ? salesQuotationsApi.getQuotations(companyId)
+        ? salesQuotationsApi.getQuotations(companyId, branchId)
         : Promise.resolve({ data: [], error: null }),
     enabled: !!companyId,
   });
@@ -24,10 +26,10 @@ const QuotationSummaryWidget: React.FC = () => {
     data: Array<Record<string, unknown>>;
     error: unknown;
   }>({
-    queryKey: ['purchase_quotations_summary', companyId],
+    queryKey: ['purchase_quotations_summary', companyId, branchId],
     queryFn: () =>
       companyId
-        ? (purchaseQuotationsApi.getQuotations(companyId) as unknown as Promise<{
+        ? (purchaseQuotationsApi.getQuotations(companyId, branchId) as unknown as Promise<{
             data: Array<Record<string, unknown>>;
             error: unknown;
           }>)

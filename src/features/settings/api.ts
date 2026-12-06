@@ -81,9 +81,54 @@ export const settingsApi = {
 
   createBranch: async (companyId: string, data: BranchFormData) => {
     const { code, integration_mode, ...rest } = data;
+    const normalizedCode = code?.trim() ? code.trim().toUpperCase() : null;
+
+    const rpcFn = (supabase as unknown as {
+      rpc?: (
+        fn: string,
+        args: Record<string, unknown>
+      ) => Promise<{ data: unknown; error: { code?: string; message?: string } | null }>;
+    }).rpc;
+
+    if (typeof rpcFn === 'function') {
+      const { data: rpcData, error: rpcError } = await rpcFn(
+        'create_branch_with_default_warehouse',
+        {
+          p_company_id: companyId,
+          p_name: rest.name,
+          p_code: normalizedCode,
+          p_is_main: rest.is_main ?? false,
+          p_integration_mode: integration_mode ?? 'direct',
+          p_address: rest.address ?? null,
+          p_phone: rest.phone ?? null,
+          p_email: rest.email ?? null,
+          p_status: rest.status ?? 'active',
+        }
+      );
+
+      if (!rpcError && rpcData) {
+        return {
+          data: rpcData as Database['public']['Tables']['branches']['Row'],
+          error: null,
+        };
+      }
+
+      if (rpcError) {
+        const errCode = rpcError.code || '';
+        const errMsg = rpcError.message?.toLowerCase() || '';
+        const isMissingRpc =
+          errCode === 'PGRST202' ||
+          errMsg.includes('could not find the function') ||
+          errMsg.includes('404');
+        if (!isMissingRpc) {
+          return { data: null, error: rpcError };
+        }
+      }
+    }
+
     const payload = {
       ...rest,
-      code: code?.trim() ? code.trim().toUpperCase() : null,
+      code: normalizedCode,
       ...(integration_mode ? { integration_mode } : {}),
       company_id: companyId,
     };
@@ -317,12 +362,16 @@ export const settingsApi = {
   /**
    * جلب أسعار الصرف من السوق (Edge Function)
    */
-  fetchMarketRates: async (companyId?: string) => {
-    const { data, error } = await supabase.functions.invoke('fetch-exchange-rates-aden', {
+  fetchMarketRates: async (companyId?: string): Promise<unknown> => {
+    const result = (await supabase.functions.invoke('fetch-exchange-rates-aden', {
       body: { company_id: companyId },
-    });
-    if (error) throw error;
-    return data;
+    })) as { data: unknown; error: { message?: string } | null };
+    if (result.error !== null && result.error !== undefined) {
+      throw result.error instanceof Error
+        ? result.error
+        : new Error(result.error.message ?? 'تعذر جلب أسعار الصرف');
+    }
+    return result.data;
   },
 };
 

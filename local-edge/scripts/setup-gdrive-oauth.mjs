@@ -3,6 +3,7 @@
  * for automated background backups (`drive.file` scope only).
  */
 import http from 'node:http';
+import crypto from 'node:crypto';
 import readline from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
 import { URL } from 'node:url';
@@ -20,6 +21,7 @@ async function main() {
       throw new Error('Client ID و Client Secret مطلوبان.');
     }
 
+    const oauthState = crypto.randomBytes(16).toString('hex');
     const authUrl =
       'https://accounts.google.com/o/oauth2/v2/auth?' +
       new URLSearchParams({
@@ -29,6 +31,7 @@ async function main() {
         scope: SCOPE,
         access_type: 'offline',
         prompt: 'consent',
+        state: oauthState,
       }).toString();
 
     console.info('\n3) افتح الرابط التالي في المتصفح وسجّل الدخول بحساب Google Drive الخاص بالمحل:\n');
@@ -43,12 +46,13 @@ async function main() {
           return;
         }
         const authCode = u.searchParams.get('code');
+        const returnedState = u.searchParams.get('state');
         const err = u.searchParams.get('error');
-        if (err || !authCode) {
+        if (err || !authCode || !returnedState || returnedState !== oauthState) {
           res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' });
-          res.end('<h2>فشلت المصادقة — أغلق النافذة وأعد المحاولة.</h2>');
+          res.end('<h2>فشلت المصادقة أو لم يتطابق رمز الأمان — أغلق النافذة وأعد المحاولة.</h2>');
           server.close();
-          reject(new Error(err || 'Missing authorization code'));
+          reject(new Error(err || 'Invalid OAuth state or missing authorization code'));
           return;
         }
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -75,9 +79,9 @@ async function main() {
       throw new Error(tokenJson.error_description || tokenJson.error || 'لم يتم إرجاع Refresh Token');
     }
 
-    console.info('\n✅ تم استخراج المفاتيح بنجاح! انسخ السطور التالية إلى ملف local-edge/.env.edge:\n');
+    console.info('\n✅ تم استخراج المفاتيح بنجاح! أضف المتغيرات التالية إلى ملف local-edge/.env.edge (واستخدم نفس Client Secret الذي أدخلته):\n');
     console.info(`GDRIVE_CLIENT_ID=${clientId}`);
-    console.info(`GDRIVE_CLIENT_SECRET=${clientSecret}`);
+    console.info('GDRIVE_CLIENT_SECRET=<client_secret_entered_above>');
     console.info(`GDRIVE_REFRESH_TOKEN=${tokenJson.refresh_token}\n`);
   } finally {
     rl.close();

@@ -15,7 +15,7 @@ interface SidebarFooterProps {
 }
 
 const SidebarFooter: React.FC<SidebarFooterProps> = ({ isCollapsed }) => {
-  const { user } = useAuthStore();
+  const user = useAuthStore(s => s.user);
   const { t } = useTranslation();
   const { logout: performLogout, isLoggingOut } = useLogout();
   const { data: isSuperAdmin } = useIsSuperAdmin();

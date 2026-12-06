@@ -4,7 +4,21 @@ import {
   batchLookupParties,
   batchLookupProducts,
   computePreviousDateRange,
+  fetchAllQueryPages,
+  runOrderedRangeQuery,
 } from '@/core/utils/dataFetching';
+
+interface SalesAnalyticsInvoiceRow {
+  id: string;
+  type?: string | null;
+  total_amount?: number | string | null;
+  total_document_amount?: number | string | null;
+  exchange_rate?: number | string | null;
+  currency_code?: string | null;
+  payment_method?: string | null;
+  issue_date?: string | null;
+  party_id?: string | null;
+}
 
 export const analyticsApi = {
   getSalesAnalytics: async (params: {
@@ -15,39 +29,48 @@ export const analyticsApi = {
     currency?: 'ALL' | 'SAR' | 'YER';
     payment_type?: 'ALL' | 'cash' | 'credit' | 'bank' | 'network';
   }) => {
-    // 1. Build main period query (Lean without nested joins for maximum speed)
-    let query = supabase
-      .from('invoices')
-      .select(
-        'id, type, total_amount, total_document_amount, issue_date, payment_method, currency_code, exchange_rate, party_id'
-      )
-      .eq('company_id', params.company_id)
-      .in('type', ['sale', 'sale_return'])
-      .neq('status', 'void')
-      .neq('status', 'cancelled')
-      .is('deleted_at', null);
+    const mainPeriodPromise = fetchAllQueryPages<SalesAnalyticsInvoiceRow>(async (from, to) => {
+      let query = supabase
+        .from('invoices')
+        .select(
+          'id, type, total_amount, total_document_amount, issue_date, payment_method, currency_code, exchange_rate, party_id'
+        )
+        .eq('company_id', params.company_id)
+        .in('type', ['sale', 'sale_return'])
+        .neq('status', 'void')
+        .neq('status', 'cancelled')
+        .is('deleted_at', null);
 
-    if (params.branch_id) {
-      query = query.eq('branch_id', params.branch_id);
-    }
-    if (params.currency && params.currency !== 'ALL') {
-      query = query.eq('currency_code', params.currency);
-    }
-    if (params.payment_type && params.payment_type !== 'ALL') {
-      query = query.eq('payment_method', params.payment_type);
-    }
-    if (params.start_date) {
-      query = query.gte('issue_date', params.start_date);
-    }
-    if (params.end_date) {
-      query = query.lte('issue_date', params.end_date);
-    }
+      if (params.branch_id) {
+        query = query.eq('branch_id', params.branch_id);
+      }
+      if (params.currency && params.currency !== 'ALL') {
+        query = query.eq('currency_code', params.currency);
+      }
+      if (params.payment_type && params.payment_type !== 'ALL') {
+        query = query.eq('payment_method', params.payment_type);
+      }
+      if (params.start_date) {
+        query = query.gte('issue_date', params.start_date);
+      }
+      if (params.end_date) {
+        query = query.lte('issue_date', params.end_date);
+      }
+
+      return await runOrderedRangeQuery<SalesAnalyticsInvoiceRow>(
+        query.order('id', { ascending: true }),
+        from,
+        to,
+        ''
+      );
+    });
 
     // 2. Build previous period comparison query if dates are provided
-    let prevQueryPromise: Promise<{ data: any[] | null; error: any }> = Promise.resolve({
-      data: null,
-      error: null,
-    });
+    let prevQueryPromise: Promise<{ data: SalesAnalyticsInvoiceRow[] | null; error: unknown }> =
+      Promise.resolve({
+        data: null,
+        error: null,
+      });
 
     if (params.start_date && params.end_date) {
       const { startDate: prevStart, endDate: prevEnd } = computePreviousDateRange(
@@ -55,37 +78,44 @@ export const analyticsApi = {
         params.end_date
       );
 
-      let prevQ = supabase
-        .from('invoices')
-        .select('type, total_amount, total_document_amount, currency_code, exchange_rate')
-        .eq('company_id', params.company_id)
-        .in('type', ['sale', 'sale_return'])
-        .neq('status', 'void')
-        .neq('status', 'cancelled')
-        .is('deleted_at', null)
-        .gte('issue_date', prevStart)
-        .lte('issue_date', prevEnd);
+      prevQueryPromise = fetchAllQueryPages<SalesAnalyticsInvoiceRow>(async (from, to) => {
+        let prevQ = supabase
+          .from('invoices')
+          .select('id, type, total_amount, total_document_amount, currency_code, exchange_rate')
+          .eq('company_id', params.company_id)
+          .in('type', ['sale', 'sale_return'])
+          .neq('status', 'void')
+          .neq('status', 'cancelled')
+          .is('deleted_at', null)
+          .gte('issue_date', prevStart)
+          .lte('issue_date', prevEnd);
 
-      if (params.branch_id) prevQ = prevQ.eq('branch_id', params.branch_id);
-      if (params.currency && params.currency !== 'ALL') {
-        prevQ = prevQ.eq('currency_code', params.currency);
-      }
-      if (params.payment_type && params.payment_type !== 'ALL') {
-        prevQ = prevQ.eq('payment_method', params.payment_type);
-      }
+        if (params.branch_id) prevQ = prevQ.eq('branch_id', params.branch_id);
+        if (params.currency && params.currency !== 'ALL') {
+          prevQ = prevQ.eq('currency_code', params.currency);
+        }
+        if (params.payment_type && params.payment_type !== 'ALL') {
+          prevQ = prevQ.eq('payment_method', params.payment_type);
+        }
 
-      prevQueryPromise = prevQ as any;
+        return await runOrderedRangeQuery<SalesAnalyticsInvoiceRow>(
+          prevQ.order('id', { ascending: true }),
+          from,
+          to,
+          ''
+        );
+      });
     }
 
     // Run main query and previous period query concurrently in parallel
     const [{ data: rawInvRows, error: invErr }, { data: prevRows }] = await Promise.all([
-      query,
+      mainPeriodPromise,
       prevQueryPromise,
     ]);
 
     if (invErr) {
       logger.error('Sales', 'Error fetching sales analytics', invErr);
-      return { data: null, error: invErr };
+      return { data: null, error: invErr as { message?: string } };
     }
 
     const invRows = (rawInvRows ?? []) as unknown as Array<{
@@ -221,7 +251,9 @@ export const analyticsApi = {
 
     if (saleInvoiceIds.length > 0) {
       const CHUNK = 200;
-      const itemBatches: Array<{ invoice_id: string; product_id: string | null; quantity: number | null; total: number | null }[]> = [];
+      const itemBatches: Array<
+        Array<{ invoice_id: string; product_id: string | null; quantity: number | null; total: number | null }>
+      > = [];
       for (let i = 0; i < saleInvoiceIds.length; i += CHUNK) {
         const chunk = saleInvoiceIds.slice(i, i + CHUNK);
         const { data: itemRows } = await supabase
@@ -239,8 +271,8 @@ export const analyticsApi = {
           if (pid) {
             const scale = invoiceScaleById.get(it.invoice_id) ?? 1;
             const entry = prodMap.get(pid) ?? { quantity: 0, revenue: 0 };
-            entry.quantity += Number(it.quantity || 0);
-            entry.revenue += Number(it.total || 0) * scale;
+            entry.quantity += it.quantity ?? 0;
+            entry.revenue += (it.total ?? 0) * scale;
             prodMap.set(pid, entry);
           }
         }

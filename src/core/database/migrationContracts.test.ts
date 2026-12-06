@@ -66,9 +66,10 @@ describe('Wave 41 & Wave 42 SQL Migration Contracts', () => {
     expect(sql).toMatch(/v_resolved_payment_account_id/);
     expect(sql).toMatch(/v_effective_due_date/);
 
-    const step11bMatch = sql.match(
-      /IF v_currency <> v_old_currency[\s\S]*?UPDATE public\.invoices[\s\S]*?WHERE id = p_invoice_id;/
-    );
+    const step11bMatch =
+      /IF v_currency <> v_old_currency[\s\S]*?UPDATE public\.invoices[\s\S]*?WHERE id = p_invoice_id;/.exec(
+        sql
+      );
     expect(step11bMatch).not.toBeNull();
     expect(step11bMatch?.[0]).toMatch(/total_document_amount\s*=\s*v_doc_total/);
     expect(step11bMatch?.[0]).toMatch(/total_amount\s*=\s*v_base_total/);
@@ -122,5 +123,158 @@ describe('Wave 41 & Wave 42 SQL Migration Contracts', () => {
       .map(entry => entry.name);
 
     expect(nonSqlFiles).toEqual([]);
+  });
+
+  it('Wave 64 preserves original JE status=posted with reversed_by_je_id, fixes FX COGS, merge, void, and atomic CRUD RPCs', () => {
+    const wave64Path = path.join(
+      migrationsDir,
+      '20261205000001_wave64_fix_reversals_edits_cogs_and_fx.sql'
+    );
+    const sql = fs.readFileSync(wave64Path, 'utf8');
+    const executableSql = sql
+      .split(/\r?\n/)
+      .filter(line => !line.trim().startsWith('--'))
+      .join('\n');
+
+    expect(executableSql).not.toMatch(/pg_get_functiondef/i);
+
+    // C1: reversed_by_je_id linkage while keeping original JE status = 'posted'
+    expect(sql).toMatch(/ADD COLUMN IF NOT EXISTS reversed_by_je_id uuid/i);
+    expect(sql).toMatch(/AND reversed_by_je_id IS NULL/i);
+    expect(sql).toMatch(/SET reversed_by_je_id = v_new_je_id/i);
+    expect(executableSql).not.toMatch(/UPDATE public\.journal_entries\s+SET status = 'reversed'/i);
+
+    // C2: reference_type + un-reversed scoping in bond & invoice auto-post triggers
+    expect(sql).toMatch(/je\.reference_type = ANY\(v_bond_ref_types\)/);
+    expect(sql).toMatch(/je\.reference_type = ANY\(v_invoice_ref_types\)/);
+
+    // C3: base-currency invoice_items.cost_price is NOT multiplied by FX rate again
+    expect(sql).toMatch(/v_total_cogs := ROUND\(v_raw_cogs,\s*4\)/i);
+    expect(executableSql).not.toMatch(/v_raw_cogs\s*\*\s*v_eff_rate/i);
+
+    // C4 & H1: merge_sales_invoices_v1 uses fn_reverse_journal_entries & fn_resolve_currency_eff_rate
+    expect(sql).toMatch(/CREATE OR REPLACE FUNCTION public\.fn_resolve_currency_eff_rate\(/i);
+    expect(sql).toMatch(/CREATE OR REPLACE FUNCTION public\.merge_sales_invoices_v1\(/i);
+    expect(sql).toMatch(/'sales_invoice_merge_reversal'/);
+
+    // H2: void_invoice preserves multi-invoice bonds with remaining active allocations
+    expect(sql).toMatch(/CREATE OR REPLACE FUNCTION public\.void_invoice\(/i);
+    expect(sql).toMatch(/NOT EXISTS \(\s*SELECT 1\s+FROM public\.payment_allocations pa2/i);
+
+    // M1 & Atomic CRUD RPCs
+    expect(sql).toMatch(/party_id_non_arap_account/);
+    expect(sql).toMatch(/CREATE OR REPLACE FUNCTION public\.delete_product_safe\(/i);
+    expect(sql).toMatch(/CREATE OR REPLACE FUNCTION public\.create_purchase_quotation_v1\(/i);
+    expect(sql).toMatch(/CREATE OR REPLACE FUNCTION public\.create_branch_with_default_warehouse\(/i);
+    expect(sql).toMatch(/REVOKE ALL ON FUNCTION[\s\S]*FROM PUBLIC,\s*anon/i);
+  });
+
+  it('Wave 65 hardens daily reconciliation branch IDOR, Wave 48 RLS/delta cost masking, push endpoint check, search_path, and anon revocations', () => {
+    const wave65Path = path.join(
+      process.cwd(),
+      'supabase',
+      'migrations',
+      '20261205000002_wave65_security_rls_branch_idor_and_push_guard.sql'
+    );
+    const sql = fs.readFileSync(wave65Path, 'utf8');
+    const executableSql = sql
+      .split(/\r?\n/)
+      .filter(line => !line.trim().startsWith('--'))
+      .join('\n');
+
+    expect(executableSql).not.toMatch(/pg_get_functiondef/i);
+
+    // Daily reconciliation branch IDOR resolution
+    expect(sql).toMatch(/CREATE OR REPLACE FUNCTION public\.get_daily_drawer_summary\([\s\S]*?fn_resolve_authorized_branch\(p_company_id,\s*p_branch_id\)/i);
+    expect(sql).toMatch(/CREATE OR REPLACE FUNCTION public\.commit_daily_reconciliation\([\s\S]*?fn_resolve_authorized_branch\(p_company_id,\s*p_branch_id\)/i);
+    expect(sql).toMatch(/CREATE OR REPLACE FUNCTION public\.record_quick_drawer_expense\([\s\S]*?fn_resolve_authorized_branch\(p_company_id,\s*p_branch_id\)/i);
+
+    // Wave 48 RLS explicit TO authenticated + delta cost masking + party branch isolation
+    expect(sql).toMatch(/CREATE POLICY system_backup_runs_select_policy[\s\S]*?TO authenticated/i);
+    expect(sql).toMatch(/CREATE POLICY branch_edge_nodes_write_policy[\s\S]*?TO authenticated[\s\S]*?role IN \('owner',\s*'admin',\s*'manager'\)/i);
+    expect(sql).toMatch(/v_can_view_cost boolean := false;/i);
+    expect(sql).toMatch(/CASE WHEN v_can_view_cost THEN COALESCE\(p\.cost_price, 0\) ELSE 0 END AS cost_price/i);
+    expect(sql).toMatch(/pt\.type = 'supplier' OR pt\.branch_id = p_branch_id/i);
+
+    // Trusted push endpoint constraint NOT VALID & honeypot search_path
+    expect(sql).toMatch(/chk_push_subscriptions_trusted_https_endpoint[\s\S]*?NOT VALID/i);
+    expect(sql).toMatch(/CREATE OR REPLACE FUNCTION public\.honeypot_alert\(\)[\s\S]*?SET search_path TO 'public', 'pg_temp'/i);
+
+    // Revoke anon execute grants on security-sensitive RPCs
+    expect(sql).toMatch(/REVOKE ALL ON FUNCTION public\.resolve_vehicle_from_vin\(text\) FROM PUBLIC, anon/i);
+    expect(sql).toMatch(/REVOKE ALL ON FUNCTION public\.report_debts\(uuid, uuid\) FROM PUBLIC, anon/i);
+    expect(sql).toMatch(/REVOKE ALL ON FUNCTION public\.get_user_supplier_id\(uuid\) FROM PUBLIC, anon/i);
+    expect(sql).toMatch(/REVOKE ALL ON FUNCTION public\.is_valid_branch\(uuid, uuid\) FROM PUBLIC, anon/i);
+  });
+
+  it('Wave 66 & Wave 67 enforce forensic accounting, FX guards, branch party entities, fiscal periods, single-post expenses, security_invoker views & RLS', () => {
+    const wave66Path = path.join(
+      process.cwd(),
+      'supabase',
+      'migrations',
+      '20261205000003_wave66_forensic_accounting_fx_branch_hardening.sql'
+    );
+    const wave67Path = path.join(
+      process.cwd(),
+      'supabase',
+      'migrations',
+      '20261205000004_wave67_security_rls_and_reporting_remediation.sql'
+    );
+    const sql66 = fs.readFileSync(wave66Path, 'utf8');
+    const sql67 = fs.readFileSync(wave67Path, 'utf8');
+
+    expect(sql66).not.toMatch(/pg_get_functiondef/i);
+    expect(sql67).not.toMatch(/pg_get_functiondef/i);
+
+    // Wave 66: FX, COGS, Single-post Expense, Party Entities, Fiscal Periods, Bonds/Returns, Opening Balance RPC
+    expect(sql66).toMatch(/CREATE OR REPLACE FUNCTION public\.fn_validate_currency_rate\(/i);
+    expect(sql66).toMatch(/CREATE OR REPLACE FUNCTION public\.fn_guard_currency_inversion\(/i);
+    expect(sql66).toMatch(/cost_currency_mismatch/i);
+    expect(sql66).toMatch(/CREATE OR REPLACE FUNCTION public\.fn_auto_post_expense_journal\(\)/i);
+    expect(sql66).toMatch(/CREATE OR REPLACE FUNCTION public\.commit_expense_v2\(/i);
+    expect(sql66).toMatch(/CREATE TABLE IF NOT EXISTS public\.party_entities/i);
+    expect(sql66).toMatch(/CREATE OR REPLACE FUNCTION public\.fn_create_party_branch_identity\(/i);
+    expect(sql66).toMatch(/CREATE TABLE IF NOT EXISTS public\.fiscal_periods/i);
+    expect(sql66).toMatch(/CREATE OR REPLACE FUNCTION public\.fn_assert_open_accounting_period\(/i);
+    expect(sql66).toMatch(/CREATE OR REPLACE FUNCTION public\.fn_close_fiscal_year\(/i);
+    expect(sql66).toMatch(/CREATE OR REPLACE FUNCTION public\.upsert_party_opening_balance_v1\(/i);
+    expect(sql66).toMatch(/CREATE OR REPLACE FUNCTION public\.process_sales_return\(/i);
+    expect(sql66).toMatch(/CREATE OR REPLACE FUNCTION public\.commit_purchase_return\(/i);
+    expect(sql66).toMatch(/CREATE OR REPLACE FUNCTION public\.create_financial_bond\(/i);
+    expect(sql66).toMatch(/CREATE OR REPLACE FUNCTION public\.fn_revalue_foreign_currency\(/i);
+    expect(sql66).toMatch(/CREATE OR REPLACE FUNCTION public\.get_currency_diffs_report\(/i);
+
+    // Wave 67: Security revocations, sync_* RLS, security_invoker views, search_path, Trial Balance / Cash Flow / Liquidity
+    expect(sql67).toMatch(/has_function_privilege\('anon',\s*p\.oid,\s*'EXECUTE'\)[\s\S]*REVOKE ALL ON FUNCTION %s FROM PUBLIC,\s*anon/i);
+    expect(sql67).toMatch(/REVOKE ALL ON FUNCTION public\.update_sales_invoice_v2[\s\S]*FROM PUBLIC,\s*anon/i);
+    expect(sql67).toMatch(/ENABLE ROW LEVEL SECURITY/i);
+    expect(sql67).toMatch(/security_invoker\s*=\s*true/i);
+    expect(sql67).toMatch(/CREATE OR REPLACE FUNCTION public\.update_sales_invoice_v2\(/i);
+    expect(sql67).toMatch(/CREATE OR REPLACE FUNCTION public\.report_trial_balance\(/i);
+    expect(sql67).toMatch(/CREATE OR REPLACE FUNCTION public\.report_cash_flow\(/i);
+    expect(sql67).toMatch(/CREATE OR REPLACE FUNCTION public\.get_cash_liquidity\(/i);
+    expect(sql67).toMatch(/CREATE OR REPLACE FUNCTION public\.get_monthly_performance\(/i);
+    expect(sql67).toMatch(/CREATE OR REPLACE FUNCTION public\.get_dashboard_summary\(/i);
+
+    const wave68Path = path.join(
+      process.cwd(),
+      'supabase',
+      'migrations',
+      '20261206000001_wave68_branch_idor_party_backfill_and_subledger_parity.sql'
+    );
+    const sql68 = fs.readFileSync(wave68Path, 'utf8');
+    expect(sql68).not.toMatch(/pg_get_functiondef/i);
+    expect(sql68).toMatch(/pg_advisory_xact_lock\(hashtext\('party_branch_uniq:'/i);
+    expect(sql68).toMatch(/a\.code LIKE '1150%'/i);
+    expect(sql68).toMatch(/CREATE OR REPLACE FUNCTION public\.void_invoice\(p_invoice_id uuid\)[\s\S]*fn_assert_branch_access/i);
+    expect(sql68).toMatch(/CREATE OR REPLACE FUNCTION public\.void_expense\(p_expense_id uuid\)[\s\S]*fn_assert_branch_access/i);
+    expect(sql68).toMatch(/CREATE OR REPLACE FUNCTION public\.update_sales_invoice_v2\([\s\S]*Check EXISTING invoice branch access BEFORE coalescing/i);
+    expect(sql68).toMatch(/CREATE OR REPLACE FUNCTION public\.commit_purchase_return\([\s\S]*branch_isolation_violation/i);
+    expect(sql68).toMatch(/branch_treasury_violation/i);
+    expect(sql68).toMatch(/CREATE OR REPLACE FUNCTION public\.get_statement_transaction_details\(/i);
+    expect(sql68).toMatch(/CREATE OR REPLACE FUNCTION public\.get_branch_mirror_delta\([\s\S]*fn_canonical_party_currency_balances/i);
+    expect(sql68).toMatch(/CREATE OR REPLACE VIEW public\.account_balances\s+WITH \(security_invoker = true\)/i);
+    expect(sql68).toMatch(/CREATE OR REPLACE FUNCTION public\.get_customer_credit_analytics_v1\([\s\S]*'sale_return'/i);
+    expect(sql68).toMatch(/CREATE OR REPLACE FUNCTION public\.audit_accounting_consistency\([\s\S]*gl_control_accounts/i);
   });
 });

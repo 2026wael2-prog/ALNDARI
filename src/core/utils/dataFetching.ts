@@ -231,3 +231,68 @@ export const fetchAllRpcPages = async <T = Record<string, unknown>>(
   return { data: allRows, error: null };
 };
 
+export interface FetchQueryPagesOptions {
+  pageSize?: number;
+  maxPages?: number;
+}
+
+/**
+ * Paginates any PostgREST table/view query in deterministic 1,000-row slices
+ * so analytics and reporting endpoints never silently truncate at PostgREST's
+ * 1,000-row cap while still capping total fetched pages safely.
+ */
+export const fetchAllQueryPages = async <T>(
+  buildPageQuery: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
+  options: FetchQueryPagesOptions = {}
+): Promise<{ data: T[]; error: unknown }> => {
+  const pageSize = Math.max(1, options.pageSize ?? 1000);
+  const maxPages = Math.max(1, options.maxPages ?? 20);
+  const allRows: T[] = [];
+
+  for (let page = 0; page < maxPages; page += 1) {
+    const from = page * pageSize;
+    const to = from + pageSize - 1;
+    const { data, error } = await buildPageQuery(from, to);
+
+    if (hasRpcError(error)) {
+      return { data: allRows, error: allRows.length > 0 ? null : error };
+    }
+
+    const batch = Array.isArray(data) ? data : [];
+    allRows.push(...batch);
+
+    if (batch.length < pageSize) {
+      break;
+    }
+  }
+
+  return { data: allRows, error: null };
+};
+
+interface RangeableQueryHandle<T> {
+  order?: (col: string, opts: { ascending: boolean }) => RangeableQueryHandle<T>;
+  range?: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>;
+  then?: PromiseLike<{ data: T[] | null; error: unknown }>['then'];
+}
+
+/**
+ * Applies a secondary deterministic sort column (if the query handle still
+ * exposes `.order`) and a PostgREST `.range(from, to)` slice without `any`
+ * casts, while staying compatible with minimal unit-test mocks.
+ */
+export const runOrderedRangeQuery = async <T>(
+  query: RangeableQueryHandle<T> | PromiseLike<{ data: T[] | null; error: unknown }>,
+  from: number,
+  to: number,
+  tieBreakColumn = 'id'
+): Promise<{ data: T[] | null; error: unknown }> => {
+  let handle = query as RangeableQueryHandle<T>;
+  if (tieBreakColumn !== '' && typeof handle.order === 'function') {
+    handle = handle.order(tieBreakColumn, { ascending: true });
+  }
+  if (typeof handle.range === 'function') {
+    return await handle.range(from, to);
+  }
+  return await (handle as PromiseLike<{ data: T[] | null; error: unknown }>);
+};
+

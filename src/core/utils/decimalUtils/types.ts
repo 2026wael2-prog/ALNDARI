@@ -61,6 +61,7 @@ export interface CurrencyConversionInput {
   readonly exchangeRate: NumericInput;
   readonly fromCurrency: string;
   readonly toCurrency: string;
+  readonly exchangeOperator?: 'multiply' | 'divide';
 }
 
 export interface CurrencyConversionResult {

@@ -23,7 +23,7 @@ import { cn } from '../../../core/utils';
  * DOM bloat (thousands of hidden nodes, duplicate headings, and orphaned inputs)
  * while still keeping back-and-forth switching between two screens instant.
  */
-const MAX_MOUNTED_TABS = 5; // ✅ FIX: raised from 2→5 to prevent silent eviction of form state
+const MAX_MOUNTED_TABS = 3;
 
 interface CacheEntry {
   view: React.ReactNode;

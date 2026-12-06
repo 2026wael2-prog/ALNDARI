@@ -140,23 +140,39 @@ serve(async (req: Request) => {
     return jsonResponse({ error: "Method not allowed" }, 405);
   }
 
-  // Rate limit per IP.
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim()
-    || req.headers.get("x-real-ip")
-    || "unknown";
+  // Rate limit per IP (prefer trusted proxy header).
+  const xffParts = (req.headers.get("x-forwarded-for") ?? "")
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const ip =
+    req.headers.get("cf-connecting-ip")?.trim() ||
+    req.headers.get("x-real-ip")?.trim() ||
+    (xffParts.length > 0 ? xffParts[xffParts.length - 1] : "") ||
+    "unknown";
   if (!checkIpLimit(ip)) {
     return jsonResponse({ error: "Rate limit exceeded" }, 429);
   }
 
-  // Cap the request body at 64KB to prevent DoS.
+  // Cap the actual streamed request body at 64KB (blocks chunked transfer bypass).
   const contentLength = Number(req.headers.get("content-length") ?? 0);
   if (contentLength > 65_536) {
     return jsonResponse({ error: "Payload too large" }, 413);
   }
 
+  let rawBodyText = "";
+  try {
+    rawBodyText = await req.text();
+  } catch {
+    return jsonResponse({ error: "Invalid body" }, 400);
+  }
+  if (new TextEncoder().encode(rawBodyText).length > 65_536) {
+    return jsonResponse({ error: "Payload too large" }, 413);
+  }
+
   let rawPayload: any = null;
   try {
-    rawPayload = await req.json();
+    rawPayload = rawBodyText ? JSON.parse(rawBodyText) : null;
   } catch {
     return jsonResponse({ error: "Invalid JSON" }, 400);
   }
@@ -175,13 +191,14 @@ serve(async (req: Request) => {
   const auth = req.headers.get("Authorization");
   const actor = await resolveActorFromJwt(supabase, auth);
 
+  // Store only normalized CSP fields (never persist raw_payload which can carry PII/tokens).
   const { error } = await supabase.from("csp_reports").insert({
     ...normalized,
     user_agent: req.headers.get("user-agent")?.slice(0, 500) ?? null,
     remote_addr: ip,
     user_id: actor.user_id,
     company_id: actor.company_id,
-    raw_payload: rawPayload,
+    raw_payload: null,
   });
 
   if (error) {

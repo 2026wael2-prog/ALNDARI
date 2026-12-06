@@ -57,13 +57,19 @@ export function loadConfig(overrides = {}) {
     port: Number(overrides.port ?? env.EDGE_PORT ?? 8787),
     host: overrides.host || env.EDGE_HOST || '0.0.0.0',
     edgeSharedSecret: overrides.edgeSharedSecret ?? env.EDGE_SHARED_SECRET ?? '',
-    companyId: overrides.companyId || env.COMPANY_ID || '7f3a9c21-5b4e-4d8a-9e12-6c0d3b8a5f47',
-    branchId: overrides.branchId || env.BRANCH_ID || 'd8771318-20f8-4260-9ac6-e40c3378a5e1',
+    companyId: overrides.companyId || env.COMPANY_ID || '',
+    branchId: overrides.branchId || env.BRANCH_ID || '',
     branchCode,
-    branchName: overrides.branchName || env.BRANCH_NAME || 'فرع وائل النظاري',
-    supabaseUrl: (overrides.supabaseUrl || env.SUPABASE_URL || 'https://dagfjncoullstrhbjssr.supabase.co').replace(/\/+$/, ''),
+    branchName: overrides.branchName || env.BRANCH_NAME || 'فرع محلي',
+    supabaseUrl: (overrides.supabaseUrl || env.SUPABASE_URL || '').replace(/\/+$/, ''),
     supabaseAnonKey: overrides.supabaseAnonKey ?? env.SUPABASE_ANON_KEY ?? '',
     supabaseServiceRoleKey: overrides.supabaseServiceRoleKey ?? env.SUPABASE_SERVICE_ROLE_KEY ?? '',
+    allowedCorsOrigins: overrides.allowedCorsOrigins ??
+      String(env.EDGE_ALLOWED_ORIGINS || '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+    backupEncryptionKey: overrides.backupEncryptionKey ?? env.EDGE_BACKUP_ENCRYPTION_KEY ?? '',
     dataDir,
     sqlitePath: overrides.sqlitePath || env.SQLITE_PATH || path.join(dataDir, `mirror_${branchCode.toLowerCase()}.sqlite`),
     runtimeConfigPath: overrides.runtimeConfigPath || path.join(dataDir, 'edge_runtime_config.json'),

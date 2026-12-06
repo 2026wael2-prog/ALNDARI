@@ -67,4 +67,15 @@ describe('Modal Component', () => {
     }
     expect(handleClose).toHaveBeenCalledTimes(1);
   });
+
+  it('sets data-theme-scope="app" on the portal root element', () => {
+    render(
+      <Modal isOpen={true} onClose={vi.fn()} title="نطاق الثيم">
+        <div>محتوى</div>
+      </Modal>
+    );
+
+    const portalRoot = document.body.querySelector('[data-theme-scope="app"]');
+    expect(portalRoot).not.toBeNull();
+  });
 });

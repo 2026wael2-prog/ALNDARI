@@ -31,15 +31,6 @@ class OfflineMutationQueueManager {
   private readonly listeners = new Set<SyncListener>();
   private readonly maxRetries = 5;
 
-  constructor() {
-    if (typeof window !== 'undefined') {
-      window.addEventListener('online', () => {
-        logger.info('OfflineSync', 'Network restored, triggering automatic queue flush');
-        void this.processQueue();
-      });
-    }
-  }
-
   /**
    * Register an action handler by mutation key prefix or exact name
    */
@@ -94,14 +85,8 @@ class OfflineMutationQueueManager {
   /**
    * Process all pending mutations sequentially in order of insertion
    */
-  public async processQueue(): Promise<{ processed: number; failed: number }> {
-    if (this.isProcessing) {
-      return { processed: 0, failed: 0 };
-    }
-
-    if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      return { processed: 0, failed: 0 };
-    }
+  private async runLockedQueue(): Promise<{ processed: number; failed: number }> {
+    if (this.isProcessing) return { processed: 0, failed: 0 };
 
     this.isProcessing = true;
     await this.notifyListeners();
@@ -111,7 +96,6 @@ class OfflineMutationQueueManager {
 
     try {
       const pending = await syncStore.getPending();
-      // Sort oldest first
       const sorted = [...pending].sort((a, b) => a.timestamp - b.timestamp);
 
       for (const item of sorted) {
@@ -133,20 +117,19 @@ class OfflineMutationQueueManager {
           await syncStore.dequeue(item.id);
           processedCount++;
           logger.info('OfflineSync', `Successfully replayed mutation: ${item.id} (${primaryKey})`);
-        } catch (err: any) {
+        } catch (err: unknown) {
           failedCount++;
           await syncStore.incrementRetry(item.id);
           logger.error('OfflineSync', `Failed to execute mutation ${item.id}:`, err);
 
           const isFatal = isFatalClientError(err);
           if (isFatal || item.retryCount >= this.maxRetries) {
-            logger.warn(
-              'OfflineSync',
-              `Mutation ${item.id} ${isFatal ? 'encountered fatal client error' : `exceeded max retries (${this.maxRetries})`}. Dropping from queue.`
-            );
-            await syncStore.dequeue(item.id);
+            const errMsg = err instanceof Error ? err.message : 'rejected';
+            const reason = isFatal
+              ? `Fatal client error: ${errMsg}`
+              : `Exceeded max retries (${String(this.maxRetries)})`;
+            await syncStore.moveToDeadLetter(item, reason);
           } else {
-            // Exponential backoff pause between transient errors
             await new Promise(res =>
               setTimeout(res, Math.min(1000 * Math.pow(2, item.retryCount), 10000))
             );
@@ -159,6 +142,31 @@ class OfflineMutationQueueManager {
     }
 
     return { processed: processedCount, failed: failedCount };
+  }
+
+  public async processQueue(): Promise<{ processed: number; failed: number }> {
+    if (this.isProcessing) {
+      return { processed: 0, failed: 0 };
+    }
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return { processed: 0, failed: 0 };
+    }
+
+    const locksApi =
+      typeof navigator !== 'undefined'
+        ? (navigator as Navigator & { locks?: LockManager }).locks
+        : undefined;
+    if (locksApi !== undefined && typeof locksApi.request === 'function') {
+      let lockedResult = { processed: 0, failed: 0 };
+      await locksApi.request('alzhra-sync-queue-lock', { ifAvailable: true }, async lock => {
+        if (lock === null) return;
+        lockedResult = await this.runLockedQueue();
+      });
+      return lockedResult;
+    }
+
+    return await this.runLockedQueue();
   }
 
   /**

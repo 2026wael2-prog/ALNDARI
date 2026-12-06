@@ -88,7 +88,7 @@ export const useInvoiceDetails = (
 
       // Also check sales-returns queries
       const returnQueries = queryClient.getQueriesData<CachedInvoiceRow[]>({
-        queryKey: ['sales_returns'],
+        queryKey: ['sales-returns'],
       });
       for (const [, list] of returnQueries) {
         const hit = searchList(list, invoiceId);

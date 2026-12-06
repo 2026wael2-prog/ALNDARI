@@ -12,6 +12,32 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 // Server-to-server webhook (Telegram calls it): no wildcard CORS for browsers.
 const corsHeaders: Record<string, string> = {};
 
+function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+async function safeEqual(a: string, b: string): Promise<boolean> {
+  if (!a || !b) return false;
+  const enc = new TextEncoder();
+  const [ha, hb] = await Promise.all([
+    crypto.subtle.digest('SHA-256', enc.encode(a)),
+    crypto.subtle.digest('SHA-256', enc.encode(b)),
+  ]);
+  const va = new Uint8Array(ha);
+  const vb = new Uint8Array(hb);
+  let diff = 0;
+  for (let i = 0; i < va.length; i += 1) {
+    diff |= va[i]! ^ vb[i]!;
+  }
+  return diff === 0;
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 async function replyTelegram(botToken: string, chatId: string, text: string) {
   await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
     method: 'POST',
@@ -37,7 +63,7 @@ Deno.serve(async (req: Request) => {
       );
     }
     const incomingSecret = req.headers.get('x-telegram-bot-api-secret-token') ?? '';
-    if (incomingSecret !== expectedSecret) {
+    if (!(await safeEqual(incomingSecret, expectedSecret))) {
       return new Response(JSON.stringify({ error: 'Unauthorized webhook secret' }), { status: 401, headers: corsHeaders });
     }
 
@@ -71,8 +97,17 @@ Deno.serve(async (req: Request) => {
 
     // 1) Handle inline approval callbacks
     if (callback?.data) {
+      const approverIdsRaw = Deno.env.get('TELEGRAM_AUTHORIZED_APPROVER_IDS')?.trim() ?? '';
+      if (approverIdsRaw) {
+        const allowedApprovers = new Set(approverIdsRaw.split(',').map((s) => s.trim()).filter(Boolean));
+        const senderTelegramId = String(callback?.from?.id ?? '');
+        if (!senderTelegramId || !allowedApprovers.has(senderTelegramId)) {
+          return new Response(JSON.stringify({ error: 'Forbidden approver' }), { status: 403, headers: corsHeaders });
+        }
+      }
+
       const [action, recId] = String(callback.data).split(':');
-      if ((action === 'approve' || action === 'postpone') && recId) {
+      if ((action === 'approve' || action === 'postpone') && recId && UUID_RE.test(recId)) {
         const nextStatus = action === 'approve' ? 'approved' : 'postponed';
         const { error: updErr } = await supabase
           .from('inv_intelligence_recommendations')
@@ -81,12 +116,13 @@ Deno.serve(async (req: Request) => {
           .eq('company_id', companyId);
 
         if (!updErr) {
+          const safeRecId = escapeHtml(recId);
           await replyTelegram(
             botToken,
             rawChatId,
             action === 'approve'
-              ? `✅ تم اعتماد التوصية رقم <code>${recId}</code> بنجاح.`
-              : `⏸️ تم تأجيل التوصية رقم <code>${recId}</code>.`
+              ? `✅ تم اعتماد التوصية رقم <code>${safeRecId}</code> بنجاح.`
+              : `⏸️ تم تأجيل التوصية رقم <code>${safeRecId}</code>.`
           );
         }
       }
@@ -118,7 +154,7 @@ Deno.serve(async (req: Request) => {
         .limit(8);
 
       const lines = (recs ?? []).map(
-        (r, i) => `${i + 1}. <b>${r.product_name ?? 'صنف'}</b> — الكمية: <b>${r.recommended_qty}</b> (${r.urgency})`
+        (r, i) => `${i + 1}. <b>${escapeHtml(r.product_name ?? 'صنف')}</b> — الكمية: <b>${escapeHtml(r.recommended_qty)}</b> (${escapeHtml(r.urgency)})`
       );
       await replyTelegram(
         botToken,
@@ -141,13 +177,14 @@ Deno.serve(async (req: Request) => {
           .or(`name_ar.ilike.${safeQuery},sku.ilike.${safeQuery},part_number.ilike.${safeQuery}`)
           .limit(5);
 
+        const safeDisplayQuery = escapeHtml(query);
         const lines = (prods ?? []).map(
-          (p, i) => `${i + 1}. <b>${p.name_ar}</b> | SKU: <code>${p.sku ?? '—'}</code> | P/N: <code>${p.part_number ?? '—'}</code>`
+          (p, i) => `${i + 1}. <b>${escapeHtml(p.name_ar)}</b> | SKU: <code>${escapeHtml(p.sku ?? '—')}</code> | P/N: <code>${escapeHtml(p.part_number ?? '—')}</code>`
         );
         await replyTelegram(
           botToken,
           rawChatId,
-          lines.length > 0 ? `🔍 <b>نتائج البحث عن "${query}":</b>\n${lines.join('\n')}` : `لم يتم العثور على أصناف مطابقة لـ "${query}".`
+          lines.length > 0 ? `🔍 <b>نتائج البحث عن "${safeDisplayQuery}":</b>\n${lines.join('\n')}` : `لم يتم العثور على أصناف مطابقة لـ "${safeDisplayQuery}".`
         );
       }
     }

@@ -25,6 +25,12 @@ function isFatalRpcStatus(httpStatus, errorPayload) {
   return false;
 }
 
+const FINANCIAL_RPCS = new Set([
+  'commit_sales_invoice_v2',
+  'create_financial_bond',
+  'commit_sales_requisition',
+]);
+
 export class DeltaSyncWorker {
   /**
    * @param {{ config: ReturnType<import('./config.mjs').loadConfig>, mirror: import('./sqliteMirror.mjs').SqliteMirror, fetchImpl?: typeof fetch }} deps
@@ -64,8 +70,16 @@ export class DeltaSyncWorker {
     this.userTokens.clear();
   }
 
-  getAuthHeaders({ userId = null, allowServiceRole = true } = {}) {
+  getAuthHeaders({ userId = null, allowServiceRole = true, strictUserOnly = false } = {}) {
     const mappedUserToken = userId ? this.userTokens.get(String(userId)) || null : null;
+    if (strictUserOnly) {
+      if (!userId || !mappedUserToken || !this.config.supabaseAnonKey) return null;
+      return {
+        'Content-Type': 'application/json',
+        apikey: this.config.supabaseAnonKey,
+        Authorization: `Bearer ${mappedUserToken}`,
+      };
+    }
     const token =
       mappedUserToken ||
       this.inMemoryBearerToken ||
@@ -159,6 +173,7 @@ export class DeltaSyncWorker {
     const pending = this.mirror.getPendingOutbox();
     let synced = 0;
     let failed = 0;
+    let authBlocked = 0;
 
     for (const item of pending) {
       let args;
@@ -172,10 +187,13 @@ export class DeltaSyncWorker {
 
       this.mirror.markOutboxSyncing(item.id);
       try {
-        const allowServiceRole = item.rpc_name !== 'commit_sales_invoice_v2';
+        const isFinancialRpc = FINANCIAL_RPCS.has(item.rpc_name);
+        const allowServiceRole = !isFinancialRpc && !item.auth_user_id;
+        const strictUserOnly = Boolean(item.auth_user_id);
         const res = await this.callRpc(item.rpc_name, args, 20_000, {
           userId: item.auth_user_id,
           allowServiceRole,
+          strictUserOnly,
         });
 
         let officialId = null;
@@ -201,13 +219,17 @@ export class DeltaSyncWorker {
           if (err.httpStatus === 401 || isAuthExpiredError(err.httpStatus, err.payload)) {
             this.clearBearerToken(item.auth_user_id);
           }
-          // Keep pending until browser sends a fresh user JWT
+          // Keep pending until browser sends a fresh user JWT, without blocking other users
           this.mirror.markOutboxFailed(
             item.id,
             'بانتظار جلسة مستخدم نشطة لإتمام المزامنة',
             false
           );
-          break;
+          authBlocked += 1;
+          if (!item.auth_user_id) {
+            break;
+          }
+          continue;
         }
         const fatal = isFatalRpcStatus(err.httpStatus, err.payload);
         this.mirror.markOutboxFailed(item.id, err.message, fatal);
@@ -220,7 +242,7 @@ export class DeltaSyncWorker {
       }
     }
 
-    return { pendingTotal: pending.length, synced, failed };
+    return { pendingTotal: pending.length, synced, failed, authBlocked };
   }
 
   async pullEntityPages(entity, pageSize = 2000) {
@@ -333,7 +355,11 @@ export class DeltaSyncWorker {
     try {
       const outboxResult = await this.replayOutbox();
       let mirrorResult = null;
-      if (this.mirror.getStats().pendingOutboxCount === 0) {
+      const remainingNonAuthBlocked = Math.max(
+        0,
+        this.mirror.getStats().pendingOutboxCount - (outboxResult.authBlocked || 0)
+      );
+      if (remainingNonAuthBlocked === 0) {
         mirrorResult = await this.pullMirrorDelta();
       }
       await this.sendHeartbeat('online');

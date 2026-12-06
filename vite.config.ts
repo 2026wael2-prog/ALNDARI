@@ -62,8 +62,8 @@ export default defineConfig({
       resolveDependencies: (_filename, deps) =>
         deps.filter(dep => !/vendor-(export|xlsx|charts|qr|motion)-/.test(dep)),
     },
-    // ⚡ No source maps in production = faster build + smaller output
-    sourcemap: false,
+    // ⚡ Hidden source maps produce server-side .map artifacts for Sentry/debugging without exposing sourceMappingURL to clients
+    sourcemap: 'hidden',
     rollupOptions: {
       output: {
         // ⚡ Improved and memory-efficient manual chunking strategy

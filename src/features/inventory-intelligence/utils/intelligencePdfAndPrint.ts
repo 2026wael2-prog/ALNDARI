@@ -1,5 +1,6 @@
 import { exportToPDF } from '../../../core/utils/pdfExporter';
 import { formatLocalDate } from '../../../core/utils/dateUtils';
+import { escapeHtmlText, sanitizePrintHtml } from '../../../core/utils/sanitizePrintHtml';
 
 export async function exportStudyElementToPdf(
   element: HTMLElement,
@@ -14,14 +15,6 @@ export async function exportStudyElementToPdf(
   });
 }
 
-const escapeHtmlText = (value: string): string =>
-  value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-
 export function printStudyElement(element: HTMLElement, title = 'دراسة ذكاء المخزون والمشتريات'): void {
   const win = window.open('', '_blank', 'width=1024,height=768');
   if (!win) {
@@ -34,6 +27,7 @@ export function printStudyElement(element: HTMLElement, title = 'دراسة ذك
     .join('\n');
 
   const safeTitle = escapeHtmlText(title);
+  const safeBody = sanitizePrintHtml(element.outerHTML);
 
   win.document.open();
   win.document.write(`<!DOCTYPE html>
@@ -50,7 +44,7 @@ export function printStudyElement(element: HTMLElement, title = 'دراسة ذك
   </style>
 </head>
 <body>
-  ${element.outerHTML}
+  ${safeBody}
 </body>
 </html>`);
   win.document.close();

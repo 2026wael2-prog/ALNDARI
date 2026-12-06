@@ -9,6 +9,7 @@ import { invalidateByPreset } from '../../lib/invalidation';
 import { useNetworkStatus } from '../../lib/hooks/useNetworkStatus';
 import { syncStore } from '../../core/lib/sync-store';
 import { useBranchFilter } from '../branches/hooks/useBranchFilter';
+import { buildQueryScopeMeta, keepPreviousDataIfSameScope } from '../../core/lib/queryHelpers';
 
 export const useNextExpenseNumber = () => {
   const { user } = useAuthStore();
@@ -29,12 +30,13 @@ export const useExpenseCategories = () => {
 
   return useQuery({
     queryKey: ['expense_categories', companyId],
+    meta: buildQueryScopeMeta(companyId, null),
     queryFn: () =>
       companyId ? expensesService.getExpenseCategories(companyId) : Promise.resolve([]),
     enabled: !!companyId,
     staleTime: 5 * 60 * 1000,
     gcTime: 15 * 60 * 1000,
-    placeholderData: prev => prev,
+    placeholderData: keepPreviousDataIfSameScope(companyId, null),
     select: data => (Array.isArray(data) ? data : []),
   });
 };
@@ -63,12 +65,13 @@ export const useExpensesData = (searchTerm = '') => {
 
   const query = useQuery({
     queryKey: ['expenses', companyId, branchId],
+    meta: buildQueryScopeMeta(companyId, branchId),
     queryFn: () =>
       Boolean(companyId) ? expensesService.getExpensesList(companyId ?? '', branchId) : Promise.resolve([]),
     enabled: Boolean(companyId),
     staleTime: 60 * 1000,
     gcTime: 10 * 60 * 1000,
-    placeholderData: prev => prev,
+    placeholderData: keepPreviousDataIfSameScope(companyId, branchId),
   });
 
   const filteredExpenses = useMemo(() => {

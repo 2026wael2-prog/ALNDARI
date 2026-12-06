@@ -141,12 +141,37 @@ export const assertJournalBalanced = (
  */
 export const convertCurrency = (input: CurrencyConversionInput): CurrencyConversionResult => {
   const amount = safeDecimal(input.amount);
+  const fromCurr = input.fromCurrency.trim().toUpperCase();
+  const toCurr = input.toCurrency.trim().toUpperCase();
+
+  if (fromCurr === toCurr) {
+    const conversionHash = generateCalculationHash({
+      amount: input.amount,
+      exchangeRate: 1,
+    });
+    return {
+      originalAmount: amount.toDecimalPlaces(CURRENCY_PRECISION),
+      convertedAmount: amount.toDecimalPlaces(CURRENCY_PRECISION),
+      exchangeRate: new Decimal(1),
+      fromCurrency: input.fromCurrency,
+      toCurrency: input.toCurrency,
+      conversionHash,
+    };
+  }
+
   const rate = safeDecimal(input.exchangeRate);
+  if (!rate.isFinite() || rate.lte(0)) {
+    throw new Error('سعر الصرف غير صالح للتحويل بين العملات (يجب أن يكون أكبر من صفر)');
+  }
 
-  // Ensure rate is positive and non-zero
-  const safeRate = rate.isZero() ? new Decimal(1) : rate.absoluteValue();
+  const isDivide =
+    input.exchangeOperator === 'divide' ||
+    (input.exchangeOperator === undefined && fromCurr === 'YER' && rate.gt(1));
 
-  const convertedAmount = amount.times(safeRate);
+  // If divide operator is passed with an inverse fraction (< 1, e.g. 0.002439 = 1/410),
+  // convert to real divisor (410) so dividing never inflates the amount.
+  const effectiveRate = isDivide && rate.lt(1) ? new Decimal(1).dividedBy(rate) : rate;
+  const convertedAmount = isDivide ? amount.dividedBy(effectiveRate) : amount.times(effectiveRate);
 
   const conversionHash = generateCalculationHash({
     amount: input.amount,
@@ -156,7 +181,7 @@ export const convertCurrency = (input: CurrencyConversionInput): CurrencyConvers
   return {
     originalAmount: amount.toDecimalPlaces(CURRENCY_PRECISION),
     convertedAmount: convertedAmount.toDecimalPlaces(CURRENCY_PRECISION),
-    exchangeRate: safeRate.toDecimalPlaces(8),
+    exchangeRate: rate.toDecimalPlaces(8),
     fromCurrency: input.fromCurrency,
     toCurrency: input.toCurrency,
     conversionHash,

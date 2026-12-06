@@ -6,6 +6,7 @@ import type { PartyFormData, PartyType, Party, PartyView } from './types';
 import { useMemo, useState, useCallback, useEffect } from 'react';
 import { assertPermission } from '../../core/hooks/usePermission';
 import { syncStore } from '../../core/lib/sync-store';
+import { buildQueryScopeMeta } from '../../core/lib/queryHelpers';
 import { partyCache } from './lib/party-cache';
 
 import { filterPartiesSmart } from '../../core/utils/partySearch';
@@ -27,15 +28,16 @@ export const useParties = (
   const companyId = user?.company_id;
   const { branchId: activeBranchId } = useBranchFilter();
   const { branchId: customerBranchId } = useCustomerBranchScope();
-  const branchId =
-    type === 'customer' || type === 'all'
+  const branchId = options?.allBranches
+    ? null
+    : type === 'customer' || type === 'supplier' || type === 'both' || type === 'all'
       ? customerBranchId
-      : options?.allBranches
-        ? null
-        : (activeBranchId ?? customerBranchId);
+      : (activeBranchId ?? customerBranchId);
 
+  const expectedScope = buildQueryScopeMeta(companyId, branchId).scopeToken;
   const query = useQuery({
     queryKey: ['parties', companyId, type, branchId],
+    meta: buildQueryScopeMeta(companyId, branchId),
     queryFn: async () => {
       if (!companyId) return [];
       const data = await partiesService.getParties(companyId, type, branchId);
@@ -43,10 +45,10 @@ export const useParties = (
       return data;
     },
     enabled: !!companyId,
-    // ⚡ استخدام placeholderData مع إرجاع undefined عند خلو الكاش بدلاً من initialData: []
-    // لأن initialData: [] مع staleTime تجعل React Query يظن أن المصفوفة الفارغة بيانات حديثة لمدة 5 دقائق فلا يجلب من الخادم!
-    placeholderData: prev => {
-      if (prev && prev.length > 0) return prev;
+    // ⚡ استخدام placeholderData مع إرجاع undefined عند خلو الكاش أو تبديل الفرع بدلاً من initialData: []
+    placeholderData: (prev, prevQuery) => {
+      const prevScope = (prevQuery?.meta as { scopeToken?: string } | undefined)?.scopeToken;
+      if (prev && prev.length > 0 && prevScope === expectedScope) return prev;
       if (!companyId) return undefined;
       const cached = partyCache.get(companyId, type, branchId);
       return cached.length > 0 ? cached : undefined;

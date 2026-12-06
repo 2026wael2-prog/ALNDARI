@@ -1,28 +1,18 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
+import { assertSafeOutboundUrl, SsrfBlockedError } from '../_shared/ssrf.ts';
 
-// ============================================================
-// debt-push-dispatch — Al-Jaafari Smart ERP
-// ============================================================
-// يرسل تنبيهات Web Push لاشتراكات المتصفح المسجّلة في push_subscriptions،
-// فيصل التنبيه والتطبيق مغلق. يعتمد على VAPID + Service Worker (public/sw.js).
-//
-// يستدعيه: pg_cron (service_role) أو يدوياً بمفتاح cron.
-// لا يستقبل JWT مستخدم: الإرسال جماعي على مستوى المنشأة، والتحقق من هوية
-// المستدعي يتم بمفتاح service_role أو DEBT_PUSH_CRON_SECRET.
-//
-// الأسرار المطلوبة (supabase secrets set):
-//   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (mailto:...),
-//   DEBT_PUSH_CRON_SECRET
-// ============================================================
+const ALLOWED_PUSH_HOSTS = [
+  'fcm.googleapis.com',
+  'updates.push.services.mozilla.com',
+  'push.services.mozilla.com',
+  'web.push.apple.com',
+  'notify.windows.com',
+] as const;
 
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers':
-    'authorization, x-client-info, apikey, content-type, x-cron-secret',
-};
+// Server-to-server cron worker: no wildcard CORS headers.
+const cors: Record<string, string> = {};
 
 const json = (payload: unknown, status = 200): Response =>
   new Response(JSON.stringify(payload), {
@@ -105,6 +95,8 @@ async function computeSignal(
     .select('due_date')
     .eq('company_id', companyId)
     .eq('type', 'sale')
+    .neq('payment_method', 'cash')
+    .not('invoice_number', 'ilike', '%-INT')
     .in('status', ['posted', 'confirmed', 'partially_paid'])
     .is('deleted_at', null)
     .lt('due_date', today);
@@ -124,6 +116,8 @@ async function computeSignal(
     .select('id', { count: 'exact', head: true })
     .eq('company_id', companyId)
     .eq('type', 'sale')
+    .neq('payment_method', 'cash')
+    .not('invoice_number', 'ilike', '%-INT')
     .in('status', ['posted', 'confirmed', 'partially_paid'])
     .is('deleted_at', null)
     .eq('due_date', today);
@@ -222,6 +216,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     for (const subscription of companySubs) {
       try {
+        assertSafeOutboundUrl(subscription.endpoint, { allowedHosts: ALLOWED_PUSH_HOSTS });
         await webpush.sendNotification(
           {
             endpoint: subscription.endpoint,
@@ -233,6 +228,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
         sent += 1;
         deliveredIds.push(subscription.id);
       } catch (err) {
+        if (err instanceof SsrfBlockedError) {
+          await admin
+            .from('push_subscriptions')
+            .update({ revoked_at: new Date().toISOString() })
+            .eq('id', subscription.id);
+          revoked += 1;
+          continue;
+        }
         const status = (err as { statusCode?: number }).statusCode ?? 0;
         // 404/410 = اشتراك ميت (أُلغي من المتصفح أو انتهت صلاحيته) ⇒ إبطال لا حذف،
         // فنُبقي أثراً تشغيلياً بدل أن نفقد السجل.

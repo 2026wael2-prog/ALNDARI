@@ -52,9 +52,6 @@ function isSafeCatalogImageUrl(rawUrl: string): boolean {
     return false;
   }
 
-  if (/\.(partsouq|autodoc|spareto|trodo|megazip)\./i.test(host)) {
-    return true;
-  }
   return ALLOWED_IMAGE_DOMAINS.some(domain => host === domain || host.endsWith(`.${domain}`));
 }
 

@@ -260,7 +260,7 @@ const PartiesStats: React.FC<Props> = ({
             <span className="font-mono text-sm font-black tracking-tight text-slate-900 dark:text-white md:text-base">
               {formatNumberDisplay(stats.totalCount)}
             </span>
-            <div className="flex items-center gap-1 text-[9.5px] font-bold">
+            <div className="flex items-center gap-1 text-[10px] font-bold">
               <span className="text-emerald-600 dark:text-emerald-400">
                 {formatNumberDisplay(stats.activeCount)} نشط
               </span>

@@ -14,8 +14,8 @@ const json = (body: unknown, status = 200, extraHeaders: Record<string, string> 
         headers: { 'Content-Type': 'application/json', ...extraHeaders },
     });
 
-// ZATCA Fatoora API URLs (Sandbox)
-const ZATCA_API_URL = "https://gw-apic-gov.gazt.gov.sa/e-invoicing/developer-portal";
+// ZATCA Fatoora API URL (must be explicitly configured via environment variable; no hardcoded sandbox fallback)
+const ZATCA_API_URL = Deno.env.get('ZATCA_API_URL')?.trim() || '';
 
 // Helper for TLV Base64 QR Code
 function generateTLVQRCodeData(sellerName: string, vatNumber: string, timestamp: string, totalStr: string, vatTotalStr: string): string {
@@ -75,9 +75,12 @@ function generateUBLXML(invoice: any, company: any, party: any): string {
     const buyerVat = party?.tax_number || '';
     const issueDate = invoice?.issue_date || new Date().toISOString().split('T')[0];
     const issueTime = new Date().toISOString().split('T')[1]?.substring(0, 8) || '00:00:00';
-    const taxExclusive = Number(invoice?.total_amount || 0).toFixed(2);
-    const taxAmount = Number(invoice?.tax_amount || 0).toFixed(2);
-    const taxInclusive = (Number(invoice?.total_amount || 0) + Number(invoice?.tax_amount || 0)).toFixed(2);
+    const taxInclusiveNum = Number(invoice?.total_amount || 0);
+    const taxAmountNum = Number(invoice?.tax_amount || 0);
+    const taxExclusiveNum = Math.max(0, taxInclusiveNum - taxAmountNum);
+    const taxExclusive = taxExclusiveNum.toFixed(2);
+    const taxAmount = taxAmountNum.toFixed(2);
+    const taxInclusive = taxInclusiveNum.toFixed(2);
 
     // B2B (buyer has a VAT number) → clearance endpoint; otherwise B2C → reporting.
     // Note: ZATCA UBL expects the supplier EndpointID in cbc:ID (not schemeID),
@@ -179,7 +182,7 @@ serve(async (req) => {
         // 3. Load the invoice from the DB (RLS-scoped) — never trust client amounts.
         const { data: invoice, error: invErr } = await supabase
             .from('invoices')
-            .select('id, company_id, party_id, invoice_number, issue_date, total_amount, tax_amount, currency_code, exchange_rate')
+            .select('id, company_id, party_id, invoice_number, issue_date, status, deleted_at, total_amount, tax_amount, currency_code, exchange_rate')
             .eq('id', invoiceId)
             .maybeSingle();
 
@@ -188,6 +191,9 @@ serve(async (req) => {
         }
         if (!invoice) {
             return json({ error: 'Invoice not found', code: 'INVOICE_NOT_FOUND' }, 404, headers);
+        }
+        if (invoice.deleted_at !== null || invoice.status === 'void' || invoice.status === 'cancelled') {
+            return json({ error: 'Cannot submit voided or deleted invoice to ZATCA', code: 'INVOICE_VOID_OR_DELETED' }, 422, headers);
         }
 
         const { data: company, error: compErr } = await supabase
@@ -212,9 +218,9 @@ serve(async (req) => {
 
         // 4. ZATCA must be configured — fail CLOSED, never simulate success.
         const zatcaAuthToken = Deno.env.get('ZATCA_AUTH_TOKEN');
-        if (!zatcaAuthToken) {
+        if (!zatcaAuthToken || !ZATCA_API_URL) {
             return json({
-                error: 'ZATCA is not configured on the server. No invoice was submitted.',
+                error: 'ZATCA is not configured on the server (missing ZATCA_API_URL or ZATCA_AUTH_TOKEN). No invoice was submitted.',
                 code: 'ZATCA_NOT_CONFIGURED',
             }, 503, headers);
         }

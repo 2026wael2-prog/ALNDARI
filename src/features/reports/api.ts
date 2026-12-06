@@ -1,6 +1,11 @@
 import { supabase } from '../../lib/supabaseClient';
-import { fetchAllRpcPages } from '../../core/utils/dataFetching';
+import {
+  fetchAllQueryPages,
+  fetchAllRpcPages,
+  runOrderedRangeQuery,
+} from '../../core/utils/dataFetching';
 import { toBaseCurrency } from '../../core/utils/currencyUtils';
+import { logger } from '../../core/utils/logger';
 
 // Typed result shapes for Supabase queries
 interface AccountWithLines {
@@ -59,6 +64,39 @@ interface PartyWithBalance {
   balance: number;
 }
 
+const fetchReceiptAllocationTotals = async (
+  companyId: string,
+  paymentIds: string[]
+): Promise<{ allocMap: Map<string, number>; allocError: { message: string } | null }> => {
+  const allocMap = new Map<string, number>();
+  const CHUNK_SIZE = 300;
+  for (let i = 0; i < paymentIds.length; i += CHUNK_SIZE) {
+    const chunkIds = paymentIds.slice(i, i + CHUNK_SIZE);
+    const { data: allocRows, error: allocError } = await fetchAllQueryPages<{
+      payment_id: string;
+      amount: number;
+    }>(async (from, to) => {
+      const q = supabase
+        .from('payment_allocations')
+        .select('id, payment_id, amount')
+        .eq('company_id', companyId)
+        .is('deleted_at', null)
+        .in('payment_id', chunkIds)
+        .order('id', { ascending: true });
+      return await runOrderedRangeQuery<{ payment_id: string; amount: number }>(q, from, to, '');
+    });
+
+    if (allocError !== null && allocError !== undefined) {
+      return { allocMap, allocError: allocError as { message: string } };
+    }
+
+    for (const a of allocRows) {
+      allocMap.set(a.payment_id, (allocMap.get(a.payment_id) ?? 0) + a.amount);
+    }
+  }
+  return { allocMap, allocError: null };
+};
+
 export const reportsApi = {
   /**
    * Fetch accounting data with journal lines
@@ -70,13 +108,15 @@ export const reportsApi = {
         `
           id, code, name_ar, type,
           journal_entry_lines (
-            debit_amount, credit_amount,
-            journal_entries!inner ( entry_date, status, branch_id )
+            debit_amount, credit_amount, deleted_at,
+            journal_entries!inner ( entry_date, status, branch_id, deleted_at, reference_type, description )
           )
         `
       )
       .eq('company_id', companyId)
       .is('deleted_at', null)
+      .is('journal_entry_lines.deleted_at', null)
+      .is('journal_entry_lines.journal_entries.deleted_at', null)
       .eq('journal_entry_lines.journal_entries.status', 'posted');
 
     if (branchId) {
@@ -101,11 +141,23 @@ export const reportsApi = {
         const lines = (a.journal_entry_lines ?? []) as Array<{
           debit_amount: number | null;
           credit_amount: number | null;
+          deleted_at?: string | null;
+          journal_entries?: {
+            deleted_at?: string | null;
+            reference_type?: string | null;
+            description?: string | null;
+          } | null;
         }>;
-        const net = lines.reduce(
-          (sum, l) => sum + Number(l.debit_amount ?? 0) - Number(l.credit_amount ?? 0),
-          0
-        );
+        const net = lines.reduce((sum, l) => {
+          if (l.deleted_at != null || l.journal_entries?.deleted_at != null) return sum;
+          if (
+            l.journal_entries?.reference_type === 'opening' &&
+            (l.journal_entries.description ?? '').includes('ترحيل إقفال')
+          ) {
+            return sum;
+          }
+          return sum + Number(l.debit_amount ?? 0) - Number(l.credit_amount ?? 0);
+        }, 0);
         return { ...a, balance: net };
       }
       return {
@@ -151,26 +203,31 @@ export const reportsApi = {
 
   // جلب كشف حساب لجهة معينة (عميل أو مورد)
   getPartyLedger: async (partyId: string) => {
-    const { data: invoices } = (await supabase
-      .from('invoices')
-      .select('invoice_number, issue_date, total_amount, type, status')
-      .eq('party_id', partyId)
-      .neq('status', 'void')
-      .order('issue_date', { ascending: true })) as unknown as { data: PartyInvoice[] | null };
-
-    const { data: journals } = (await supabase
-      .from('journal_entry_lines')
-      .select(
-        `
-        debit_amount, credit_amount, description,
+    const [{ data: invoices }, { data: journals }] = await Promise.all([
+      fetchAllQueryPages<PartyInvoice>(async (from, to) => {
+        const firstOrd = supabase
+          .from('invoices')
+          .select('id, invoice_number, issue_date, total_amount, type, status')
+          .eq('party_id', partyId)
+          .neq('status', 'void')
+          .order('issue_date', { ascending: true });
+        return await runOrderedRangeQuery<PartyInvoice>(firstOrd, from, to);
+      }),
+      fetchAllQueryPages<PartyJournal>(async (from, to) => {
+        const firstOrd = supabase
+          .from('journal_entry_lines')
+          .select(
+            `
+        id, debit_amount, credit_amount, description,
         journal_entries!inner ( entry_number, entry_date, description, status )
       `
-      )
-      .eq('party_id', partyId)
-      .eq('journal_entries.status', 'posted')
-      .order('journal_entries(entry_date)', { ascending: true })) as unknown as {
-      data: PartyJournal[] | null;
-    };
+          )
+          .eq('party_id', partyId)
+          .eq('journal_entries.status', 'posted')
+          .order('journal_entries(entry_date)', { ascending: true });
+        return await runOrderedRangeQuery<PartyJournal>(firstOrd, from, to);
+      }),
+    ]);
 
     return { invoices, journals };
   },
@@ -220,7 +277,7 @@ export const reportsApi = {
           .range(from, from + PAGE_SIZE - 1);
 
         if (branchId) {
-          q = q.or(`branch_id.eq.${branchId},branch_id.is.null`);
+          q = q.eq('branch_id', branchId);
         }
 
         const { data, error } = await q;
@@ -236,6 +293,26 @@ export const reportsApi = {
     const fetchBalancesFast = async (): Promise<{
       data: Array<{ party_id: string; balance: number }> | null;
     }> => {
+      if (branchId) {
+        const { data: canonData, error: canonErr } = await (
+          supabase.rpc as unknown as (
+            fn: string,
+            args: Record<string, unknown>
+          ) => PromiseLike<{ data: unknown; error: { code?: string } | null }>
+        )('fn_canonical_party_balances', {
+          p_company_id: companyId,
+          p_branch_id: branchId,
+        });
+        if (!canonErr && Array.isArray(canonData)) {
+          return {
+            data: (canonData as Array<{ party_id: string; net_base_balance: number }>).map(r => ({
+              party_id: r.party_id,
+              balance: Number(r.net_base_balance) || 0,
+            })),
+          };
+        }
+      }
+
       const { data: jsonData, error: jsonErr } = await (
         supabase.rpc as unknown as (
           fn: string,
@@ -286,23 +363,26 @@ export const reportsApi = {
   getDebtAgingInvoices: async (companyId: string, branchId?: string | null) => {
     // [CROSS-BRANCH FIX] Exclude internal cross-branch invoices (suffixed -INT)
     // They are cost-price transfers, not real customer debts.
-    let query = supabase
-      .from('invoices')
-      .select(
-        'id, invoice_number, issue_date, due_date, total_amount, paid_amount, status, type, party_id, parties(name, type), currency_code, exchange_rate'
-      )
-      .eq('company_id', companyId)
-      .eq('type', 'sale')
-      .neq('payment_method', 'cash')
-      .is('deleted_at', null)
-      .not('invoice_number', 'ilike', '%-INT')
-      .in('status', ['posted', 'confirmed', 'partially_paid']);
+    return (await fetchAllQueryPages(async (from, to) => {
+      let query = supabase
+        .from('invoices')
+        .select(
+          'id, invoice_number, issue_date, due_date, total_amount, paid_amount, status, type, party_id, parties(name, type), currency_code, exchange_rate'
+        )
+        .eq('company_id', companyId)
+        .eq('type', 'sale')
+        .neq('payment_method', 'cash')
+        .is('deleted_at', null)
+        .not('invoice_number', 'ilike', '%-INT')
+        .in('status', ['posted', 'confirmed', 'partially_paid']);
 
-    if (branchId) {
-      query = query.eq('branch_id', branchId);
-    }
+      if (branchId) {
+        query = query.eq('branch_id', branchId);
+      }
 
-    return (await query.order('due_date', { ascending: true })) as unknown as {
+      const firstOrdered = query.order('due_date', { ascending: true });
+      return await runOrderedRangeQuery(firstOrdered, from, to);
+    })) as unknown as {
       data: Array<{
         id: string;
         invoice_number: string | null;
@@ -326,96 +406,128 @@ export const reportsApi = {
    * so Debt Aging deducts unallocated bonds and credit returns per AGENTS.md Rule 3.
    */
   getDebtAgingCredits: async (companyId: string, branchId?: string | null) => {
-    let returnsQuery = supabase
-      .from('invoices')
-      .select('id, party_id, total_amount, paid_amount, currency_code, exchange_rate')
-      .eq('company_id', companyId)
-      .in('type', ['sale_return', 'return_sale'])
-      .neq('payment_method', 'cash')
-      .is('deleted_at', null)
-      .not('invoice_number', 'ilike', '%-INT')
-      .in('status', ['posted', 'confirmed', 'partially_paid']);
-
-    if (branchId) {
-      returnsQuery = returnsQuery.eq('branch_id', branchId);
+    interface CreditReturnRow {
+      id: string;
+      party_id: string | null;
+      total_amount: number;
+      paid_amount: number;
+      currency_code: string | null;
+      exchange_rate: number | null;
     }
-
-    let receiptsQuery = supabase
-      .from('payments')
-      .select('id, party_id, amount, currency_code, exchange_rate, parties!inner(type)')
-      .eq('company_id', companyId)
-      .eq('type', 'receipt')
-      .eq('status', 'posted')
-      .is('deleted_at', null)
-      .in('parties.type', ['customer', 'both']);
-
-    if (branchId) {
-      receiptsQuery = receiptsQuery.eq('branch_id', branchId);
-    }
-
-    const [returnsRes, receiptsRes] = await Promise.all([returnsQuery, receiptsQuery]);
-    if (returnsRes.error) return { creditReturns: [], unallocatedReceipts: [], error: returnsRes.error };
-    if (receiptsRes.error) return { creditReturns: [], unallocatedReceipts: [], error: receiptsRes.error };
-
-    const receiptRows = (receiptsRes.data || []) as Array<{
+    interface ReceiptRow {
       id: string;
       party_id: string | null;
       amount: number;
       currency_code: string | null;
       exchange_rate: number | null;
-    }>;
+    }
 
-    const allocMap = new Map<string, number>();
-    if (receiptRows.length > 0) {
-      const paymentIds = receiptRows.map(r => r.id);
-      const { data: allocRows, error: allocError } = await supabase
-        .from('payment_allocations')
-        .select('payment_id, amount')
-        .eq('company_id', companyId)
-        .is('deleted_at', null)
-        .in('payment_id', paymentIds);
+    const [returnsRes, receiptsRes] = await Promise.all([
+      fetchAllQueryPages<CreditReturnRow>(async (from, to) => {
+        let returnsQuery = supabase
+          .from('invoices')
+          .select('id, party_id, total_amount, paid_amount, currency_code, exchange_rate')
+          .eq('company_id', companyId)
+          .in('type', ['sale_return', 'return_sale'])
+          .neq('payment_method', 'cash')
+          .is('deleted_at', null)
+          .not('invoice_number', 'ilike', '%-INT')
+          .in('status', ['posted', 'confirmed', 'partially_paid']);
 
-      if (allocError) return { creditReturns: [], unallocatedReceipts: [], error: allocError };
+        if (branchId !== undefined && branchId !== null && branchId !== '') {
+          returnsQuery = returnsQuery.eq('branch_id', branchId);
+        }
 
-      for (const a of (allocRows || []) as Array<{ payment_id: string; amount: number }>) {
-        allocMap.set(a.payment_id, (allocMap.get(a.payment_id) ?? 0) + (a.amount ?? 0));
-      }
+        return await runOrderedRangeQuery<CreditReturnRow>(
+          returnsQuery.order('id', { ascending: true }),
+          from,
+          to,
+          ''
+        );
+      }),
+      fetchAllQueryPages<ReceiptRow>(async (from, to) => {
+        let receiptsQuery = supabase
+          .from('payments')
+          .select('id, party_id, amount, currency_code, exchange_rate, parties!inner(type)')
+          .eq('company_id', companyId)
+          .eq('type', 'receipt')
+          .eq('status', 'posted')
+          .is('deleted_at', null)
+          .in('parties.type', ['customer', 'both']);
+
+        if (branchId !== undefined && branchId !== null && branchId !== '') {
+          receiptsQuery = receiptsQuery.eq('branch_id', branchId);
+        }
+
+        return await runOrderedRangeQuery<ReceiptRow>(
+          receiptsQuery.order('id', { ascending: true }),
+          from,
+          to,
+          ''
+        );
+      }),
+    ]);
+
+    if (returnsRes.error !== null && returnsRes.error !== undefined) {
+      return {
+        creditReturns: [],
+        unallocatedReceipts: [],
+        error: returnsRes.error as { message: string },
+      };
+    }
+    if (receiptsRes.error !== null && receiptsRes.error !== undefined) {
+      return {
+        creditReturns: [],
+        unallocatedReceipts: [],
+        error: receiptsRes.error as { message: string },
+      };
+    }
+
+    const { allocMap, allocError } = await fetchReceiptAllocationTotals(
+      companyId,
+      receiptsRes.data.map(r => r.id)
+    );
+    if (allocError !== null) {
+      return {
+        creditReturns: [],
+        unallocatedReceipts: [],
+        error: allocError,
+      };
     }
 
     // payments.amount is in DOCUMENT currency, whereas payment_allocations.amount is in BASE currency (SAR).
     // Convert payment amount to SAR first before subtracting SAR allocations to prevent YER/SAR unit mismatch.
-    const unallocatedReceipts = receiptRows
+    const unallocatedReceipts = receiptsRes.data
       .map(r => {
-        let paymentBaseSar = Number(r.amount || 0);
+        const curr = (r.currency_code ?? 'SAR').toUpperCase().trim();
+        let paymentBaseSar = 0;
         try {
           paymentBaseSar = toBaseCurrency({
-            amount: r.amount || 0,
-            currency_code: r.currency_code ?? 'SAR',
-            exchange_rate: r.exchange_rate ?? 1,
+            amount: r.amount,
+            currency_code: curr,
+            exchange_rate: curr === 'SAR' ? (r.exchange_rate ?? 1) : r.exchange_rate,
           });
-        } catch {
-          paymentBaseSar = Number(r.amount || 0);
+        } catch (convErr) {
+          logger.error(
+            'reportsApi',
+            `Invalid FX rate for unallocated receipt party=${r.party_id} currency=${curr}:`,
+            convErr
+          );
+          return null;
         }
         return {
           party_id: r.party_id,
           unallocated_amount: Math.max(0, paymentBaseSar - (allocMap.get(r.id) ?? 0)),
-          currency_code: 'SAR' as string | null,
-          exchange_rate: 1 as number | null,
+          currency_code: 'SAR' as const,
+          exchange_rate: 1,
         };
       })
-      .filter(r => r.unallocated_amount > 0.01);
+      .filter((r): r is NonNullable<typeof r> => r !== null && r.unallocated_amount > 0.01);
 
     return {
-      creditReturns: (returnsRes.data || []) as Array<{
-        id: string;
-        party_id: string | null;
-        total_amount: number;
-        paid_amount: number;
-        currency_code: string | null;
-        exchange_rate: number | null;
-      }>,
+      creditReturns: returnsRes.data,
       unallocatedReceipts,
-      error: null,
+      error: null as { message: string } | null,
     };
   },
 
@@ -426,23 +538,26 @@ export const reportsApi = {
   ) => {
     // [CROSS-BRANCH FIX] Exclude internal cross-branch invoices (suffixed -INT)
     // from daily sales totals to prevent double-counting revenue.
-    let query = supabase
-      .from('invoices')
-      .select(
-        'id, invoice_number, issue_date, total_amount, total_document_amount, status, type, party_id, parties(name), exchange_rate, currency_code'
-      )
-      .eq('company_id', companyId)
-      .in('type', ['sale', 'sale_return', 'return_sale'])
-      .neq('status', 'void')
-      .is('deleted_at', null)
-      .not('invoice_number', 'ilike', '%-INT')
-      .gte('issue_date', fromDateISO);
+    return (await fetchAllQueryPages(async (from, to) => {
+      let query = supabase
+        .from('invoices')
+        .select(
+          'id, invoice_number, issue_date, total_amount, total_document_amount, status, type, party_id, parties(name), exchange_rate, currency_code'
+        )
+        .eq('company_id', companyId)
+        .in('type', ['sale', 'sale_return', 'return_sale'])
+        .neq('status', 'void')
+        .is('deleted_at', null)
+        .not('invoice_number', 'ilike', '%-INT')
+        .gte('issue_date', fromDateISO);
 
-    if (branchId) {
-      query = query.eq('branch_id', branchId);
-    }
+      if (branchId) {
+        query = query.eq('branch_id', branchId);
+      }
 
-    return (await query.order('issue_date', { ascending: false })) as unknown as {
+      const firstOrdered = query.order('issue_date', { ascending: false });
+      return await runOrderedRangeQuery(firstOrdered, from, to);
+    })) as unknown as {
       data: Array<{
         id: string;
         invoice_number: string | null;
@@ -479,29 +594,36 @@ export const reportsApi = {
     fromDateISO: string,
     branchId?: string | null
   ) => {
-    let query = supabase
-      .from('journal_entry_lines')
-      .select(
-        `
+    const res = await fetchAllQueryPages<any>(async (from, to) => {
+      let query = supabase
+        .from('journal_entry_lines')
+        .select(
+          `
           id, debit_amount, credit_amount, description, branch_id,
           account:accounts!inner(id, code, name_ar, type),
           journal:journal_entries!inner(id, entry_date, status, company_id, branch_id, reference_type)
         `
-      )
-      .eq('journal.company_id', companyId)
-      .eq('journal.status', 'posted')
-      .is('deleted_at', null)
-      .is('journal.deleted_at', null)
-      .eq('account.type', 'expense')
-      .neq('account.code', '5100')
-      .not('account.code', 'like', '51%')
-      .gte('journal.entry_date', fromDateISO);
+        )
+        .eq('journal.company_id', companyId)
+        .eq('journal.status', 'posted')
+        .is('deleted_at', null)
+        .is('journal.deleted_at', null)
+        .eq('account.type', 'expense')
+        .neq('account.code', '5100')
+        .not('account.code', 'like', '51%')
+        .gte('journal.entry_date', fromDateISO);
 
-    if (branchId) {
-      query = query.eq('journal.branch_id', branchId);
-    }
+      if (branchId) {
+        query = query.eq('journal.branch_id', branchId);
+      }
 
-    const res = await query;
+      return await runOrderedRangeQuery(
+        query.order('id', { ascending: true }),
+        from,
+        to,
+        ''
+      );
+    });
     if (res.error || !Array.isArray(res.data)) {
       return res;
     }

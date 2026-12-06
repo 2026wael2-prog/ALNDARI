@@ -62,7 +62,7 @@ const AgingBucketCard: React.FC<{
       <div className="flex items-center gap-1.5">
         <span className={cn('h-2.5 w-2.5 rounded-sm', barCls)} />
         <span className="font-black text-black dark:text-slate-100">{label}</span>
-        <span className="rounded bg-white px-1.5 py-0.2 font-mono text-[9.5px] font-bold text-black/75 dark:bg-slate-800 dark:text-slate-300">
+        <span className="rounded bg-white px-1.5 py-0.2 font-mono text-[10px] font-bold text-black/75 dark:bg-slate-800 dark:text-slate-300">
           مخصص {eclRate}
         </span>
       </div>

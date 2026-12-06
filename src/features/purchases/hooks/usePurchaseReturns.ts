@@ -73,7 +73,7 @@ export const useCreatePurchaseReturn = (): UseMutationResult<unknown, unknown, C
       void queryClient.invalidateQueries({ queryKey: ['purchases'] });
       void queryClient.invalidateQueries({ queryKey: ['products'] });
       void queryClient.invalidateQueries({ queryKey: ['accounts'] });
-      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard_raw_data'] });
     },
     onError: (error: unknown) => {
       showToast(parseError(error).message, 'error');

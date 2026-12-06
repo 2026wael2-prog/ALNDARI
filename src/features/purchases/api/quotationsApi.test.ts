@@ -2,10 +2,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { purchaseQuotationsApi } from './quotationsApi';
 import type { CreatePurchaseQuotationDTO } from '../types/quotation';
 
-const { mockFrom } = vi.hoisted(() => ({ mockFrom: vi.fn() }));
+const { mockFrom, mockRpc } = vi.hoisted(() => ({ mockFrom: vi.fn(), mockRpc: vi.fn() }));
 const { mockGenerateNumber } = vi.hoisted(() => ({ mockGenerateNumber: vi.fn() }));
 
-vi.mock('../../../lib/supabaseClient', () => ({ supabase: { from: mockFrom } }));
+vi.mock('../../../lib/supabaseClient', () => ({ supabase: { from: mockFrom, rpc: mockRpc } }));
 vi.mock('../../../lib/quotationNumbering', () => ({
   generateQuotationNumber: mockGenerateNumber,
 }));
@@ -58,6 +58,28 @@ describe('purchaseQuotationsApi.createQuotation — atomic write & safe numberin
   beforeEach(() => {
     vi.clearAllMocks();
     mockGenerateNumber.mockResolvedValue('QP-0042');
+    mockRpc.mockResolvedValue({
+      data: null,
+      error: { code: 'PGRST202', message: 'Could not find the function' },
+    });
+  });
+
+  it('uses atomic create_purchase_quotation_v1 RPC when available without touching tables directly', async () => {
+    const rpcCreated = { id: 'q-rpc-1', quotation_number: 'QP-0042', rfq_group_id: 'rfq-rpc' };
+    mockRpc.mockResolvedValueOnce({ data: rpcCreated, error: null });
+
+    const result = await purchaseQuotationsApi.createQuotation('comp-1', 'user-1', baseDto());
+
+    expect(mockRpc).toHaveBeenCalledWith(
+      'create_purchase_quotation_v1',
+      expect.objectContaining({
+        p_company_id: 'comp-1',
+        p_party_id: 'party-1',
+        p_quotation_number: 'QP-0042',
+      })
+    );
+    expect(mockFrom).not.toHaveBeenCalled();
+    expect(result).toEqual(rpcCreated);
   });
 
   it('inserts header into quotations and items into quotation_items', async () => {

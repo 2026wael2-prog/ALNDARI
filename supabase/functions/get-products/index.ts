@@ -29,7 +29,7 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: 'Missing authorization header' }, 401, req);
     }
 
-    // Create Supabase client with user's auth
+    // Create Supabase client with user's auth and explicitly validate JWT
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_ANON_KEY') ?? '',
@@ -39,6 +39,11 @@ Deno.serve(async (req) => {
         },
       }
     );
+
+    const { data: { user }, error: authErr } = await supabaseClient.auth.getUser();
+    if (authErr || !user) {
+      return jsonResponse({ error: 'Unauthorized' }, 401, req);
+    }
 
     // Get query parameters
     const url = new URL(req.url);
@@ -67,17 +72,12 @@ Deno.serve(async (req) => {
 
     if (error) {
       console.error('Database error:', error);
-      return jsonResponse({
-        error: 'Database error',
-        details: error.message,
-        hint: error.hint,
-        code: error.code,
-      }, 500, req);
+      return jsonResponse({ error: 'Failed to retrieve products' }, 500, req);
     }
 
     return jsonResponse({ data, count, limit, offset }, 200, req);
   } catch (err) {
     console.error('Unexpected error:', err);
-    return jsonResponse({ error: 'Internal server error', message: err.message }, 500, req);
+    return jsonResponse({ error: 'Internal server error' }, 500, req);
   }
 });

@@ -1,12 +1,15 @@
 import { supabase } from '../../../lib/supabaseClient';
+import { fetchAllQueryPages, runOrderedRangeQuery } from '../../../core/utils/dataFetching';
 
 /** Analytics and reporting functions */
 export const analyticsApi = {
   getInventoryAnalytics: async (companyId: string, from?: string, to?: string) => {
-    let query = supabase
-      .from('invoice_items')
-      .select(
-        `
+    return await fetchAllQueryPages<Record<string, unknown>>(async (rangeFrom, rangeTo) => {
+      let query = supabase
+        .from('invoice_items')
+        .select(
+          `
+        id,
         quantity,
         unit_price,
         total,
@@ -14,20 +17,26 @@ export const analyticsApi = {
         products!inner(id, name_ar, sku, purchase_price, cost_price),
         invoices!inner(id, issue_date, type, status)
       `
-      )
-      .eq('invoices.company_id', companyId)
-      .is('invoices.deleted_at', null)
-      .neq('invoices.status', 'void')
-      .in('invoices.type', ['sale', 'sale_return', 'return_sale', 'sales_return']);
+        )
+        .eq('invoices.company_id', companyId)
+        .is('invoices.deleted_at', null)
+        .neq('invoices.status', 'void')
+        .in('invoices.type', ['sale', 'sale_return', 'return_sale', 'sales_return']);
 
-    if (from) {
-      query = query.gte('invoices.issue_date', from);
-    }
-    if (to) {
-      query = query.lte('invoices.issue_date', to);
-    }
+      if (from) {
+        query = query.gte('invoices.issue_date', from);
+      }
+      if (to) {
+        query = query.lte('invoices.issue_date', to);
+      }
 
-    return await query;
+      return await runOrderedRangeQuery<Record<string, unknown>>(
+        query.order('id', { ascending: true }),
+        rangeFrom,
+        rangeTo,
+        ''
+      );
+    });
   },
 
   getDeadStock: async (companyId: string, daysThreshold: number) => {
@@ -38,19 +47,31 @@ export const analyticsApi = {
   },
 
   getProductAnalytics: async (productId: string) => {
-    const { data, error } = await supabase
-      .from('invoice_items')
-      .select(
-        `
+    const { data, error } = await fetchAllQueryPages<Record<string, unknown>>(
+      async (rangeFrom, rangeTo) => {
+      const q = supabase
+        .from('invoice_items')
+        .select(
+          `
+                id,
                 quantity,
                 total,
                 cost_price,
                 invoices!inner(issue_date, type, status, currency_code, exchange_rate)
             `
-      )
-      .eq('product_id', productId)
-      .is('invoices.deleted_at', null)
-      .in('invoices.status', ['posted', 'paid', 'confirmed', 'partially_paid']);
+        )
+        .eq('product_id', productId)
+        .is('invoices.deleted_at', null)
+        .in('invoices.status', ['posted', 'paid', 'confirmed', 'partially_paid'])
+        .order('id', { ascending: true });
+
+      return await runOrderedRangeQuery<Record<string, unknown>>(
+        q,
+        rangeFrom,
+        rangeTo,
+        ''
+      );
+    });
 
     if (error) return { data: null, error };
 

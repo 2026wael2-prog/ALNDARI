@@ -20,19 +20,29 @@ export const CustomerBranchBar: React.FC<CustomerBranchBarProps> = ({ partyType 
   const { branchId, branchName, canSwitchBranches, activeBranches, selectCustomerBranch } =
     useCustomerBranchScope();
 
-  if (partyType !== 'customer' || activeBranches.length === 0) {
+  if (
+    !['customer', 'supplier', 'both'].includes(partyType) ||
+    activeBranches.length === 0
+  ) {
     return null;
   }
+
+  const scopeLabel =
+    partyType === 'customer'
+      ? 'عملاء الفرع:'
+      : partyType === 'supplier'
+        ? 'موردو الفرع:'
+        : 'أطراف الفرع:';
 
   return (
     <div
       className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200/80 bg-white/80 px-3 py-1.5 text-xs dark:border-slate-800 dark:bg-slate-900/70"
-      aria-label="نطاق فرع العملاء"
+      aria-label="نطاق فرع الأطراف"
     >
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 dark:text-slate-400">
           <Building2 size={13} className="text-emerald-600 dark:text-emerald-400" />
-          <span>عملاء الفرع:</span>
+          <span>{scopeLabel}</span>
         </span>
 
         {canSwitchBranches && activeBranches.length > 1 ? (
@@ -69,7 +79,7 @@ export const CustomerBranchBar: React.FC<CustomerBranchBarProps> = ({ partyType 
       </div>
 
       <span className="hidden text-[10px] font-semibold text-slate-400 sm:inline">
-        عزل تام — يتم عرض عملاء الفرع المحدد فقط
+        عزل تام — يتم عرض أطراف الفرع المحدد فقط
       </span>
     </div>
   );

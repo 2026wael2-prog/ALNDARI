@@ -19,6 +19,61 @@ window.addEventListener('vite:preloadError', _event => {
   }
 });
 
+interface SupabaseErrorBody {
+  code?: string | undefined;
+  message?: string | undefined;
+  details?: string | undefined;
+  name?: string | undefined;
+}
+
+const isSupabaseUrl = (input: RequestInfo | URL | undefined): boolean =>
+  typeof input === 'string' &&
+  (input.includes('supabase') || input.includes('rest/v1') || input.includes('rpc/'));
+
+const handleFailedSupabaseResponse = async (response: Response): Promise<Response> => {
+  try {
+    const raw = (await response.clone().json()) as SupabaseErrorBody | null;
+    if (raw === null || typeof raw !== 'object') {
+      return response;
+    }
+    const hasErrorShape =
+      (raw.code !== undefined && raw.code !== '') ||
+      (raw.message !== undefined && raw.message !== '') ||
+      (raw.details !== undefined && raw.details !== '');
+    if (!hasErrorShape) {
+      return response;
+    }
+
+    const msg = raw.message ?? '';
+    const isAbort = msg.toLowerCase().includes('abort') || raw.name === 'AbortError';
+    if (!isAbort) {
+      logger.error('DB_ERROR', 'Supabase request failed', {
+        status: response.status,
+        code: raw.code,
+        message: raw.message,
+      });
+    }
+
+    const shouldMask =
+      response.status >= 500 &&
+      (raw.code === undefined || raw.code === '') &&
+      !/[\u0600-\u06FF]/.test(msg) &&
+      !isAbort;
+
+    const payload: SupabaseErrorBody = shouldMask
+      ? { ...raw, message: 'حدث خطأ غير متوقع أثناء معالجة البيانات، المرجو المحاولة لاحقاً.' }
+      : raw;
+
+    return new Response(JSON.stringify(payload), {
+      status: response.status,
+      statusText: response.statusText,
+      headers: response.headers,
+    });
+  } catch {
+    return response;
+  }
+};
+
 // --- Production: Security & Error Masking ---
 if (import.meta.env.PROD) {
   // 1. Suppress console.log and disable debug output to prevent data leakage
@@ -28,45 +83,11 @@ if (import.meta.env.PROD) {
   console.debug = () => undefined;
 
   // 2. Intercept fetch to mask PG errors from Supabase RPC / PostgREST
-  const originalFetch = window.fetch;
-  window.fetch = async (...args) => {
-    const response = await originalFetch(...args);
-
-    if (
-      !response.ok &&
-      args[0] &&
-      typeof args[0] === 'string' &&
-      (args[0].includes('supabase') || args[0].includes('rest/v1') || args[0].includes('rpc/'))
-    ) {
-      // It's a failed Supabase request
-      const cloned = response.clone();
-      try {
-        const data = await cloned.json();
-        if (data && (data.code || data.message || data.details)) {
-          const msg = String(data.message || '');
-          const isAbort = msg.toLowerCase().includes('abort') || data.name === 'AbortError';
-
-          if (!isAbort) {
-            // Log silently in debug mode as intended
-            logger.debug('DB_ERROR_SILENT', 'Underlying database error intercepted', data);
-          }
-
-          // احتفظ برسائل استثناءات دوالنا الداخلية العربية (RAISE EXCEPTION '...')
-          // فهي مقصودة ومفهومة للمستخدم (مثل 'لا يوجد مستودع للفرع')،
-          // وقم فقط بتغطية الأخطاء التقنية الداخلية (Postgres/PostgREST بالإنجليزية).
-          if (!/[\u0600-\u06FF]/.test(String(data.message ?? '')) && !isAbort) {
-            // Modify the response body to return a generic message
-            data.message = 'حدث خطأ غير متوقع أثناء معالجة البيانات، المرجو المحاولة لاحقاً.';
-          }
-          return new Response(JSON.stringify(data), {
-            status: response.status,
-            statusText: response.statusText,
-            headers: response.headers,
-          });
-        }
-      } catch {
-        // Ignore parsing errors
-      }
+  const originalFetch = window.fetch.bind(window);
+  window.fetch = async (input, init) => {
+    const response = await originalFetch(input, init);
+    if (!response.ok && isSupabaseUrl(input)) {
+      return handleFailedSupabaseResponse(response);
     }
     return response;
   };

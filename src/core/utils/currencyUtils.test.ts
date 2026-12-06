@@ -4,6 +4,7 @@ import {
   convertFromBaseCurrency,
   convertCurrency,
   toBaseCurrency,
+  sumInBaseCurrency,
   formatCurrency,
   parseCurrency,
   parseNumberFlexible,
@@ -65,6 +66,16 @@ describe('currencyUtils', () => {
 
     it('defaults missing rate to 1 and missing currency to SAR', () => {
       expect(toBaseCurrency({ amount: 100 })).toBe(100);
+    });
+
+    it('throws CurrencyError when foreign currency is missing exchange_rate (prevents 410x YER inflation)', () => {
+      expect(() =>
+        toBaseCurrency({
+          amount: 41000,
+          currency_code: 'YER',
+          exchange_rate: null,
+        })
+      ).toThrow(CurrencyError);
     });
 
     it('throws CurrencyError instead of silently returning the raw amount for a zero rate', () => {
@@ -411,6 +422,17 @@ describe('currencyUtils', () => {
 
     it('falls back to 3.75 for USD when no rate configured', () => {
       expect(resolveAutoExchangeRate('USD', [])).toBe(3.75);
+    });
+  });
+
+  describe('sumInBaseCurrency', () => {
+    it('sums mixed SAR, USD, and YER amounts with decimal precision and exchange_operator', () => {
+      const total = sumInBaseCurrency([
+        { amount: 100, currency_code: 'SAR', exchange_rate: 1 },
+        { amount: 100, currency_code: 'USD', exchange_rate: 3.75, exchange_operator: 'multiply' },
+        { amount: 41000, currency_code: 'YER', exchange_rate: 410, exchange_operator: 'divide' },
+      ]);
+      expect(total).toBe(575);
     });
   });
 });

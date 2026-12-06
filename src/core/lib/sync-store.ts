@@ -8,15 +8,22 @@ export interface PendingMutation {
   timestamp: number;
   retryCount: number;
   metadata?: {
+    idempotencyKey?: string;
     version?: string | number;
     last_updated_at?: string;
   };
 }
 
+export interface DeadLetterMutation extends PendingMutation {
+  archivedAt: string;
+  reason: string;
+}
+
 const STORAGE_KEY = 'alzhra-pending-sync';
+export const DEAD_LETTER_STORAGE_KEY = 'alzhra-sync-dead-letter';
 export const SYNC_STORE_CHANGED_EVENT = 'alzhra-sync-store-changed';
 
-function notifySyncStoreChanged() {
+function notifySyncStoreChanged(): void {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(SYNC_STORE_CHANGED_EVENT));
   }
@@ -24,48 +31,58 @@ function notifySyncStoreChanged() {
 
 export const syncStore = {
   /**
-   * Enqueue a new mutation for background sync.
+   * Atomically enqueue a new mutation for background sync inside one IndexedDB update.
    *
    * Identical pending mutations (same `mutationKey` and same `variables`)
-   * are de-duplicated: retrying the same offline action must not enqueue a
-   * second entry that would later execute the operation twice.
+   * are de-duplicated atomically to avoid TOCTOU duplicates on rapid clicks.
    */
   async enqueue(mutation: Omit<PendingMutation, 'id' | 'timestamp' | 'retryCount'>) {
     const key = JSON.stringify(mutation.mutationKey);
     const variables = JSON.stringify(mutation.variables);
-
-    const existing = await this.getPending();
-    const duplicate = existing.find(
-      m => JSON.stringify(m.mutationKey) === key && JSON.stringify(m.variables) === variables
-    );
-    if (duplicate) {
-      logger.info('SyncStore', `Duplicate pending mutation skipped: ${duplicate.id}`);
-      return duplicate.id;
-    }
-
-    const id = crypto.randomUUID();
-    const newEntry: PendingMutation = {
-      ...mutation,
-      id,
-      timestamp: Date.now(),
-      retryCount: 0,
-    };
+    const candidateId: string = crypto.randomUUID();
+    let resolvedId: string = candidateId;
+    let wasDuplicate = false;
 
     await update(STORAGE_KEY, (val: PendingMutation[] | undefined) => {
-      const list = val || [];
+      const list = val ?? [];
+      const duplicate = list.find(
+        m => JSON.stringify(m.mutationKey) === key && JSON.stringify(m.variables) === variables
+      );
+      if (duplicate) {
+        resolvedId = duplicate.id;
+        wasDuplicate = true;
+        return list;
+      }
+
+      const idempotencyKey = mutation.metadata?.idempotencyKey ?? candidateId;
+      const newEntry: PendingMutation = {
+        ...mutation,
+        id: candidateId,
+        timestamp: Date.now(),
+        retryCount: 0,
+        metadata: {
+          ...(mutation.metadata ?? {}),
+          idempotencyKey,
+        },
+      };
       return [...list, newEntry];
     });
 
+    if (wasDuplicate as boolean) {
+      logger.info('SyncStore', `Duplicate pending mutation skipped: ${resolvedId}`);
+      return resolvedId;
+    }
+
     notifySyncStoreChanged();
-    logger.info('SyncStore', `Enqueued mutation: ${id}`, { key: mutation.mutationKey });
-    return id;
+    logger.info('SyncStore', `Enqueued mutation: ${resolvedId}`, { key: mutation.mutationKey });
+    return resolvedId;
   },
 
   /**
    * Get all pending mutations
    */
   async getPending(): Promise<PendingMutation[]> {
-    return (await get(STORAGE_KEY)) || [];
+    return (await get(STORAGE_KEY)) ?? [];
   },
 
   /**
@@ -92,10 +109,76 @@ export const syncStore = {
   },
 
   /**
+   * Archive a fatally failed or exhausted mutation into dead-letter storage
+   * and remove it from the pending queue atomically.
+   */
+  async moveToDeadLetter(mutation: PendingMutation, reason: string) {
+    const entry: DeadLetterMutation = {
+      ...mutation,
+      archivedAt: new Date().toISOString(),
+      reason,
+    };
+
+    await update(DEAD_LETTER_STORAGE_KEY, (val: DeadLetterMutation[] | undefined) => {
+      const list = val ?? [];
+      const filtered = list.filter(item => item.id !== mutation.id);
+      return [...filtered, entry].slice(-50);
+    });
+
+    await update(STORAGE_KEY, (val: PendingMutation[] | undefined) => {
+      if (!val) return [];
+      return val.filter(m => m.id !== mutation.id);
+    });
+
+    notifySyncStoreChanged();
+    logger.warn('SyncStore', `Moved mutation ${mutation.id} to dead-letter: ${reason}`);
+  },
+
+  async getDeadLetter(): Promise<DeadLetterMutation[]> {
+    return (await get(DEAD_LETTER_STORAGE_KEY)) ?? [];
+  },
+
+  async retryDeadLetter(id: string): Promise<boolean> {
+    let target: DeadLetterMutation | undefined;
+    await update(DEAD_LETTER_STORAGE_KEY, (val: DeadLetterMutation[] | undefined) => {
+      const list = val ?? [];
+      target = list.find(item => item.id === id);
+      return list.filter(item => item.id !== id);
+    });
+
+    if (!target) return false;
+
+    const { archivedAt: _archivedAt, reason: _reason, ...rest } = target;
+    const restored: PendingMutation = {
+      ...rest,
+      retryCount: 0,
+      timestamp: Date.now(),
+    };
+
+    await update(STORAGE_KEY, (val: PendingMutation[] | undefined) => {
+      const list = val ?? [];
+      if (list.some(m => m.id === restored.id)) return list;
+      return [...list, restored];
+    });
+
+    notifySyncStoreChanged();
+    return true;
+  },
+
+  async removeDeadLetter(id: string): Promise<void> {
+    await update(DEAD_LETTER_STORAGE_KEY, (val: DeadLetterMutation[] | undefined) => {
+      if (!val) return [];
+      return val.filter(item => item.id !== id);
+    });
+    notifySyncStoreChanged();
+  },
+
+  /**
    * Clear all pending mutations (dangerous!)
    */
   async clear() {
     await del(STORAGE_KEY);
+    await del(DEAD_LETTER_STORAGE_KEY);
     notifySyncStoreChanged();
   },
 };

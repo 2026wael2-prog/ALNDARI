@@ -87,7 +87,7 @@ export const CustomerCreditAlertCard: React.FC<Props> = ({
                   {formatCurrency(resolved.primaryAmount, resolved.primaryCurrency)}
                 </span>
                 {resolved.convertedEquivalent && (
-                  <span dir="ltr" className="mr-1 font-mono text-[9.5px] opacity-85">
+                  <span dir="ltr" className="mr-1 font-mono text-[10px] opacity-85">
                     (≈ {formatCurrency(resolved.convertedEquivalent.amount, resolved.convertedEquivalent.currency)})
                   </span>
                 )}
@@ -103,7 +103,7 @@ export const CustomerCreditAlertCard: React.FC<Props> = ({
                   {formatCurrency(Math.abs(resolved.primaryAmount), resolved.primaryCurrency)}
                 </span>
                 {resolved.convertedEquivalent && (
-                  <span dir="ltr" className="mr-1 font-mono text-[9.5px] opacity-85">
+                  <span dir="ltr" className="mr-1 font-mono text-[10px] opacity-85">
                     (≈ {formatCurrency(Math.abs(resolved.convertedEquivalent.amount), resolved.convertedEquivalent.currency)})
                   </span>
                 )}

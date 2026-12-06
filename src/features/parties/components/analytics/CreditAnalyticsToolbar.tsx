@@ -173,7 +173,7 @@ const QuickFilterStrip: React.FC<{
             <span>{chip.label}</span>
             <span
               className={cn(
-                'rounded-full px-1.5 font-mono text-[9.5px]',
+                'rounded-full px-1.5 font-mono text-[10px]',
                 active ? 'bg-white/25 text-white' : 'bg-white text-black dark:bg-slate-900 dark:text-slate-200'
               )}
             >

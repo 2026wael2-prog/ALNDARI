@@ -53,7 +53,7 @@ const ProductDetailModal: React.FC<Props> = ({ product, onClose, onEdit, onDelet
 
     const handlePrint = () => {
         const style = document.createElement('style');
-        style.innerHTML = `
+        style.textContent = `
             @media print {
                 body * { visibility: hidden !important; }
                 #print-area, #print-area * { visibility: visible !important; }
@@ -64,7 +64,9 @@ const ProductDetailModal: React.FC<Props> = ({ product, onClose, onEdit, onDelet
         document.head.appendChild(style);
         window.print();
         setTimeout(() => {
-            document.head.removeChild(style);
+            if (style.parentNode) {
+                style.parentNode.removeChild(style);
+            }
         }, 1000);
     };
 

@@ -1,30 +1,18 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { buildCorsHeaders } from '../_shared/cors.ts';
+import { safeOutboundFetch, SsrfBlockedError } from '../_shared/ssrf.ts';
 
-// ============================================================
-// debt-reminder-dispatch - Al-Jaafari Smart ERP (S3)
-// ============================================================
-// Drains public.debt_reminder_queue and sends through the channel each row asks
-// for: WhatsApp (Meta Cloud API or CallMeBot) or SMS (generic HTTP gateway).
-// Every result is written back through log_debt_reminder_result, which also
-// writes the honest debt_message_log row (delivery_status sent/failed).
-//
-// Callers:
-//   * cron_dispatch_debt_reminders() with the service_role key -> all companies
-//   * the app with a user JWT + {company_id}                   -> that company only
-// ============================================================
+const corsFor = (req: Request) =>
+  buildCorsHeaders(req.headers.get('Origin'), {
+    methods: 'POST, OPTIONS',
+    headers: 'authorization, x-client-info, apikey, content-type, x-application-name',
+  });
 
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers':
-    'authorization, x-client-info, apikey, content-type, x-application-name',
-};
-
-const json = (payload: unknown, status = 200): Response =>
+const json = (payload: unknown, status = 200, req?: Request): Response =>
   new Response(JSON.stringify(payload), {
     status,
-    headers: { ...cors, 'Content-Type': 'application/json' },
+    headers: { ...(req ? corsFor(req) : {}), 'Content-Type': 'application/json' },
   });
 
 type SendResult = { ok: boolean; providerId?: string; error?: string };
@@ -80,7 +68,7 @@ async function sendWhatsApp(
         priority: String(options?.priority ?? 5),
         referenceId: options?.referenceId ?? '',
       });
-      const res = await fetch(endpoint, {
+      const res = await safeOutboundFetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: params.toString(),
@@ -92,23 +80,23 @@ async function sendWhatsApp(
         error?: string;
       } | null;
       if (!res.ok || (body?.sent !== 'true' && body?.sent !== true)) {
-        return { ok: false, error: body?.error ?? body?.message ?? `ultramsg ${res.status}` };
+        return { ok: false, error: `ultramsg ${res.status}` };
       }
       return { ok: true, providerId: String(body?.id ?? '') };
     }
 
     // 2) CallMeBot
     if (url.includes('api.callmebot.com')) {
-      const res = await fetch(
+      const res = await safeOutboundFetch(
         `${url}?phone=${encodeURIComponent(phone)}&text=${encodeURIComponent(text)}&apikey=${encodeURIComponent(key)}`
       );
       return res.ok
         ? { ok: true }
-        : { ok: false, error: `callmebot ${res.status}: ${(await res.text()).slice(0, 200)}` };
+        : { ok: false, error: `callmebot ${res.status}` };
     }
 
     // 3) Meta Cloud API / Standard Gateway
-    const res = await fetch(url, {
+    const res = await safeOutboundFetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
       body: JSON.stringify({
@@ -123,10 +111,13 @@ async function sendWhatsApp(
       error?: { message?: string };
     } | null;
     if (!res.ok) {
-      return { ok: false, error: body?.error?.message ?? `whatsapp ${res.status}` };
+      return { ok: false, error: `whatsapp ${res.status}` };
     }
     return { ok: true, providerId: body?.messages?.[0]?.id };
   } catch (err) {
+    if (err instanceof SsrfBlockedError) {
+      return { ok: false, error: 'blocked_unsafe_provider_url' };
+    }
     return { ok: false, error: `whatsapp exception: ${String(err)}` };
   }
 }
@@ -141,7 +132,7 @@ async function sendSms(
 ): Promise<SendResult> {
   if (!url || !key) return { ok: false, error: 'sms provider not configured' };
   try {
-    const res = await fetch(url, {
+    const res = await safeOutboundFetch(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -158,7 +149,7 @@ async function sendSms(
       }),
     });
     const raw = await res.text();
-    if (!res.ok) return { ok: false, error: `sms ${res.status}: ${raw.slice(0, 200)}` };
+    if (!res.ok) return { ok: false, error: `sms ${res.status}` };
     let providerId: string | undefined;
     try {
       const parsed = JSON.parse(raw) as Record<string, unknown>;
@@ -168,6 +159,9 @@ async function sendSms(
     }
     return { ok: true, providerId };
   } catch (err) {
+    if (err instanceof SsrfBlockedError) {
+      return { ok: false, error: 'blocked_unsafe_provider_url' };
+    }
     return { ok: false, error: `sms exception: ${String(err)}` };
   }
 }
@@ -184,11 +178,11 @@ interface QueueRow {
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsFor(req) });
 
   try {
     const authHeader = req.headers.get('Authorization');
-    if (!authHeader) return json({ error: 'Missing Authorization header' }, 401);
+    if (!authHeader) return json({ error: 'Missing Authorization header' }, 401, req);
 
     const url = Deno.env.get('SUPABASE_URL')!;
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -204,14 +198,14 @@ Deno.serve(async (req: Request) => {
         global: { headers: { Authorization: authHeader } },
       });
       const { data: userData } = await userClient.auth.getUser();
-      if (!userData?.user) return json({ error: 'Unauthorized' }, 401);
+      if (!userData?.user) return json({ error: 'Unauthorized' }, 401, req);
 
       const body = (await req.json().catch(() => ({}))) as {
         company_id?: string;
         limit?: number;
       };
       companyId = typeof body.company_id === 'string' ? body.company_id : null;
-      if (!companyId) return json({ error: 'company_id is required' }, 400);
+      if (!companyId) return json({ error: 'company_id is required' }, 400, req);
 
       const { data: role } = await userClient
         .from('user_company_roles')
@@ -222,7 +216,7 @@ Deno.serve(async (req: Request) => {
         .maybeSingle();
       const allowed = ['owner', 'admin', 'manager', 'accountant'];
       if (!role || !allowed.includes(String(role.role))) {
-        return json({ error: 'Forbidden' }, 403);
+        return json({ error: 'Forbidden' }, 403, req);
       }
       if (typeof body.limit === 'number') {
         limit = Math.min(Math.max(Math.trunc(body.limit), 1), 50);
@@ -233,7 +227,7 @@ Deno.serve(async (req: Request) => {
       p_limit: limit,
       ...(companyId ? { p_company_id: companyId } : {}),
     });
-    if (error) return json({ error: error.message }, 500);
+    if (error) return json({ error: error.message }, 500, req);
 
     const rows = (data ?? []) as QueueRow[];
     let sent = 0;
@@ -293,8 +287,8 @@ Deno.serve(async (req: Request) => {
       else failed += 1;
     }
 
-    return json({ processed: rows.length, sent, failed, skipped });
+    return json({ processed: rows.length, sent, failed, skipped }, 200, req);
   } catch (err) {
-    return json({ error: String(err) }, 500);
+    return json({ error: String(err) }, 500, req);
   }
 });

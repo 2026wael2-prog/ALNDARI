@@ -227,10 +227,24 @@ export const debtMessagingApi = {
   upsertOpeningBalance: async (
     payload: PartyOpeningBalanceInsert
   ): Promise<PartyOpeningBalance> => {
+    const rpcRes = await (supabase.rpc as Function)('upsert_party_opening_balance_v1', {
+      p_company_id: payload.company_id,
+      p_party_id: payload.party_id,
+      p_amount: payload.amount,
+      p_currency_code: payload.currency_code ?? 'SAR',
+      p_direction: payload.direction ?? 'debit',
+      p_entry_date: payload.entry_date ?? new Date().toISOString().slice(0, 10),
+      p_notes: payload.notes ?? null,
+      p_branch_id: payload.branch_id ?? null,
+    });
+    if (rpcRes.error) throw rpcRes.error;
+
     const { data, error } = await supabase
       .from('party_opening_balances')
-      .upsert(payload, { onConflict: 'company_id,party_id,currency_code' })
-      .select()
+      .select('*')
+      .eq('company_id', payload.company_id)
+      .eq('party_id', payload.party_id)
+      .eq('currency_code', (payload.currency_code ?? 'SAR').toUpperCase())
       .single();
     if (error) throw error;
     return data;

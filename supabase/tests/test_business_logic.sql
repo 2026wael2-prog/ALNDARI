@@ -93,10 +93,8 @@ BEGIN
     WHERE company_id = v_company AND idempotency_key = v_key;
     IF v_count = 1 THEN
       RAISE NOTICE 'PASS: only 1 invoice with idempotency_key=%, got %', v_key, v_count;
-    ELSIF v_count = 0 THEN
-      RAISE NOTICE 'INFO: 0 invoices with this key (commit failed before insert)';
     ELSE
-      RAISE WARNING 'FAIL: % invoices with same idempotency_key (expected 1)', v_count;
+      RAISE EXCEPTION 'FAIL: expected exactly 1 invoice with idempotency_key=%, got %', v_key, v_count;
     END IF;
   END IF;
 

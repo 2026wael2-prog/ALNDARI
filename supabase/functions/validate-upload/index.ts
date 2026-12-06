@@ -51,7 +51,7 @@ const MAGIC_SIGNATURES: MagicSignature[] = [
   { mime: "image/png",            signature: "89504e47",  offset: 0 }, // \x89PNG
   { mime: "image/jpeg",           signature: "ffd8ff",     offset: 0 }, // JPEG SOI
   { mime: "image/gif",            signature: "47494638",   offset: 0 }, // GIF8
-  { mime: "image/webp",           signature: "52494646",   offset: 0 }, // RIFF
+  { mime: "image/webp",           signature: "57454250",   offset: 8 }, // WEBP at offset 8 (plus RIFF checked below)
   { mime: "image/bmp",            signature: "424d",       offset: 0 }, // BM
   { mime: "image/tiff",           signature: "49492a00",   offset: 0 }, // II*\x00 (little-endian)
   { mime: "image/tiff",           signature: "4d4d002a",   offset: 0 }, // MM\x00* (big-endian)
@@ -65,7 +65,7 @@ const MAGIC_SIGNATURES: MagicSignature[] = [
   { mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", signature: "504b0304", offset: 0 },
   { mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", signature: "504b0304", offset: 0 },
   // Video
-  { mime: "video/mp4",            signature: "00000018",   offset: 4 }, // ftyp at offset 4
+  { mime: "video/mp4",            signature: "66747970",   offset: 4 }, // 'ftyp' at offset 4
   { mime: "video/webm",           signature: "1a45dfa3",   offset: 0 }, // EBML
 ];
 
@@ -130,6 +130,10 @@ function bytesToHex(bytes: Uint8Array, offset: number, length: number): string {
 function detectMime(magic: Uint8Array): { detected: string | null; matched: MagicSignature | null } {
   for (const sig of MAGIC_SIGNATURES) {
     if (sig.offset + sig.signature.length / 2 > magic.length) continue;
+    if (sig.mime === "image/webp") {
+      // WebP requires BOTH 'RIFF' at offset 0 AND 'WEBP' at offset 8
+      if (bytesToHex(magic, 0, 4).toLowerCase() !== "52494646") continue;
+    }
     const slice = bytesToHex(magic, sig.offset, sig.signature.length / 2);
     if (slice.toLowerCase() === sig.signature.toLowerCase()) {
       return { detected: sig.mime, matched: sig };
@@ -172,6 +176,30 @@ serve(async (req: Request) => {
   const { data: ad, error: ae } = await userClient.auth.getUser();
   if (ae || !ad?.user) {
     return jsonResponse({ error: "UNAUTHENTICATED" }, 401, origin);
+  }
+
+  // Rate limit upload validation requests (fail-closed, 30/min per user)
+  const { data: roleRows, error: roleErr } = await userClient
+    .from("user_company_roles")
+    .select("company_id")
+    .eq("user_id", ad.user.id)
+    .order("company_id")
+    .limit(1);
+  const companyId = roleRows?.[0]?.company_id;
+  if (roleErr || !companyId) {
+    return jsonResponse({ error: "FORBIDDEN", allowed: false }, 403, origin);
+  }
+  const { data: rlAllowed, error: rlErr } = await userClient.rpc("check_rate_limit", {
+    p_company_id: companyId,
+    p_endpoint: `validate_upload:user:${ad.user.id}`,
+    p_max_requests: 30,
+    p_window_seconds: 60,
+  });
+  if (rlErr) {
+    return jsonResponse({ error: "RATE_LIMIT_UNAVAILABLE", allowed: false }, 503, origin);
+  }
+  if (rlAllowed !== true) {
+    return jsonResponse({ error: "RATE_LIMIT_EXCEEDED", allowed: false }, 429, origin);
   }
 
   // Parse body — must be JSON {bucket, path, mime_type, size, first_bytes_b64}.

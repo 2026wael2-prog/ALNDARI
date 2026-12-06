@@ -8,7 +8,7 @@ export const SYSTEM_SHORTCUTS: ShortcutDefinition[] = [
     arKey: 'ف',
     enKey: 'f',
     category: 'sales',
-    modifiers: ['ctrl'],
+    modifiers: ['alt'],
     allowInInputs: true,
   },
   {
@@ -18,7 +18,7 @@ export const SYSTEM_SHORTCUTS: ShortcutDefinition[] = [
     arKey: 'ك',
     enKey: 'k',
     category: 'clients',
-    modifiers: ['ctrl'],
+    modifiers: ['alt'],
     allowInInputs: true,
   },
   {
@@ -28,7 +28,7 @@ export const SYSTEM_SHORTCUTS: ShortcutDefinition[] = [
     arKey: 'م',
     enKey: 'm',
     category: 'inventory',
-    modifiers: ['ctrl'],
+    modifiers: ['alt'],
     allowInInputs: true,
   },
   {
@@ -38,7 +38,7 @@ export const SYSTEM_SHORTCUTS: ShortcutDefinition[] = [
     arKey: 'ب',
     enKey: 'b',
     category: 'sales',
-    modifiers: ['ctrl'],
+    modifiers: ['alt'],
     allowInInputs: true,
   },
   {
@@ -48,7 +48,7 @@ export const SYSTEM_SHORTCUTS: ShortcutDefinition[] = [
     arKey: 'ق',
     enKey: 'q',
     category: 'bonds',
-    modifiers: ['ctrl'],
+    modifiers: ['alt'],
     allowInInputs: true,
   },
   {
@@ -58,7 +58,7 @@ export const SYSTEM_SHORTCUTS: ShortcutDefinition[] = [
     arKey: 'د',
     enKey: 'd',
     category: 'bonds',
-    modifiers: ['ctrl'],
+    modifiers: ['alt'],
     allowInInputs: true,
   },
   {

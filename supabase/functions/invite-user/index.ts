@@ -1,26 +1,23 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { buildCorsHeaders } from '../_shared/cors.ts';
+
+const ALLOWED_ROLES = new Set([
+  'owner',
+  'admin',
+  'manager',
+  'accountant',
+  'cashier',
+  'sales',
+  'warehouse',
+  'viewer',
+]);
 
 function getCorsHeaders(req: Request) {
-  const origin = req.headers.get('Origin');
-  let allowedOrigin = 'https://alzhra-smart.vercel.app'; // Default safe origin
-
-  if (origin) {
-    if (
-      origin.startsWith('http://localhost') ||
-      origin.endsWith('.vercel.app') ||
-      origin.endsWith('.netlify.app')
-    ) {
-      allowedOrigin = origin;
-    }
-  }
-
-  return {
-    'Access-Control-Allow-Origin': allowedOrigin,
-    'Access-Control-Allow-Headers':
-      'authorization, x-client-info, apikey, content-type, x-application-name',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  };
+  return buildCorsHeaders(req.headers.get('Origin'), {
+    methods: 'POST, OPTIONS',
+    headers: 'authorization, x-client-info, apikey, content-type, x-application-name',
+  });
 }
 
 Deno.serve(async (req: Request) => {
@@ -73,6 +70,13 @@ Deno.serve(async (req: Request) => {
 
     if (!email || !role || !company_id) {
       return new Response(JSON.stringify({ error: 'Missing required fields' }), {
+        status: 400,
+        headers: { ...cors, 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (!ALLOWED_ROLES.has(String(role))) {
+      return new Response(JSON.stringify({ error: 'Invalid role specified' }), {
         status: 400,
         headers: { ...cors, 'Content-Type': 'application/json' },
       });
@@ -136,6 +140,50 @@ Deno.serve(async (req: Request) => {
           }
         );
       }
+    } else if (branch_id) {
+      const { data: targetBranch, error: branchErr } = await userSupabase
+        .from('branches')
+        .select('id')
+        .eq('id', branch_id)
+        .eq('company_id', company_id)
+        .maybeSingle();
+
+      if (branchErr || !targetBranch) {
+        return new Response(
+          JSON.stringify({ error: 'Invalid branch_id for this company' }),
+          {
+            status: 400,
+            headers: { ...cors, 'Content-Type': 'application/json' },
+          }
+        );
+      }
+    }
+
+    // Rate limiting: 20 invites per hour (fail-closed)
+    const { data: isAllowed, error: rateError } = await userSupabase.rpc('check_rate_limit', {
+      p_company_id: company_id,
+      p_endpoint: 'invite-user',
+      p_max_requests: 20,
+      p_window_seconds: 3600,
+    });
+
+    if (rateError) {
+      return new Response(
+        JSON.stringify({ error: 'Rate limit service unavailable' }),
+        {
+          status: 503,
+          headers: { ...cors, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+    if (isAllowed === false) {
+      return new Response(
+        JSON.stringify({ error: 'Too Many Requests: Invite rate limit exceeded' }),
+        {
+          status: 429,
+          headers: { ...cors, 'Content-Type': 'application/json', 'Retry-After': '3600' },
+        }
+      );
     }
 
     // 4. Send the actual invitation via Supabase Auth Admin API

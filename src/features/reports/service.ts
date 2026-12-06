@@ -305,6 +305,7 @@ export const reportsService = {
       try {
         const res = await (supabase.rpc as Function)('get_party_currencies_by_company_json', {
           p_company_id: companyId,
+          p_branch_id: branchId ?? null,
         });
         return Array.isArray(res?.data) ? (res.data as Array<{ party_id?: string; currency_code?: string; balance?: number }>) : [];
       } catch {
@@ -431,7 +432,10 @@ export const reportsService = {
           p_to: to,
           ...(branchId ? { p_branch_id: branchId } : {}),
         }),
-        supabase.rpc('get_cash_liquidity', { p_company_id: companyId }),
+        supabase.rpc('get_cash_liquidity', {
+          p_company_id: companyId,
+          ...(branchId ? { p_branch_id: branchId } : {}),
+        }),
       ]
     );
 

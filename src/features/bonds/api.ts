@@ -112,7 +112,7 @@ export const bondsApi = {
     }
 
     if (isNonEmptyStr(branchId)) {
-      query = query.or(`branch_id.eq.${branchId},branch_id.is.null`);
+      query = query.eq('branch_id', branchId);
     }
 
     return await query;

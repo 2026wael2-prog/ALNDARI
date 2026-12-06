@@ -475,12 +475,25 @@ export const useThemeStore = create<ThemeState>()(
       },
 
       toggleTheme: () => {
-        const { theme, accentColor } = get();
+        const { theme, accentColor, activePresetId, draftSettings } = get();
         const newMode = theme === 'light' ? 'dark' : 'light';
         const newTheme = applyTheme(newMode);
-        applyPresetCSSVars(get().activePresetId, newTheme);
-        applyAccent(accentColor);
-        set({ mode: newMode, theme: newTheme });
+        const preset = THEME_PRESETS.find(p => p.id === activePresetId);
+        const isProTheme = Boolean(preset?.light || preset?.dark);
+        const nextAccent =
+          (isProTheme
+            ? newTheme === 'dark'
+              ? preset?.dark?.['--accent']
+              : preset?.light?.['--accent']
+            : preset?.accent) || accentColor;
+        applyAccent(nextAccent);
+        applyPresetCSSVars(activePresetId, newTheme);
+        set({
+          mode: newMode,
+          theme: newTheme,
+          accentColor: nextAccent,
+          draftSettings: { ...draftSettings, accentColor: nextAccent },
+        });
       },
     }),
     {

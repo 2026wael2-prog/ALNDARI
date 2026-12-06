@@ -88,7 +88,13 @@ const useDebtQuery = <T>({
     enabled: hasCompany && enabled,
     staleTime,
     refetchOnWindowFocus: false,
-    placeholderData: previousData => previousData,
+    placeholderData: (previousData, previousQuery) => {
+      if (previousData === undefined || previousQuery === undefined) return undefined;
+      const pk = previousQuery.queryKey;
+      return pk[1] === scope && pk[2] === companyId && pk[3] === extra[0]
+        ? previousData
+        : undefined;
+    },
     ...(refetchInterval !== undefined ? { refetchInterval } : {}),
   });
 };

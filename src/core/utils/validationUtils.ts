@@ -33,17 +33,17 @@ export const validateInvoiceItems = (
         message: `الصنف ${index + 1}: يجب تحديد المنتج`,
       });
     }
-    if (!item.quantity || item.quantity <= 0) {
+    if (!item.quantity || !Number.isFinite(item.quantity) || item.quantity <= 0) {
       errors.push({
         field: `items[${index}].quantity`,
         message: `الصنف ${index + 1}: الكمية يجب أن تكون أكبر من صفر`,
       });
     }
     const price = item.unitPrice ?? item.costPrice ?? 0;
-    if (price < 0) {
+    if (!Number.isFinite(price) || price < 0) {
       errors.push({
         field: `items[${index}].price`,
-        message: `الصنف ${index + 1}: السعر لا يمكن أن يكون سالباً`,
+        message: `الصنف ${index + 1}: السعر لا يمكن أن يكون سالباً أو غير صالح`,
       });
     }
   });
@@ -52,17 +52,51 @@ export const validateInvoiceItems = (
 };
 
 /**
+ * Validate optional foreign currency metadata to prevent rate inversion or missing rates.
+ */
+const validateCurrencyPayload = (
+  errors: ValidationError[],
+  currencyCode?: string,
+  exchangeRate?: number
+): void => {
+  if (!currencyCode) return;
+  const code = currencyCode.toUpperCase().trim();
+  if (!code || code === 'SAR') return;
+
+  if (exchangeRate !== undefined) {
+    if (!Number.isFinite(exchangeRate) || exchangeRate <= 0) {
+      errors.push({
+        field: 'exchangeRate',
+        message: `سعر الصرف للعملة ${code} يجب أن يكون رقماً موجباً`,
+      });
+      return;
+    }
+    if (code === 'YER' && exchangeRate === 1) {
+      errors.push({
+        field: 'exchangeRate',
+        message: 'لا يمكن قبول سعر صرف 1 للريال اليمني (YER) مقابل الريال السعودي',
+      });
+    }
+  }
+};
+
+/**
  * Validate a sale invoice payload before RPC
  */
 export const validateSalePayload = (payload: {
   items: Array<{ productId?: string; quantity?: number; unitPrice?: number }>;
   paymentMethod?: string;
+  currencyCode?: string;
+  exchangeRate?: number;
+  exchangeOperator?: 'multiply' | 'divide';
 }): ValidationError[] => {
   const errors = validateInvoiceItems(payload.items);
 
   if (!payload.paymentMethod) {
     errors.push({ field: 'paymentMethod', message: 'يجب تحديد طريقة الدفع' });
   }
+
+  validateCurrencyPayload(errors, payload.currencyCode, payload.exchangeRate);
 
   return errors;
 };
@@ -73,12 +107,17 @@ export const validateSalePayload = (payload: {
 export const validatePurchasePayload = (payload: {
   items: Array<{ productId?: string; quantity?: number; costPrice?: number }>;
   issueDate?: string;
+  currencyCode?: string;
+  exchangeRate?: number;
+  exchangeOperator?: 'multiply' | 'divide';
 }): ValidationError[] => {
   const errors = validateInvoiceItems(payload.items.map(i => ({ ...i, unitPrice: i.costPrice })));
 
   if (!payload.issueDate) {
     errors.push({ field: 'issueDate', message: 'يجب تحديد تاريخ الفاتورة' });
   }
+
+  validateCurrencyPayload(errors, payload.currencyCode, payload.exchangeRate);
 
   return errors;
 };

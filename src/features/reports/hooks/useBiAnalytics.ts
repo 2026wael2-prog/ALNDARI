@@ -71,10 +71,11 @@ export const useEntity360Profile = (
   dateTo?: string
 ) => {
   const { user } = useAuthStore();
+  const { branchId } = useBranchFilter();
   const companyId = user?.company_id;
 
   return useQuery({
-    queryKey: ['entity_360_profile', companyId, entityType, entityId, dateFrom, dateTo],
+    queryKey: ['entity_360_profile', companyId, branchId, entityType, entityId, dateFrom, dateTo],
     queryFn: () =>
       companyId && entityType && entityId
         ? biAnalyticsService.getEntity360Profile(companyId, entityType, entityId, dateFrom, dateTo)

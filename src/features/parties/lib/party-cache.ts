@@ -1,4 +1,5 @@
 import { logger } from '../../../core/utils/logger';
+import { registerPartyCacheClearer } from '../../../lib/invalidation';
 
 /**
  * Party Cache Utility (In-Memory Only — Security Hardened)
@@ -91,3 +92,7 @@ export const partyCache = {
     purgeLegacyLocalStorageCache();
   },
 };
+
+registerPartyCacheClearer(() => {
+  partyCache.clearAll();
+});

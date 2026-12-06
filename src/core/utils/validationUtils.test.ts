@@ -54,6 +54,17 @@ describe('validateSalePayload', () => {
       })
     ).toHaveLength(0);
   });
+
+  it('rejects YER with inverted/1:1 exchange rate and non-finite price', () => {
+    const errors = validateSalePayload({
+      items: [{ productId: 'p1', quantity: 1, unitPrice: Number.NaN }],
+      paymentMethod: 'cash',
+      currencyCode: 'YER',
+      exchangeRate: 1,
+    });
+    expect(errors.some(e => e.field === 'items[0].price')).toBe(true);
+    expect(errors.some(e => e.field === 'exchangeRate')).toBe(true);
+  });
 });
 
 describe('validatePurchasePayload', () => {

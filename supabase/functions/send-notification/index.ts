@@ -1,21 +1,13 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { buildCorsHeaders } from "../_shared/cors.ts";
+import { safeOutboundFetch, SsrfBlockedError } from "../_shared/ssrf.ts";
 
 function getCorsHeaders(req: Request) {
-    const origin = req.headers.get('Origin');
-    let allowedOrigin = 'https://alzhra-smart.vercel.app'; // Default safe origin
-
-    if (origin) {
-        if (origin.startsWith('http://localhost') || origin.endsWith('.vercel.app') || origin.endsWith('.netlify.app')) {
-            allowedOrigin = origin;
-        }
-    }
-
-    return {
-        'Access-Control-Allow-Origin': allowedOrigin,
-        'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-application-name',
-        'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    };
+    return buildCorsHeaders(req.headers.get('Origin'), {
+        methods: 'POST, OPTIONS',
+        headers: 'authorization, x-client-info, apikey, content-type, x-application-name',
+    });
 }
 
 interface NotificationRequest {
@@ -122,7 +114,7 @@ async function sendWhatsAppText(
                 }
             }
 
-            const res = await fetch(endpoint, {
+            const res = await safeOutboundFetch(endpoint, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -135,13 +127,13 @@ async function sendWhatsAppText(
             });
             const data = await res.json().catch(() => null);
             if (!res.ok) {
-                return { ok: false, error: data?.message || data?.error || `Evolution API error: ${res.status}` };
+                return { ok: false, error: `Evolution API error: ${res.status}` };
             }
             return { ok: true };
         }
 
         // 2. WASender API Support
-        if (apiUrl.includes('wasender') || apiUrl.includes('localhost') || apiUrl.includes('127.0.0.1') || apiUrl.includes(':3000')) {
+        if (apiUrl.includes('wasender')) {
             const cleanUrl = apiUrl.replace(/\/+$/, '');
             const endpoint = cleanUrl.endsWith('/api/send-message') || cleanUrl.endsWith('/send-message')
                 ? cleanUrl
@@ -151,7 +143,7 @@ async function sendWhatsAppText(
             if (authHeader) headers['Authorization'] = authHeader;
             if (apiKey) headers['x-api-key'] = apiKey;
 
-            const res = await fetch(endpoint, {
+            const res = await safeOutboundFetch(endpoint, {
                 method: 'POST',
                 headers,
                 body: JSON.stringify({
@@ -164,7 +156,7 @@ async function sendWhatsAppText(
             });
             const data = await res.json().catch(() => null);
             if (!res.ok) {
-                return { ok: false, error: data?.error || data?.message || `WASender error: ${res.status}` };
+                return { ok: false, error: `WASender error: ${res.status}` };
             }
             return { ok: true };
         }
@@ -180,21 +172,21 @@ async function sendWhatsAppText(
                 priority: '5',
                 referenceId: referenceId || '',
             });
-            const res = await fetch(endpoint, {
+            const res = await safeOutboundFetch(endpoint, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                 body: params.toString()
             });
             const data = await res.json().catch(() => null);
             if (!res.ok || (data?.sent !== 'true' && data?.sent !== true)) {
-                return { ok: false, error: data?.error || data?.message || `UltraMsg error: ${res.status}` };
+                return { ok: false, error: `UltraMsg error: ${res.status}` };
             }
             return { ok: true };
         }
 
         if (apiUrl.includes('api.callmebot.com')) {
             const url = `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(phone)}&text=${encodeURIComponent(message)}&apikey=${encodeURIComponent(apiKey)}`;
-            const res = await fetch(url);
+            const res = await safeOutboundFetch(url);
             if (!res.ok) return { ok: false, error: `CallMeBot error: ${res.status}` };
             return { ok: true };
         }
@@ -208,13 +200,15 @@ async function sendWhatsAppText(
             body = { phone, message };
         }
 
-        const res = await fetch(apiUrl, { method: 'POST', headers, body: JSON.stringify(body) });
+        const res = await safeOutboundFetch(apiUrl, { method: 'POST', headers, body: JSON.stringify(body) });
         if (!res.ok) {
-            const errText = await res.text();
-            return { ok: false, error: `WhatsApp API error: ${res.status} - ${errText}` };
+            return { ok: false, error: `WhatsApp API error: ${res.status}` };
         }
         return { ok: true };
     } catch (e) {
+        if (e instanceof SsrfBlockedError) {
+            return { ok: false, error: 'Blocked unsafe gateway URL' };
+        }
         return { ok: false, error: (e as Error).message };
     }
 }
@@ -240,7 +234,7 @@ async function sendWhatsAppImage(apiUrl: string, apiKey: string, phone: string, 
                 }
             }
 
-            const res = await fetch(endpoint, {
+            const res = await safeOutboundFetch(endpoint, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -261,7 +255,7 @@ async function sendWhatsAppImage(apiUrl: string, apiKey: string, phone: string, 
         }
 
         // 2. WASender Media Support
-        if (apiUrl.includes('wasender') || apiUrl.includes('localhost') || apiUrl.includes('127.0.0.1') || apiUrl.includes(':3000')) {
+        if (apiUrl.includes('wasender')) {
             const cleanUrl = apiUrl.replace(/\/+$/, '');
             const endpoint = cleanUrl.endsWith('/api/send-media') || cleanUrl.endsWith('/send-media')
                 ? cleanUrl
@@ -271,7 +265,7 @@ async function sendWhatsAppImage(apiUrl: string, apiKey: string, phone: string, 
             if (authHeader) headers['Authorization'] = authHeader;
             if (apiKey) headers['x-api-key'] = apiKey;
 
-            const res = await fetch(endpoint, {
+            const res = await safeOutboundFetch(endpoint, {
                 method: 'POST',
                 headers,
                 body: JSON.stringify({
@@ -293,7 +287,7 @@ async function sendWhatsAppImage(apiUrl: string, apiKey: string, phone: string, 
         if (apiUrl.includes('ultramsg.com')) {
             const cleanUrl = apiUrl.replace(/\/+$/, '');
             const endpoint = cleanUrl.endsWith('/messages/image') ? cleanUrl : `${cleanUrl}/messages/image`;
-            const res = await fetch(endpoint, {
+            const res = await safeOutboundFetch(endpoint, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ token: apiKey, to: phone, image: imageUri, caption })
@@ -318,7 +312,7 @@ async function sendWhatsAppImage(apiUrl: string, apiKey: string, phone: string, 
             uploadForm.append('type', 'image/png');
             uploadForm.append('messaging_product', 'whatsapp');
 
-            const uploadRes = await fetch(uploadUrl, {
+            const uploadRes = await safeOutboundFetch(uploadUrl, {
                 method: 'POST',
                 headers: { 'Authorization': `Bearer ${apiKey}` },
                 body: uploadForm
@@ -339,7 +333,7 @@ async function sendWhatsAppImage(apiUrl: string, apiKey: string, phone: string, 
                 image: { id: mediaId, caption: caption.substring(0, 1024) },
             };
 
-            const sendRes = await fetch(apiUrl, { method: 'POST', headers, body: JSON.stringify(body) });
+            const sendRes = await safeOutboundFetch(apiUrl, { method: 'POST', headers, body: JSON.stringify(body) });
             if (!sendRes.ok) {
                 return await sendWhatsAppText(apiUrl, apiKey, phone, caption);
             }
@@ -352,7 +346,7 @@ async function sendWhatsAppImage(apiUrl: string, apiKey: string, phone: string, 
         formData.append('caption', caption);
         formData.append('image', blob, 'invoice.png');
 
-        const res = await fetch(apiUrl, {
+        const res = await safeOutboundFetch(apiUrl, {
             method: 'POST',
             headers: { 'Authorization': `Bearer ${apiKey}` },
             body: formData,
@@ -401,7 +395,7 @@ async function sendWhatsAppDocument(
                 }
             }
 
-            const res = await fetch(endpoint, {
+            const res = await safeOutboundFetch(endpoint, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -418,13 +412,13 @@ async function sendWhatsAppDocument(
             });
             const data = await res.json().catch(() => null);
             if (!res.ok) {
-                return { ok: false, error: data?.message || data?.error || `Evolution document API error: ${res.status}` };
+                return { ok: false, error: `Evolution document API error: ${res.status}` };
             }
             return { ok: true };
         }
 
         // 2. WASender Document Support
-        if (apiUrl.includes('wasender') || apiUrl.includes('localhost') || apiUrl.includes('127.0.0.1') || apiUrl.includes(':3000')) {
+        if (apiUrl.includes('wasender')) {
             const cleanUrl = apiUrl.replace(/\/+$/, '');
             const endpoint = cleanUrl.endsWith('/api/send-media') || cleanUrl.endsWith('/send-media')
                 ? cleanUrl
@@ -434,7 +428,7 @@ async function sendWhatsAppDocument(
             if (authHeader) headers['Authorization'] = authHeader;
             if (apiKey) headers['x-api-key'] = apiKey;
 
-            const res = await fetch(endpoint, {
+            const res = await safeOutboundFetch(endpoint, {
                 method: 'POST',
                 headers,
                 body: JSON.stringify({
@@ -449,7 +443,7 @@ async function sendWhatsAppDocument(
             });
             const data = await res.json().catch(() => null);
             if (!res.ok) {
-                return { ok: false, error: data?.error || data?.message || `WASender document error: ${res.status}` };
+                return { ok: false, error: `WASender document error: ${res.status}` };
             }
             return { ok: true };
         }
@@ -465,14 +459,14 @@ async function sendWhatsAppDocument(
                 document: rawBase64,
                 caption,
             });
-            const res = await fetch(endpoint, {
+            const res = await safeOutboundFetch(endpoint, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                 body: params.toString(),
             });
             const data = await res.json().catch(() => null);
             if (!res.ok || (data?.sent !== 'true' && data?.sent !== true)) {
-                return { ok: false, error: data?.error || data?.message || `UltraMsg document error: ${res.status}` };
+                return { ok: false, error: `UltraMsg document error: ${res.status}` };
             }
             return { ok: true };
         }
@@ -490,20 +484,19 @@ async function sendWhatsAppDocument(
             uploadForm.append('type', resolvedMime);
             uploadForm.append('messaging_product', 'whatsapp');
 
-            const uploadRes = await fetch(uploadUrl, {
+            const uploadRes = await safeOutboundFetch(uploadUrl, {
                 method: 'POST',
                 headers: { 'Authorization': `Bearer ${apiKey}` },
                 body: uploadForm,
             });
             if (!uploadRes.ok) {
-                const errText = await uploadRes.text().catch(() => '');
-                return { ok: false, error: `Meta media upload error: ${uploadRes.status} ${errText}` };
+                return { ok: false, error: `Meta media upload error: ${uploadRes.status}` };
             }
 
             const uploadData = await uploadRes.json();
             const mediaId = uploadData.id;
 
-            const sendRes = await fetch(apiUrl, {
+            const sendRes = await safeOutboundFetch(apiUrl, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
                 body: JSON.stringify({
@@ -518,8 +511,7 @@ async function sendWhatsAppDocument(
                 }),
             });
             if (!sendRes.ok) {
-                const errText = await sendRes.text().catch(() => '');
-                return { ok: false, error: `Meta document send error: ${sendRes.status} ${errText}` };
+                return { ok: false, error: `Meta document send error: ${sendRes.status}` };
             }
             return { ok: true };
         }
@@ -531,17 +523,19 @@ async function sendWhatsAppDocument(
         formData.append('filename', resolvedName);
         formData.append('document', blob, resolvedName);
 
-        const res = await fetch(apiUrl, {
+        const res = await safeOutboundFetch(apiUrl, {
             method: 'POST',
             headers: { 'Authorization': `Bearer ${apiKey}` },
             body: formData,
         });
         if (!res.ok) {
-            const errText = await res.text().catch(() => '');
-            return { ok: false, error: `WhatsApp document API error: ${res.status} ${errText}` };
+            return { ok: false, error: `WhatsApp document API error: ${res.status}` };
         }
         return { ok: true };
     } catch (e) {
+        if (e instanceof SsrfBlockedError) {
+            return { ok: false, error: 'Blocked unsafe gateway URL' };
+        }
         return { ok: false, error: (e as Error).message };
     }
 }
@@ -572,6 +566,14 @@ Deno.serve(async (req: Request) => {
         const userSupabase = createClient(supabaseUrl, supabaseAnonKey, {
             global: { headers: { Authorization: authHeader } }
         });
+
+        const { data: { user }, error: authErr } = await userSupabase.auth.getUser();
+        if (authErr || !user) {
+            return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+                status: 401,
+                headers: { ...cors, 'Content-Type': 'application/json' },
+            });
+        }
 
         const bodyText = await req.text();
         if (!bodyText) {
@@ -604,26 +606,25 @@ Deno.serve(async (req: Request) => {
             });
         }
 
-        // Authorization check: Verify user belongs to company_id.
-        // .maybeSingle() instead of .single(): users holding MORE than one
-        // role/branch in the same company would otherwise hit PGRST116 and
-        // be wrongly forbidden.
+        // Authorization check: Verify caller belongs to company_id with an authorized role.
         const { data: roleCheck, error: roleError } = await userSupabase
             .from('user_company_roles')
-            .select('id')
+            .select('id, role')
             .eq('company_id', company_id)
+            .eq('user_id', user.id)
+            .in('role', ['owner', 'admin', 'manager', 'accountant'])
             .limit(1)
             .maybeSingle();
 
         if (roleError || !roleCheck) {
-            return new Response(JSON.stringify({ error: 'Forbidden: User does not belong to this company' }), {
+            return new Response(JSON.stringify({ error: 'Forbidden: Insufficient permissions for this company' }), {
                 status: 403,
                 headers: { ...cors, 'Content-Type': 'application/json' },
             });
         }
 
-        // Rate limiting: 60 requests per minute
-        const { data: isAllowed, error: rateError } = await supabase.rpc('check_rate_limit', {
+        // Rate limiting: 60 requests per minute (fail-closed)
+        const { data: isAllowed, error: rateError } = await userSupabase.rpc('check_rate_limit', {
             p_company_id: company_id,
             p_endpoint: 'send-notification',
             p_max_requests: 60,
@@ -632,6 +633,10 @@ Deno.serve(async (req: Request) => {
 
         if (rateError) {
             console.error('Rate limit error:', rateError);
+            return new Response(JSON.stringify({ error: 'Service temporarily unavailable' }), {
+                status: 503,
+                headers: { ...cors, 'Content-Type': 'application/json' },
+            });
         } else if (isAllowed === false) {
             return new Response(JSON.stringify({ error: 'Too Many Requests: Rate limit exceeded' }), {
                 status: 429,

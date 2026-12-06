@@ -1,10 +1,5 @@
 import { supabase } from '../../../lib/supabaseClient';
 import {
-  convertCurrency,
-  getDefaultExchangeOperator,
-  resolveAutoExchangeRate,
-} from '../../../core/utils/currencyUtils';
-import {
   computeEffectiveLineCost,
   computeEffectiveProductMarginPercent,
 } from '../../../core/utils/profitCalculation';
@@ -41,123 +36,54 @@ export const accompanyingInfoService = {
       return null;
     }
 
-    // 2. جلب حركة الحسابات التابعة للطرف لتجميع المدين والدائن لكل عملة
-    const { data: journalRows } = await supabase
-      .from('journal_entry_lines')
-      .select(
-        `
-        currency_code,
-        debit_amount,
-        credit_amount,
-        foreign_amount,
-        exchange_rate,
-        journal_entries!inner(status, deleted_at)
-      `
-      )
-      .eq('company_id', companyId)
-      .eq('party_id', partyId)
-      .is('deleted_at', null)
-      .eq('journal_entries.status', 'posted')
-      .is('journal_entries.deleted_at', null);
-
-    // 3. جلب الأرصدة الافتتاحية وأسعار الصرف للتحويل للعملة الأساسية
-    const [{ data: openingRows }, { data: exchangeRateRows }] = await Promise.all([
+    // 2. جلب الأرصدة القانونية الموحدة للطرف بالعملة الأساسية ولكل عملة (من المحرك الخادم المعتمد)
+    const [{ data: baseBalanceRow }, { data: currencyBalanceRows }] = await Promise.all([
       supabase
-        .from('party_opening_balances')
-        .select('currency_code, amount, direction')
+        .from('party_balances')
+        .select('balance')
+        .eq('company_id', companyId)
+        .eq('party_id', partyId)
+        .maybeSingle(),
+      supabase
+        .from('party_balances_by_currency')
+        .select('currency_code, balance')
         .eq('company_id', companyId)
         .eq('party_id', partyId),
-      supabase
-        .from('exchange_rates')
-        .select('currency_code, rate_to_base')
-        .eq('company_id', companyId)
-        .order('effective_date', { ascending: false }),
     ]);
 
-    const ratesList = (exchangeRateRows || []).map(r => ({
-      currency_code: r.currency_code || '',
-      rate_to_base: r.rate_to_base || 0,
-    }));
-
-    // تجميع الحركات حسب كل عملة
-    const currencyMap = new Map<string, { debit: number; credit: number }>();
-    const baseCurrencyTotals = { debit: 0, credit: 0 };
-
-    // تجميع أسطر القيود
-    (journalRows || []).forEach(row => {
-      const curr = (row.currency_code || 'SAR').toUpperCase().trim();
-      const debit = row.debit_amount || 0;
-      const credit = row.credit_amount || 0;
-
-      // بالعملة الأساسية
-      baseCurrencyTotals.debit += debit;
-      baseCurrencyTotals.credit += credit;
-
-      // بالعملة الخاصة بالحركة
-      const existing = currencyMap.get(curr) || { debit: 0, credit: 0 };
-      if (curr === 'SAR') {
-        existing.debit += debit;
-        existing.credit += credit;
-      } else {
-        const foreign = Number(row.foreign_amount) || 0;
-        if (debit > 0) {
-          existing.debit += foreign > 0 ? foreign : debit;
-        }
-        if (credit > 0) {
-          existing.credit += foreign > 0 ? foreign : credit;
-        }
-      }
-      currencyMap.set(curr, existing);
-    });
-
-    // تجميع الأرصدة الافتتاحية مع تحويل العملات غير الأساسية إلى SAR
-    (openingRows || []).forEach(row => {
-      const curr = (row.currency_code || 'SAR').toUpperCase().trim();
-      const amount = row.amount || 0;
-      const rate = curr === 'SAR' ? 1 : resolveAutoExchangeRate(curr, ratesList);
-      const baseAmount =
-        curr === 'SAR'
-          ? amount
-          : convertCurrency(amount, rate, 'toBase', getDefaultExchangeOperator(curr));
-      const existing = currencyMap.get(curr) || { debit: 0, credit: 0 };
-      if (row.direction === 'debit') {
-        existing.debit += amount;
-        baseCurrencyTotals.debit += baseAmount;
-      } else {
-        existing.credit += amount;
-        baseCurrencyTotals.credit += baseAmount;
-      }
-      currencyMap.set(curr, existing);
-    });
-
-    // بناء قائمة العملات (العملة الأساسية دائماً أولاً)
     const currencies: CurrencyBalanceRow[] = [];
+    const currencyNames: Record<string, string> = {
+      SAR: 'ريال سعودي',
+      YER: 'ريال يمني',
+      USD: 'دولار أمريكي',
+    };
 
-    // العملة الأساسية
-    const baseBalance = baseCurrencyTotals.debit - baseCurrencyTotals.credit;
+    const baseBalance = Math.round((Number(baseBalanceRow?.balance) || 0) * 100) / 100;
+    const rawCurrencyRows = (currencyBalanceRows || []) as Array<{
+      currency_code?: string | null;
+      balance?: number | null;
+    }>;
+
     currencies.push({
       currency_code: 'BASE',
       currency_name: 'العملة الأساسية (ريال سعودي)',
-      total_debit: Math.round(baseCurrencyTotals.debit * 100) / 100,
-      total_credit: Math.round(baseCurrencyTotals.credit * 100) / 100,
-      balance: Math.round(baseBalance * 100) / 100,
+      total_debit: baseBalance > 0 ? baseBalance : 0,
+      total_credit: baseBalance < 0 ? Math.abs(baseBalance) : 0,
+      balance: baseBalance,
       balance_type: baseBalance > 0.001 ? 'debit' : baseBalance < -0.001 ? 'credit' : 'zero',
     });
 
-    // العملات الأجنبية المستخدمة (SAR, YER, USD...)
-    currencyMap.forEach((vals, code) => {
-      const bal = vals.debit - vals.credit;
-      const currencyNames: Record<string, string> = {
-        SAR: 'ريال سعودي',
-        YER: 'ريال يمني',
-        USD: 'دولار أمريكي',
-      };
+    rawCurrencyRows.forEach(row => {
+      const code = (row.currency_code || 'SAR').toUpperCase().trim();
+      const bal = Math.round((Number(row.balance) || 0) * 100) / 100;
+      const totalDebit = bal > 0 ? bal : 0;
+      const totalCredit = bal < 0 ? Math.abs(bal) : 0;
       currencies.push({
         currency_code: code,
         currency_name: currencyNames[code] || code,
-        total_debit: Math.round(vals.debit * 100) / 100,
-        total_credit: Math.round(vals.credit * 100) / 100,
-        balance: Math.round(bal * 100) / 100,
+        total_debit: totalDebit,
+        total_credit: totalCredit,
+        balance: bal,
         balance_type: bal > 0.001 ? 'debit' : bal < -0.001 ? 'credit' : 'zero',
       });
     });
@@ -165,7 +91,7 @@ export const accompanyingInfoService = {
     // 4. جلب آخر فواتير للطرف
     const { data: recentInvoices } = await supabase
       .from('invoices')
-      .select('id, invoice_number, issue_date, total_amount, paid_amount, status')
+      .select('id, invoice_number, issue_date, total_amount, paid_amount, payment_method, status')
       .eq('company_id', companyId)
       .eq('party_id', partyId)
       .is('deleted_at', null)
@@ -191,7 +117,8 @@ export const accompanyingInfoService = {
         invoice_number: inv.invoice_number || '',
         issue_date: inv.issue_date,
         total_amount: inv.total_amount || 0,
-        paid_amount: inv.paid_amount || 0,
+        paid_amount:
+          inv.payment_method === 'cash' ? inv.total_amount || 0 : inv.paid_amount || 0,
         status: inv.status,
       })),
     };
@@ -327,9 +254,9 @@ export const accompanyingInfoService = {
 
     const discountAmount = inv.discount_amount || 0;
     const taxAmount = inv.tax_amount || 0;
-    const paidAmount = inv.paid_amount || 0;
+    const paidAmount = inv.payment_method === 'cash' ? netTotal : inv.paid_amount || 0;
     const subtotal = netTotal + discountAmount - taxAmount;
-    const remainingAmount = Math.max(0, netTotal - paidAmount);
+    const remainingAmount = inv.payment_method === 'cash' ? 0 : Math.max(0, netTotal - paidAmount);
 
     const estimatedProfit = Math.round((netTotal - taxAmount - totalCost) * 100) / 100;
     const profitPercentage = netTotal > 0 ? Math.round((estimatedProfit / netTotal) * 100) : 0;

@@ -13,6 +13,7 @@ import type { InvoiceStatus } from '../types';
 import { toReturnPayloadItems } from '../../returns/utils/returnHelpers';
 import type { Json } from '../../../core/database.types';
 import { normalizeSearch } from '../../../core/utils';
+import { fetchAllQueryPages, runOrderedRangeQuery } from '../../../core/utils/dataFetching';
 import { formatLocalDate } from '../../../core/utils/dateUtils';
 import { parseError } from '../../../core/utils/errorUtils';
 import { useBranchFilter } from '../../branches/hooks/useBranchFilter';
@@ -103,18 +104,20 @@ export const useSalesReturns = (filters?: {
   startDate?: string | undefined;
   endDate?: string | undefined;
 }) => {
-  const { user } = useAuthStore();
+  const user = useAuthStore(s => s.user);
   const { branchId } = useBranchFilter();
 
   return useQuery({
     queryKey: ['sales-returns', user?.company_id, branchId, filters],
     queryFn: async () => {
       if (!user?.company_id) return [];
+      const companyId = user.company_id;
 
-      let query = supabase
-        .from('invoices')
-        .select(
-          `
+      const { data, error } = await fetchAllQueryPages<SalesReturnQueryResult>(async (from, to) => {
+        let query = supabase
+          .from('invoices')
+          .select(
+            `
           id,
           invoice_number,
           issue_date,
@@ -140,32 +143,34 @@ export const useSalesReturns = (filters?: {
           return_reason,
           created_at
         `
-        )
-        .eq('company_id', user.company_id)
-        .eq('type', 'sale_return')
-        .not('status', 'in', '("void","cancelled")')
-        .is('deleted_at', null);
+          )
+          .eq('company_id', companyId)
+          .eq('type', 'sale_return')
+          .not('status', 'in', '("void","cancelled")')
+          .is('deleted_at', null);
 
-      if (branchId) {
-        query = query.eq('branch_id', branchId);
-      }
+        if (branchId) {
+          query = query.eq('branch_id', branchId);
+        }
 
-      if (filters?.status) {
-        query = query.eq('status', filters.status);
-      }
+        if (filters?.status) {
+          query = query.eq('status', filters.status);
+        }
 
-      if (filters?.startDate) {
-        query = query.gte('issue_date', filters.startDate);
-      }
+        if (filters?.startDate) {
+          query = query.gte('issue_date', filters.startDate);
+        }
 
-      if (filters?.endDate) {
-        query = query.lte('issue_date', filters.endDate);
-      }
+        if (filters?.endDate) {
+          query = query.lte('issue_date', filters.endDate);
+        }
 
-      const { data, error } = await query
-        .order('issue_date', { ascending: false })
-        .order('created_at', { ascending: false, nullsFirst: false })
-        .order('id', { ascending: false });
+        const ordered = query
+          .order('issue_date', { ascending: false })
+          .order('created_at', { ascending: false, nullsFirst: false });
+
+        return await runOrderedRangeQuery<SalesReturnQueryResult>(ordered, from, to);
+      });
 
       if (error) throw error;
       const typedData = (data as unknown as SalesReturnQueryResult[]) || [];

@@ -18,10 +18,10 @@ const makeBond = (overrides: Partial<Bond>): Bond => ({
 });
 
 describe('useBondsFilter newest-first ordering', () => {
-  it('defaults to today filter and places the latest bond first on the same date', () => {
+  it('defaults to this_year filter and places the latest bond first on the same date', () => {
     const today = formatLocalDate();
     const bonds: Bond[] = [
-      makeBond({ id: 'b1', payment_number: 'REC-001', date: '2026-11-20', created_at: '2026-11-20T08:00:00Z' }),
+      makeBond({ id: 'b1', payment_number: 'REC-001', date: '2024-11-20', created_at: '2024-11-20T08:00:00Z' }),
       makeBond({ id: 'b2', payment_number: 'REC-002', date: today, created_at: `${today}T09:00:00Z` }),
       makeBond({ id: 'b3', payment_number: 'REC-003', date: today, created_at: `${today}T14:30:00Z` }),
       makeBond({ id: 'b4', payment_number: 'REC-010', date: today, created_at: `${today}T14:30:00Z` }),
@@ -29,7 +29,7 @@ describe('useBondsFilter newest-first ordering', () => {
 
     const { result } = renderHook(() => useBondsFilter(bonds));
 
-    expect(result.current.datePreset).toBe('today');
+    expect(result.current.datePreset).toBe('this_year');
     expect(result.current.displayedBonds.map(b => b.id)).toEqual(['b4', 'b3', 'b2']);
 
     act(() => {

@@ -398,8 +398,142 @@ test('Soft-delete tombstones, USD/supplier delta math, security guards, and Driv
     assert.equal(saveCfg.status, 200);
     assert.equal(loadRuntimeBackupConfig(config).frequency, 'weekly');
     assert.equal(loadRuntimeBackupConfig(config).retentionDays, 45);
+
+    // Subdomain hijack attempt on vercel.app blocked -> 403
+    const vercelSubdomainBypass = await fetch(`${baseUrl}/health`, {
+      headers: { Origin: 'https://alndari-attacker.vercel.app' },
+    });
+    assert.equal(vercelSubdomainBypass.status, 403);
+
+    // /health redacts sensitive tenant metadata when edgeSharedSecret is configured and header is omitted
+    const anonHealthRes = await fetch(`${baseUrl}/health`);
+    assert.equal(anonHealthRes.status, 200);
+    const anonHealth = await anonHealthRes.json();
+    assert.equal(anonHealth.ok, true);
+    assert.equal(anonHealth.authRequired, true);
+    assert.equal(anonHealth.companyId, undefined);
+    assert.equal(anonHealth.branchId, undefined);
   } finally {
     server.close();
+    mirror.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('Edge Server fails closed (503) on non-loopback host when edgeSharedSecret is unset', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'edge-lan-503-'));
+  const sqlitePath = path.join(tmpDir, 'mirror.sqlite');
+  const config = loadConfig({
+    host: '0.0.0.0',
+    port: 0,
+    sqlitePath,
+    edgeSharedSecret: '',
+    supabaseUrl: 'https://example.supabase.co',
+    supabaseAnonKey: 'anon-key',
+  });
+  const mirror = new SqliteMirror(config.sqlitePath, 'B1');
+  const syncWorker = new DeltaSyncWorker({ config, mirror, fetchImpl: async () => new Response('{}') });
+  const backupWorker = new GoogleDriveBackupWorker({ config, mirror, syncWorker, fetchImpl: async () => new Response('{}') });
+  const server = createEdgeServer({ config, mirror, syncWorker, backupWorker });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const addr = server.address();
+  const baseUrl = `http://127.0.0.1:${addr.port}`;
+
+  try {
+    const res = await fetch(`${baseUrl}/outbox/list`);
+    assert.equal(res.status, 503);
+    const body = await res.json();
+    assert.equal(body.error, 'edge_secret_not_configured');
+  } finally {
+    server.close();
+    mirror.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('DeltaSyncWorker isolates financial outbox JWTs per auth_user_id without head-of-line blocking', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'edge-jwt-iso-'));
+  const sqlitePath = path.join(tmpDir, 'mirror.sqlite');
+  const seenAuthHeaders = [];
+  const mockFetch = async (_url, init) => {
+    seenAuthHeaders.push(init.headers?.Authorization || '');
+    return new Response(JSON.stringify({ id: 'ok-1' }), { status: 200 });
+  };
+  const config = loadConfig({
+    sqlitePath,
+    supabaseUrl: 'https://example.supabase.co',
+    supabaseAnonKey: 'anon-key',
+    supabaseServiceRoleKey: 'should-never-be-used-for-financial',
+  });
+  const mirror = new SqliteMirror(config.sqlitePath, 'B1');
+  const syncWorker = new DeltaSyncWorker({ config, mirror, fetchImpl: mockFetch });
+
+  // Only cashier-b has a valid token; fallback inMemoryBearerToken is set to cashier-b's token too
+  syncWorker.setBearerToken('jwt.cashier.b.valid.token.123456789', 'cashier-b');
+
+  mirror.enqueueSalesInvoice(
+    {
+      p_idempotency_key: 'mut-cashier-a',
+      p_items: [],
+      p_payment_type: 'cash',
+      p_currency_code: 'SAR',
+    },
+    'cashier-a'
+  );
+  mirror.enqueueBond(
+    {
+      p_idempotency_key: 'mut-cashier-b',
+      p_amount: 50,
+      p_type: 'receipt',
+      p_currency_code: 'SAR',
+    },
+    'cashier-b'
+  );
+
+  try {
+    const out = await syncWorker.replayOutbox();
+    assert.equal(out.authBlocked, 1);
+    assert.equal(out.synced, 1);
+    assert.deepEqual(seenAuthHeaders, ['Bearer jwt.cashier.b.valid.token.123456789']);
+    const pending = mirror.getPendingOutbox();
+    assert.equal(pending.length, 1);
+    assert.equal(pending[0].idempotency_key, 'mut-cashier-a');
+  } finally {
+    mirror.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('GoogleDriveBackupWorker keeps local archive on Drive failure and encrypts when backupEncryptionKey is set', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'edge-backup-sec-'));
+  const sqlitePath = path.join(tmpDir, 'mirror.sqlite');
+  const backupDir = path.join(tmpDir, 'backups');
+  const config = loadConfig({
+    sqlitePath,
+    backupDir,
+    backupEncryptionKey: 'super-secret-backup-passphrase',
+    supabaseUrl: 'https://example.supabase.co',
+  });
+  config.gdriveClientId = 'cid';
+  config.gdriveClientSecret = 'csec';
+  config.gdriveRefreshToken = 'rtok';
+
+  const mirror = new SqliteMirror(config.sqlitePath, 'B1');
+  const syncWorker = new DeltaSyncWorker({ config, mirror, fetchImpl: async () => new Response('{}') });
+  const failingDriveFetch = async () => {
+    throw new Error('drive_network_down');
+  };
+  const backupWorker = new GoogleDriveBackupWorker({ config, mirror, syncWorker, fetchImpl: failingDriveFetch });
+
+  try {
+    const summary = await backupWorker.runBackup('manual');
+    assert.equal(summary.status, 'partial_local_only');
+    assert.equal(summary.destination, 'local_disk');
+    assert.ok(summary.file_name.endsWith('.json.gz.enc'));
+    assert.ok(fs.existsSync(summary.local_path));
+    const header = fs.readFileSync(summary.local_path).subarray(0, 9).toString('ascii');
+    assert.equal(header, 'NDARIENC1');
+  } finally {
     mirror.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

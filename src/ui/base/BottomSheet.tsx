@@ -1,5 +1,6 @@
 
-import React, { useEffect, useRef, useState } from 'react';
+import type React from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '../../core/utils';
@@ -21,6 +22,37 @@ const heightMap: Record<string, string> = {
   '90%': 'h-[90dvh]',
 };
 
+function useBottomSheetEffect(
+  isOpen: boolean,
+  onClose: () => void,
+  setIsAnimating: (animating: boolean) => void
+): void {
+  useEffect(() => {
+    if (isOpen) {
+      setIsAnimating(true);
+      document.body.style.overflow = 'hidden';
+      const handleKeyDown = (e: KeyboardEvent): void => {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          onClose();
+        }
+      };
+      window.addEventListener('keydown', handleKeyDown);
+      return (): void => {
+        window.removeEventListener('keydown', handleKeyDown);
+        document.body.style.overflow = '';
+      };
+    }
+    const timer = setTimeout(() => {
+      setIsAnimating(false);
+    }, 300);
+    document.body.style.overflow = '';
+    return (): void => {
+      clearTimeout(timer);
+    };
+  }, [isOpen, onClose, setIsAnimating]);
+}
+
 const BottomSheet: React.FC<BottomSheetProps> = ({
   isOpen,
   onClose,
@@ -31,19 +63,11 @@ const BottomSheet: React.FC<BottomSheetProps> = ({
 }) => {
   const [isAnimating, setIsAnimating] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const touchStartY = useRef(0);
   const touchMoveY = useRef(0);
 
-  useEffect(() => {
-    if (isOpen) {
-      setIsAnimating(true);
-      document.body.style.overflow = 'hidden';
-      return;
-    }
-    const timer = setTimeout(() => { setIsAnimating(false); }, 300);
-    document.body.style.overflow = '';
-    return () => { clearTimeout(timer); };
-  }, [isOpen]);
+  useBottomSheetEffect(isOpen, onClose, setIsAnimating);
 
   if (!isOpen && !isAnimating) return null;
 
@@ -54,13 +78,14 @@ const BottomSheet: React.FC<BottomSheetProps> = ({
   const handleTouchMove = (e: React.TouchEvent): void => {
     touchMoveY.current = e.touches[0].clientY;
     const delta = touchMoveY.current - touchStartY.current;
-    if (delta > 80) {
+    if ((contentRef.current?.scrollTop ?? 0) <= 0 && delta > 80) {
       onClose();
     }
   };
 
   return createPortal(
     <div
+      data-theme-scope="app"
       className="fixed inset-0 z-[200] flex items-end justify-center"
       onClick={onClose}
     >
@@ -109,7 +134,10 @@ const BottomSheet: React.FC<BottomSheetProps> = ({
         )}
 
         {/* Content */}
-        <div className="custom-scrollbar flex-1 overflow-y-auto px-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-5">
+        <div
+          ref={contentRef}
+          className="custom-scrollbar flex-1 overflow-y-auto px-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-5"
+        >
           {children}
         </div>
       </div>

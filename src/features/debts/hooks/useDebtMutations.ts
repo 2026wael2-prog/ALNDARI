@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '../../auth/store';
 import { useFeedbackStore } from '../../feedback/store';
 import { assertPermission } from '../../../core/hooks/usePermission';
+import { invalidateByPreset } from '../../../lib/invalidation';
 import { debtApi, debtMessageApi } from '../api/debtApi';
 import { debtsService } from '../services/debtService';
 import { debtRpcErrorMessage } from '../lib/rpcErrors';
@@ -314,6 +315,9 @@ export const useDebtMutations = () => {
     },
     onSuccess: () => {
       invalidateDebtQueries();
+      invalidateByPreset(queryClient, 'debts');
+      void queryClient.invalidateQueries({ queryKey: ['debt_report'] });
+      void queryClient.invalidateQueries({ queryKey: ['party_statement_v4'] });
       showToast('تم حفظ الرصيد الافتتاحي', 'success');
     },
     onError: (err: Error) => {

@@ -7,10 +7,13 @@
  *   وتُحتسب النسبة المتبقية (80%) كتكلفة تقديرية للبضاعة المباعة.
  */
 
+import Decimal from 'decimal.js';
+
 export const MISSING_COST_PROFIT_RATIO = 0.2;
 export const MISSING_COST_IMPLICIT_COST_RATIO = 0.8;
 
-const roundTwo = (value: number): number => Math.round(value * 100) / 100;
+const roundTwo = (value: number): number =>
+  new Decimal(value).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber();
 
 /**
  * يحسب التكلفة الفعلية أو التقديرية (80% عند غياب التكلفة) لسطر بيع واحد.

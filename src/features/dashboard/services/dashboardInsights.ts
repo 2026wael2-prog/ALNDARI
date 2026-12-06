@@ -47,8 +47,18 @@ export const resolveNetProfit = (
   const netRow = profitLossRows.find(r => r.type === 'net_profit');
   const serverNetProfit = netRow ? Number(netRow.amount) : Number.NaN;
 
-  const legacyNetProfit =
-    sumTrialBalanceByPrefix(trialBalanceRows, '4') - sumTrialBalanceByPrefix(trialBalanceRows, '5');
+  const rawRevenueSum = sumTrialBalanceByPrefix(trialBalanceRows, '4');
+  const rawExpenseSum = sumTrialBalanceByPrefix(trialBalanceRows, '5');
+  // Raw `report_trial_balance` returns balance = debit - credit (so revenue is negative),
+  // while pre-normalized TrialBalanceItem arrays carry credit-normal positive netBalance for revenue.
+  const hasSignedRawRevenue = trialBalanceRows.some(
+    r =>
+      String(r.code ?? r.account_code ?? '').startsWith('4') &&
+      r.netBalance === undefined &&
+      Number(r.balance) < 0
+  );
+  const normalizedRevenue = hasSignedRawRevenue ? -rawRevenueSum : rawRevenueSum;
+  const legacyNetProfit = normalizedRevenue - rawExpenseSum;
 
   return Number.isFinite(serverNetProfit) ? serverNetProfit : legacyNetProfit;
 };

@@ -148,10 +148,42 @@ export const STATEMENT_KIND_LEGEND_ORDER: Record<PartyType, StatementKindKey[]> 
     'opening_balance',
     'other',
   ],
+  both: [
+    'sales_invoice',
+    'sales_return',
+    'purchase_invoice',
+    'purchase_return',
+    'receipt_voucher',
+    'payment_voucher',
+    'invoice_payment',
+    'opening_balance',
+    'other',
+  ],
+  all: [
+    'sales_invoice',
+    'sales_return',
+    'purchase_invoice',
+    'purchase_return',
+    'receipt_voucher',
+    'payment_voucher',
+    'invoice_payment',
+    'opening_balance',
+    'other',
+  ],
+  employee: [
+    'payment_voucher',
+    'receipt_voucher',
+    'opening_balance',
+    'other',
+  ],
 };
 
+const KIND_BY_KEY = new Map<StatementKindKey, StatementKind>(
+  Object.entries(KINDS) as Array<[StatementKindKey, StatementKind]>
+);
+
 export function getStatementKindByKey(key: StatementKindKey): StatementKind {
-  return KINDS[key];
+  return KIND_BY_KEY.get(key) ?? KINDS.other;
 }
 
 type KindRow = Pick<
@@ -159,37 +191,38 @@ type KindRow = Pick<
   'debit' | 'credit' | 'type' | 'reference_type' | 'operation_type'
 >;
 
+function classifyInvoiceKind(
+  isPurchase: boolean,
+  partyType: PartyType,
+  debit: number,
+  credit: number
+): StatementKind {
+  const isPaymentLeg =
+    partyType === 'supplier' ? debit > 0 && credit === 0 : credit > 0 && debit === 0;
+  if (isPaymentLeg) return KINDS.invoice_payment;
+  return isPurchase ? KINDS.purchase_invoice : KINDS.sales_invoice;
+}
+
 /**
  * Classifies a statement movement into one visual kind (sales invoice, return,
  * receipt voucher, payment voucher...) so each operation type gets its own color.
  */
 export function getStatementKind(row: KindRow, partyType: PartyType = 'customer'): StatementKind {
   const ref = (row.reference_type ?? '').toLowerCase();
-  const typ = (row.type ?? '').toLowerCase();
+  const typ = row.type.toLowerCase();
   const op = (row.operation_type ?? '').toLowerCase();
   const all = `${ref} ${typ} ${op}`;
   const has = (...words: string[]): boolean => words.some(w => all.includes(w));
 
   if (has('opening', 'افتتاح', 'رصيد سابق', 'رصيد ما قبل', 'رصيد مرحل')) return KINDS.opening_balance;
-
-  const isReturn = has('return', 'مرتجع', 'void');
   const isPurchase = has('purchase', 'مشتريات', 'شراء');
-  const isInvoice = has('invoice', 'فاتورة', 'sale', 'مبيعات');
-
-  if (isReturn) return isPurchase ? KINDS.purchase_return : KINDS.sales_return;
-
-  if (isInvoice) {
-    const debit = row.debit ?? 0;
-    const credit = row.credit ?? 0;
-    const isPaymentLeg =
-      partyType === 'supplier' ? debit > 0 && credit === 0 : credit > 0 && debit === 0;
-    if (isPaymentLeg) return KINDS.invoice_payment;
-    return isPurchase ? KINDS.purchase_invoice : KINDS.sales_invoice;
+  if (has('return', 'مرتجع', 'void')) {
+    return isPurchase ? KINDS.purchase_return : KINDS.sales_return;
   }
-
+  if (has('invoice', 'فاتورة', 'sale', 'مبيعات')) {
+    return classifyInvoiceKind(isPurchase, partyType, row.debit, row.credit);
+  }
   if (has('receipt', 'قبض')) return KINDS.receipt_voucher;
-  if (has('payment', 'صرف', 'دفع', 'bond', 'voucher', 'سند')) {
-    return KINDS.payment_voucher;
-  }
+  if (has('payment', 'صرف', 'دفع', 'bond', 'voucher', 'سند')) return KINDS.payment_voucher;
   return KINDS.other;
 }

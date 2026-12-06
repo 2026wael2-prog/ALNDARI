@@ -1,7 +1,19 @@
 // Analytics Service - Handles inventory analytics and reporting
 import { supabase } from '../../../lib/supabaseClient';
 import { formatLocalDate } from '../../../core/utils';
+import { fetchAllQueryPages, runOrderedRangeQuery } from '../../../core/utils/dataFetching';
 import { inventoryApi } from '../api';
+
+const toAnalyticsError = (err: unknown): Error => {
+  if (err instanceof Error) return err;
+  if (typeof err === 'object' && err !== null && 'message' in err) {
+    const msg = (err as { message?: unknown }).message;
+    if (typeof msg === 'string' && msg !== '') {
+      return new Error(msg);
+    }
+  }
+  return new Error('تعذر تحميل بيانات تحليلات المخزون');
+};
 
 export const analyticsService = {
   /**
@@ -27,11 +39,15 @@ export const analyticsService = {
    * Get low stock products
    */
   getLowStockProducts: async (companyId: string, threshold = 10) => {
-    const { data, error } = await supabase
-      .from('products')
-      .select('id, name_ar, sku, product_stock(quantity)')
-      .eq('company_id', companyId);
-    if (error) throw error;
+    const { data, error } = await fetchAllQueryPages<Record<string, unknown>>(async (from, to) => {
+      const q = supabase
+        .from('products')
+        .select('id, name_ar, sku, product_stock(quantity)')
+        .eq('company_id', companyId)
+        .order('id', { ascending: true });
+      return await runOrderedRangeQuery<Record<string, unknown>>(q, from, to, '');
+    });
+    if (error !== null && error !== undefined) throw toAnalyticsError(error);
 
     return (
       (data as Array<{
@@ -61,15 +77,19 @@ export const analyticsService = {
    * Get inventory value by category
    */
   getInventoryValueByCategory: async (companyId: string) => {
-    const { data, error } = await supabase
-      .from('products')
-      .select('id, cost_price, category_id, categories(name_ar), product_stock(quantity)')
-      .eq('company_id', companyId);
-    if (error) throw error;
+    const { data, error } = await fetchAllQueryPages<Record<string, unknown>>(async (from, to) => {
+      const q = supabase
+        .from('products')
+        .select('id, cost_price, category_id, categories(name_ar), product_stock(quantity)')
+        .eq('company_id', companyId)
+        .order('id', { ascending: true });
+      return await runOrderedRangeQuery<Record<string, unknown>>(q, from, to, '');
+    });
+    if (error !== null && error !== undefined) throw toAnalyticsError(error);
 
     const categoryMap = new Map<string, { name: string; value: number; quantity: number }>();
 
-    (data as Array<Record<string, unknown>>)?.forEach(p => {
+    data.forEach(p => {
       const categoryId = (p.category_id as string) || 'uncategorized';
       const categories = p.categories as { name_ar?: string } | undefined;
       const categoryName = categories?.name_ar || 'غير مصنف';
@@ -98,14 +118,23 @@ export const analyticsService = {
     targetDate.setDate(targetDate.getDate() - days);
     const startDate = `${formatLocalDate(targetDate)}T00:00:00.000Z`;
 
-    const { data, error } = await supabase
-      .from('inventory_transactions')
-      .select('id, transaction_type, quantity, created_at, products(name_ar)')
-      .eq('company_id', companyId)
-      .is('deleted_at', null)
-      .gte('created_at', startDate)
-      .order('created_at', { ascending: false });
-    if (error) throw error;
+    const { data, error } = await fetchAllQueryPages<{
+      id: string;
+      transaction_type: string;
+      quantity: number;
+      created_at: string;
+      products?: { name_ar?: string } | null;
+    }>(async (from, to) => {
+      const q = supabase
+        .from('inventory_transactions')
+        .select('id, transaction_type, quantity, created_at, products(name_ar)')
+        .eq('company_id', companyId)
+        .is('deleted_at', null)
+        .gte('created_at', startDate)
+        .order('created_at', { ascending: false });
+      return await runOrderedRangeQuery(q, from, to);
+    });
+    if (error !== null && error !== undefined) throw toAnalyticsError(error);
 
     if (data && data.length > 0) {
       return data.map(m => ({
@@ -172,7 +201,7 @@ export const analyticsService = {
       from,
       to
     );
-    if (error) throw error;
+    if (error !== null && error !== undefined) throw toAnalyticsError(error);
 
     const sales = salesData || [];
 
@@ -216,7 +245,7 @@ export const analyticsService = {
     >();
 
     // Helper to process sales
-    ((sales as Array<Record<string, unknown>>) || []).forEach(item => {
+    sales.forEach(item => {
       const pid = item.product_id as string;
       const qty = (item.quantity as number) || 0;
       const rev = (item.total as number) || 0;

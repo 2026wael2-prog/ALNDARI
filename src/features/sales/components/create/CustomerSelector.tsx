@@ -63,7 +63,7 @@ const PartyTypeBadge: React.FC<{ type: string; inverted?: boolean }> = ({ type, 
   return (
     <span
       className={cn(
-        'shrink-0 rounded px-1.5 py-0.5 text-[9.5px] font-black',
+        'shrink-0 rounded px-1.5 py-0.5 text-[10px] font-black',
         inverted ? 'bg-white/20 text-white' : meta.badgeCls
       )}
     >

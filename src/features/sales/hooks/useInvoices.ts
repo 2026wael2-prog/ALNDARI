@@ -10,6 +10,7 @@ import type { CreateInvoiceDTO, UpdateInvoicePayload } from '../types';
 import { invoicesApi } from '../api/invoicesApi';
 
 import { useBranchFilter } from '@/features/branches/hooks/useBranchFilter';
+import { buildQueryScopeMeta, keepPreviousDataIfSameScope } from '@/core/lib/queryHelpers';
 
 export interface UseInvoicesOptions {
   searchTerm?: string | undefined;
@@ -37,6 +38,7 @@ export const useInvoices = (options?: UseInvoicesOptions) => {
 
   return useQuery({
     queryKey: ['invoices', companyId, branchId, options],
+    meta: buildQueryScopeMeta(companyId, branchId),
     queryFn: () => {
       if (!companyId) return Promise.resolve([]);
       const effectiveLimit = options?.limit ?? 50;
@@ -63,7 +65,7 @@ export const useInvoices = (options?: UseInvoicesOptions) => {
     enabled: !!companyId,
     staleTime: isSearchMode ? 60 * 1000 : 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
-    placeholderData: prev => prev,
+    placeholderData: keepPreviousDataIfSameScope(companyId, branchId),
     retry: (failureCount, error) => shouldRetryQuery(failureCount, error),
     retryDelay: attemptIndex => Math.min(1000 * 2 ** attemptIndex, 10000),
     // منع إعادة الجلب التلقائية عند التبديل بين نوافذ المتصفح (مكلف للـ RPC)
@@ -80,13 +82,14 @@ export const useSalesStats = (filters?: {
   const { branchId } = useBranchFilter();
   return useQuery({
     queryKey: ['sales_stats', companyId, branchId, filters?.dateFrom, filters?.dateTo],
+    meta: buildQueryScopeMeta(companyId, branchId),
     queryFn: () =>
       companyId
         ? salesService.getStats(companyId, branchId, filters?.dateFrom, filters?.dateTo)
         : Promise.resolve(null),
     enabled: !!companyId,
     staleTime: 5 * 60 * 1000,
-    placeholderData: prev => prev,
+    placeholderData: keepPreviousDataIfSameScope(companyId, branchId),
     refetchOnWindowFocus: false,
   });
 };
@@ -156,7 +159,7 @@ const invalidateInvoiceMutationQueries = (queryClient: ReturnType<typeof useQuer
   void queryClient.invalidateQueries({ queryKey: ['product_stock'] });
   void queryClient.invalidateQueries({ queryKey: ['item_movement'] });
   void queryClient.invalidateQueries({ queryKey: ['inventory_movements_feed'] });
-  void queryClient.invalidateQueries({ queryKey: ['journal_entries'] });
+  void queryClient.invalidateQueries({ queryKey: ['journals'] });
 };
 
 export const useUpdateInvoice = () => {

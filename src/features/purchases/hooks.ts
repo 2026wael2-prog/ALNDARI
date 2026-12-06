@@ -16,6 +16,7 @@ import { useNetworkStatus } from '../../lib/hooks/useNetworkStatus';
 import { syncStore } from '../../core/lib/sync-store';
 import { useBranchFilter } from '../branches/hooks/useBranchFilter';
 import { useAnalyticsFilterStore } from '../../core/store/analyticsFilterStore';
+import { buildQueryScopeMeta, keepPreviousDataIfSameScope } from '../../core/lib/queryHelpers';
 
 type PurchaseList = Awaited<ReturnType<typeof purchasesService.getPurchases>>;
 type PurchaseAnalytics = Awaited<ReturnType<typeof purchasesService.getAnalytics>>;
@@ -54,6 +55,7 @@ export const usePurchases = (options?: UsePurchasesOptions): UseQueryResult<Purc
 
   return useQuery<PurchaseList>({
     queryKey: ['purchases', companyId, branchId, options],
+    meta: buildQueryScopeMeta(companyId, branchId),
     queryFn: async (): Promise<PurchaseList> => {
       if (!hasCompany) return [];
       const effectiveLimit = options?.limit ?? 100;
@@ -75,7 +77,7 @@ export const usePurchases = (options?: UsePurchasesOptions): UseQueryResult<Purc
     enabled: hasCompany && (options?.enabled ?? true),
     staleTime: isSearchMode ? 60 * 1000 : 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
-    placeholderData: prev => prev,
+    placeholderData: keepPreviousDataIfSameScope(companyId, branchId),
   });
 };
 
@@ -107,6 +109,7 @@ export const usePurchaseStats = (
   const hasCompany = companyId !== undefined && companyId !== '';
   return useQuery({
     queryKey: ['purchase_stats', companyId, filters],
+    meta: buildQueryScopeMeta(companyId, effectiveBranchId),
     queryFn: (): Promise<PurchaseStats | null> => {
       if (!hasCompany) return Promise.resolve(null);
       return purchasesService.getStats(companyId, filters);
@@ -115,7 +118,7 @@ export const usePurchaseStats = (
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
-    placeholderData: previousData => previousData,
+    placeholderData: keepPreviousDataIfSameScope(companyId, effectiveBranchId),
   });
 };
 
@@ -301,6 +304,7 @@ export const usePurchasesAnalytics = (
 
   return useQuery({
     queryKey: ['purchases_analytics', companyId, filters],
+    meta: buildQueryScopeMeta(companyId, effectiveBranchId),
     queryFn: (): Promise<PurchaseAnalytics | null> =>
       companyId !== undefined && companyId !== ''
         ? purchasesService.getAnalytics(companyId, filters)
@@ -309,7 +313,7 @@ export const usePurchasesAnalytics = (
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
-    placeholderData: previousData => previousData,
+    placeholderData: keepPreviousDataIfSameScope(companyId, effectiveBranchId),
   });
 };
 

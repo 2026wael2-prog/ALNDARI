@@ -1,5 +1,6 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { safeOutboundFetch, SsrfBlockedError } from '../_shared/ssrf.ts';
 
 // ============================================================
 // whatsapp-inbound-webhook — Al-Jaafari Smart ERP
@@ -217,7 +218,7 @@ async function sendWhatsAppReply(
     // 1. إذا كان المزود UltraMsg
     if (cleanUrl.includes('ultramsg.com')) {
       const endpoint = cleanUrl.endsWith('/messages/chat') ? cleanUrl : `${cleanUrl}/messages/chat`;
-      const res = await fetch(endpoint, {
+      const res = await safeOutboundFetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token: apiKey, to: toPhone, body: text }),
@@ -238,7 +239,7 @@ async function sendWhatsAppReply(
           endpoint = `${cleanUrl}/message/sendText/default`;
         }
       }
-      const res = await fetch(endpoint, {
+      const res = await safeOutboundFetch(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -258,7 +259,7 @@ async function sendWhatsAppReply(
       : `${cleanUrl}/api/send-message`;
 
     const authHeader = apiKey.startsWith('Bearer ') ? apiKey : `Bearer ${apiKey}`;
-    const res = await fetch(endpoint, {
+    const res = await safeOutboundFetch(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -278,7 +279,7 @@ async function sendWhatsAppReply(
     // محاولة بديلة إذا كان المسار /send-message بدون /api
     if (endpoint.endsWith('/api/send-message')) {
       const fallbackEndpoint = `${cleanUrl}/send-message`;
-      const fallbackRes = await fetch(fallbackEndpoint, {
+      const fallbackRes = await safeOutboundFetch(fallbackEndpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -292,6 +293,10 @@ async function sendWhatsAppReply(
 
     return false;
   } catch (err) {
+    if (err instanceof SsrfBlockedError) {
+      console.error('[sendWhatsAppReply] Blocked unsafe gateway URL:', err.message);
+      return false;
+    }
     console.error('[sendWhatsAppReply] Error sending reply:', err);
     return false;
   }
@@ -315,11 +320,9 @@ Deno.serve(async (req: Request) => {
   const authHeader = req.headers.get('authorization');
   const bearerToken = authHeader?.replace(/^Bearer\s+/i, '').trim() ?? '';
   const headerSecret = req.headers.get('x-webhook-secret')?.trim() ?? '';
-  // The secret in the URL query string leaks into logs and proxies. It stays
-  // accepted by default so existing provider setups keep working; set
-  // WHATSAPP_ALLOW_QUERY_SECRET=false once the provider sends the
-  // x-webhook-secret header instead.
-  const allowQuerySecret = Deno.env.get('WHATSAPP_ALLOW_QUERY_SECRET') !== 'false';
+  // Query-string secrets leak into proxy/server logs; disabled by default.
+  // Explicitly set WHATSAPP_ALLOW_QUERY_SECRET=true only if legacy provider requires it.
+  const allowQuerySecret = Deno.env.get('WHATSAPP_ALLOW_QUERY_SECRET') === 'true';
   const querySecret = allowQuerySecret ? (new URL(req.url).searchParams.get('secret')?.trim() ?? '') : '';
   const providedSecret = headerSecret || bearerToken || querySecret;
   if (!providedSecret || !timingSafeEqualStr(providedSecret, expectedSecret)) {
@@ -350,6 +353,11 @@ Deno.serve(async (req: Request) => {
       return json({ status: 'empty_payload' });
     }
 
+    const phoneDigits = senderPhone.replace(/\D/g, '');
+    if (phoneDigits.length < 9) {
+      return json({ status: 'invalid_phone' }, 400);
+    }
+
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 
@@ -359,36 +367,67 @@ Deno.serve(async (req: Request) => {
 
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
 
-    // 3. حصر البحث ضمن المنشآت المفعّلة للواتساب فقط (عزل المستأجرين) ثم مطابقة آخر 9 أرقام من الهاتف
-    const { data: enabledConfigs } = await supabaseAdmin
-      .from('messaging_config')
-      .select('company_id')
-      .eq('whatsapp_enabled', true);
+    // 3. Tenant binding: require explicit WHATSAPP_COMPANY_ID / x-company-id or single enabled tenant
+    const boundCompanyId =
+      Deno.env.get('WHATSAPP_COMPANY_ID')?.trim() ||
+      req.headers.get('x-company-id')?.trim() ||
+      '';
 
-    const enabledCompanyIds = (enabledConfigs ?? [])
-      .map((c: { company_id: string }) => c.company_id)
-      .filter(Boolean);
+    let targetCompanyId = '';
+    if (boundCompanyId) {
+      const { data: boundCfg } = await supabaseAdmin
+        .from('messaging_config')
+        .select('company_id')
+        .eq('company_id', boundCompanyId)
+        .eq('whatsapp_enabled', true)
+        .maybeSingle();
+      if (!boundCfg?.company_id) {
+        return json({ ok: false, error: 'tenant_whatsapp_disabled' }, 403);
+      }
+      targetCompanyId = boundCfg.company_id;
+    } else {
+      const { data: enabledConfigs } = await supabaseAdmin
+        .from('messaging_config')
+        .select('company_id')
+        .eq('whatsapp_enabled', true);
 
-    if (enabledCompanyIds.length === 0) {
-      return new Response(JSON.stringify({ ok: true, ignored: true, reason: 'no_enabled_company' }), {
-        headers: { ...cors, 'Content-Type': 'application/json' },
-      });
+      const enabledCompanyIds = (enabledConfigs ?? [])
+        .map((c: { company_id: string }) => c.company_id)
+        .filter(Boolean);
+
+      if (enabledCompanyIds.length === 0) {
+        return json({ ok: true, ignored: true, reason: 'no_enabled_company' });
+      }
+      if (enabledCompanyIds.length > 1) {
+        return json({ ok: false, error: 'ambiguous_tenant_webhook' }, 400);
+      }
+      targetCompanyId = enabledCompanyIds[0];
     }
 
-    const clean9 = senderPhone.slice(-9);
-    const { data: matchedParties, error: partyError } = await supabaseAdmin
+    const clean9 = phoneDigits.slice(-9);
+    const { data: candidateParties, error: partyError } = await supabaseAdmin
       .from('parties')
       .select('id, name, company_id, currency_code, phone')
-      .in('company_id', enabledCompanyIds)
+      .eq('company_id', targetCompanyId)
       .is('deleted_at', null)
       .ilike('phone', `%${clean9}%`)
-      .limit(1);
+      .limit(10);
 
     if (partyError) {
       console.error('[InboundWebhook] Party query error:', partyError);
     }
 
-    const party = matchedParties?.[0];
+    const exactMatches = (candidateParties ?? []).filter((p: { phone?: string | null }) => {
+      const pDigits = (p.phone ?? '').replace(/\D/g, '');
+      return pDigits.length >= 9 && pDigits.slice(-9) === clean9;
+    });
+
+    if (exactMatches.length > 1) {
+      console.warn('[InboundWebhook] Multiple customers share normalized suffix for company:', targetCompanyId);
+      return json({ status: 'ambiguous_customer' }, 409);
+    }
+
+    const party = exactMatches[0];
 
     // إذا لم يكن العميل مسجلاً
     if (!party) {
@@ -409,25 +448,53 @@ Deno.serve(async (req: Request) => {
         .join(' · ');
     }
 
-    // 5. استدعاء الذكاء الاصطناعي لتحليل الرسالة
+    // 5. استدعاء الذكاء الاصطناعي لتحليل الرسالة (معاملة نص العميل كبيانات غير موثوقة)
     const aiAnalysis = await analyzeCustomerMessageWithAI({
       customerName: party.name,
-      messageText,
+      messageText: messageText.slice(0, 1000),
       balanceSummary: balanceText,
     });
 
-    const summary = aiAnalysis?.summary || `رسالة واتساب: ${messageText}`;
-    const intent = aiAnalysis?.intent || 'general_note';
+    const allowedIntents = new Set(['promise', 'inquiry', 'dispute', 'general_note']);
+    const intent = aiAnalysis?.intent && allowedIntents.has(aiAnalysis.intent)
+      ? aiAnalysis.intent
+      : 'general_note';
+    const summary = (typeof aiAnalysis?.summary === 'string' && aiAnalysis.summary.trim())
+      ? aiAnalysis.summary.trim().slice(0, 500)
+      : `رسالة واتساب: ${messageText.slice(0, 300)}`;
 
-    // 6. إذا كان الرد يتضمن وعداً بالسداد -> إدراجه في جدول وعود السداد تلقائياً
-    if (intent === 'promise' && aiAnalysis?.promise_date) {
+    const todayMs = Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate());
+    const maxFutureMs = todayMs + 365 * 86_400_000;
+    const rawPromiseDate = typeof aiAnalysis?.promise_date === 'string' ? aiAnalysis.promise_date.trim() : '';
+    let validPromiseDate: string | null = null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(rawPromiseDate)) {
+      const parsedMs = Date.parse(`${rawPromiseDate}T00:00:00Z`);
+      if (Number.isFinite(parsedMs) && parsedMs >= todayMs && parsedMs <= maxFutureMs) {
+        validPromiseDate = rawPromiseDate;
+      }
+    }
+
+    const allowedCurrencies = new Set(['SAR', 'YER', 'USD', 'OMR', 'CNY']);
+    const rawCurrency = typeof aiAnalysis?.promise_currency === 'string' ? aiAnalysis.promise_currency.trim().toUpperCase() : '';
+    const validCurrency = allowedCurrencies.has(rawCurrency)
+      ? rawCurrency
+      : (party.currency_code && allowedCurrencies.has(party.currency_code.toUpperCase()) ? party.currency_code.toUpperCase() : 'YER');
+
+    const rawAmount = typeof aiAnalysis?.promise_amount === 'number' ? aiAnalysis.promise_amount : Number(aiAnalysis?.promise_amount);
+    const fallbackAmount = Number(balances?.[0]?.balance ?? 0);
+    const validAmount = Number.isFinite(rawAmount) && rawAmount > 0
+      ? Math.round(rawAmount * 100) / 100
+      : (Number.isFinite(fallbackAmount) && fallbackAmount > 0 ? fallbackAmount : 0);
+
+    // 6. إذا كان الرد يتضمن وعداً بالسداد وبقيم محققة -> إدراجه في جدول وعود السداد تلقائياً
+    if (intent === 'promise' && validPromiseDate && validAmount > 0) {
       await supabaseAdmin.from('debt_payment_promises').insert({
         company_id: party.company_id,
         party_id: party.id,
-        amount: aiAnalysis.promise_amount || balances?.[0]?.balance || 0,
-        currency_code: aiAnalysis.promise_currency || party.currency_code || 'YER',
-        promise_date: aiAnalysis.promise_date,
-        notes: `وعد مسجل آلياً عبر واتساب: "${messageText}" (${summary})`,
+        amount: validAmount,
+        currency_code: validCurrency,
+        promise_date: validPromiseDate,
+        notes: `وعد مسجل آلياً عبر واتساب (${summary})`,
         status: 'pending',
       });
     }
@@ -438,12 +505,12 @@ Deno.serve(async (req: Request) => {
       p_party_id: party.id,
       p_activity_type: 'whatsapp',
       p_subject: intent === 'promise' ? 'وعد سداد مسجل آلياً (واتساب)' : 'رسالة واردة من العميل (واتساب)',
-      p_notes: `نص العميل: "${messageText}"\nملخص الذكاء الاصطناعي: ${summary}`,
-      p_next_action_date: aiAnalysis?.promise_date || null,
+      p_notes: `نص العميل: "${messageText.slice(0, 1000)}"\nملخص الذكاء الاصطناعي: ${summary}`,
+      p_next_action_date: validPromiseDate,
       p_priority: intent === 'promise' ? 'high' : 'medium',
     });
 
-    // 8. الرد الآلي على العميل عبر WASender أو UltraMsg (إذا توفر رد ذكي ورابط البوابة)
+    // 8. الرد الآلي بقالب معتمد وآمن (بدون إرسال نص مولّد من LLM لتجنب حقن الأوامر)
     const { data: config } = await supabaseAdmin
       .from('messaging_config')
       .select('whatsapp_api_url, whatsapp_api_key, whatsapp_enabled')
@@ -453,8 +520,12 @@ Deno.serve(async (req: Request) => {
     const instanceUrl = config?.whatsapp_api_url || '';
     const apiKey = config?.whatsapp_api_key || '';
 
-    if (aiAnalysis?.reply_to_customer && config?.whatsapp_enabled && instanceUrl && apiKey) {
-      await sendWhatsAppReply(instanceUrl, apiKey, senderPhone, aiAnalysis.reply_to_customer);
+    if (config?.whatsapp_enabled && instanceUrl && apiKey) {
+      const safeReplyTemplate =
+        intent === 'promise' && validPromiseDate
+          ? `مرحباً ${party.name}، تم استلام رسالتكم وتسجيل موعد السداد بتاريخ ${validPromiseDate} بنجاح. نشكركم على تعاونكم.`
+          : `مرحباً ${party.name}، تم استلام رسالتكم بنجاح وسيتم مراجعتها من قبل فريق الحسابات لدينا في أقرب وقت.`;
+      await sendWhatsAppReply(instanceUrl, apiKey, senderPhone, safeReplyTemplate);
     }
 
     return json({
@@ -463,7 +534,7 @@ Deno.serve(async (req: Request) => {
       customer_name: party.name,
       intent,
       summary,
-      promise_date: aiAnalysis?.promise_date ?? null,
+      promise_date: validPromiseDate,
     });
   } catch (error) {
     console.error('[InboundWebhook] Global exception:', error);

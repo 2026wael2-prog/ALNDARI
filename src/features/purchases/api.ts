@@ -62,6 +62,67 @@ const asError = (error: unknown): Error => {
   }
   return new Error(String(error));
 };
+
+interface DuplicatePurchaseInvoiceCandidate {
+  id: string;
+  invoice_number: string | null;
+  issue_date: string;
+  total_amount: number | null;
+  total_document_amount: number | null;
+  currency_code: string | null;
+  party: { name: string | null } | null;
+}
+
+const DUPLICATE_PURCHASE_SELECT =
+  'id, invoice_number, issue_date, total_amount, total_document_amount, currency_code, party:party_id(name)';
+
+const findDuplicateByInvoiceNumber = async (
+  companyId: string,
+  trimmedInvNum: string
+): Promise<{ reason: 'number'; invoice: DuplicatePurchaseInvoiceCandidate } | null> => {
+  const { data: numMatches } = await supabase
+    .from('invoices')
+    .select(DUPLICATE_PURCHASE_SELECT)
+    .eq('company_id', companyId)
+    .eq('type', 'purchase')
+    .eq('invoice_number', trimmedInvNum)
+    .neq('status', 'void')
+    .neq('status', 'cancelled')
+    .is('deleted_at', null)
+    .limit(1);
+  if (numMatches !== null && numMatches.length > 0) {
+    return {
+      reason: 'number',
+      invoice: numMatches[0] as unknown as DuplicatePurchaseInvoiceCandidate,
+    };
+  }
+  return null;
+};
+
+const findDuplicateBySupplierDateTotal = async (
+  companyId: string,
+  supplierId: string,
+  issueDate: string,
+  grandTotal: number
+): Promise<{ reason: 'supplier_date_total'; invoice: DuplicatePurchaseInvoiceCandidate } | null> => {
+  const { data: sameDayMatches } = await supabase
+    .from('invoices')
+    .select(DUPLICATE_PURCHASE_SELECT)
+    .eq('company_id', companyId)
+    .eq('type', 'purchase')
+    .eq('party_id', supplierId)
+    .eq('issue_date', issueDate)
+    .neq('status', 'void')
+    .neq('status', 'cancelled')
+    .is('deleted_at', null)
+    .limit(20);
+  const candidates = (sameDayMatches ?? []) as unknown as DuplicatePurchaseInvoiceCandidate[];
+  const matched = candidates.find(row => {
+    const docAmt = row.total_document_amount ?? row.total_amount ?? 0;
+    return Math.abs(docAmt - grandTotal) <= 0.05;
+  });
+  return matched !== undefined ? { reason: 'supplier_date_total', invoice: matched } : null;
+};
 const warehousePayload = (
   warehouseId: string | null | undefined
 ): Pick<PurchaseItemPayload, 'warehouse_id'> =>
@@ -271,6 +332,18 @@ export const purchasesApi = {
       ...(item.warehouseId ? { warehouse_id: item.warehouseId } : {}),
     }));
 
+    const currencyCode = (payload.currency || 'SAR').toUpperCase().trim();
+    const effectiveRate =
+      currencyCode === 'SAR'
+        ? 1
+        : typeof payload.exchangeRate === 'number' &&
+            Number.isFinite(payload.exchangeRate) &&
+            payload.exchangeRate > 0
+          ? payload.exchangeRate
+          : (() => {
+              throw new Error(`يجب إدخال سعر صرف صالح وموجب للعملة الأجنبية (${currencyCode})`);
+            })();
+
     const { data, error } = await (supabase.rpc as Function)('update_purchase_invoice_v2', {
       p_invoice_id: payload.invoiceId,
       p_party_id: payload.partyId,
@@ -279,8 +352,8 @@ export const purchasesApi = {
       p_items: rpcItems,
       p_payment_type: payload.paymentMethod,
       p_notes: payload.notes || null,
-      p_currency_code: payload.currency || 'SAR',
-      p_exchange_rate: payload.currency === 'SAR' ? 1 : (payload.exchangeRate ?? 1),
+      p_currency_code: currencyCode,
+      p_exchange_rate: effectiveRate,
       p_branch_id: payload.branchId || null,
       p_payment_account_id: payload.treasuryAccountId || null,
       p_paid_amount: payload.paidAmount ?? null,
@@ -416,6 +489,36 @@ export const purchasesApi = {
       .order('issue_date', { ascending: false })
       .order('created_at', { ascending: false })
       .limit(80);
+  },
+
+  findDuplicatePurchaseInvoice: async (
+    companyId: string,
+    params: {
+      invoiceNumber?: string;
+      supplierId?: string | null;
+      issueDate?: string;
+      grandTotal: number;
+    }
+  ): Promise<{
+    reason: 'number' | 'supplier_date_total';
+    invoice: DuplicatePurchaseInvoiceCandidate;
+  } | null> => {
+    const trimmedInvNum = (params.invoiceNumber ?? '').trim();
+    if (trimmedInvNum.length > 0) {
+      const byNum = await findDuplicateByInvoiceNumber(companyId, trimmedInvNum);
+      if (byNum !== null) return byNum;
+    }
+
+    if (hasText(params.supplierId) && hasText(params.issueDate) && params.grandTotal > 0) {
+      return await findDuplicateBySupplierDateTotal(
+        companyId,
+        params.supplierId,
+        params.issueDate,
+        params.grandTotal
+      );
+    }
+
+    return null;
   },
 
   deletePurchase: async (id: string) => {

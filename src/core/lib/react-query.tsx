@@ -3,7 +3,8 @@
 // React Query Configuration
 // ============================================
 
-import React, { type ReactNode, useEffect, useRef } from 'react';
+import type React from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import type { QueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { del } from 'idb-keyval';
@@ -16,6 +17,7 @@ import {
 import { useNetworkStatus } from '../../lib/hooks/useNetworkStatus';
 import { syncStore } from './sync-store';
 import { logger } from '../utils/logger';
+import { invalidateByPreset } from '../../lib/invalidation';
 
 // ------------------------------------------
 // Query Keys
@@ -126,10 +128,149 @@ interface ReactQueryProviderProps {
  * Hook to manage background synchronization of pending mutations
  */
 const MAX_SYNC_RETRIES = 5;
+const SYNC_QUEUE_LOCK_NAME = 'alzhra-sync-queue-lock';
+
+let activeSyncProcessing = false;
+const syncProcessingListeners = new Set<(syncing: boolean) => void>();
+
+function setSyncProcessingState(syncing: boolean): void {
+  activeSyncProcessing = syncing;
+  syncProcessingListeners.forEach(listener => {
+    listener(syncing);
+  });
+}
+
+export function isSyncQueueProcessing(): boolean {
+  return activeSyncProcessing;
+}
+
+export function subscribeSyncQueueProcessing(
+  listener: (syncing: boolean) => void
+): () => void {
+  syncProcessingListeners.add(listener);
+  listener(activeSyncProcessing);
+  return () => {
+    syncProcessingListeners.delete(listener);
+  };
+}
+
+const FATAL_SYNC_STATUSES = new Set([400, 401, 403, 422]);
+
+function isFatalSyncError(err: unknown): boolean {
+  if (err === null || typeof err !== 'object') return false;
+  const record = err as Record<string, unknown>;
+  const status = Number(record.status ?? record.statusCode ?? 0);
+  if (FATAL_SYNC_STATUSES.has(status)) return true;
+  const code = typeof record.code === 'string' ? record.code : '';
+  return code.startsWith('23') || code.startsWith('PGRST1') || code.startsWith('PGRST2');
+}
+
+async function withSyncQueueLock(task: () => Promise<void>): Promise<void> {
+  const locksApi =
+    typeof navigator !== 'undefined'
+      ? (navigator as Navigator & { locks?: LockManager }).locks
+      : undefined;
+  if (locksApi !== undefined && typeof locksApi.request === 'function') {
+    await locksApi.request(SYNC_QUEUE_LOCK_NAME, { ifAvailable: true }, async lock => {
+      if (lock === null) return;
+      await task();
+    });
+    return;
+  }
+  await task();
+}
+
+function withMutationIdempotency(
+  variables: unknown,
+  idempotencyKey: string | undefined
+): unknown {
+  if (variables === null || typeof variables !== 'object') return variables;
+  const baseVars = variables as Record<string, unknown>;
+  if (typeof idempotencyKey !== 'string' || idempotencyKey === '') return baseVars;
+  return {
+    ...baseVars,
+    idempotency_key: baseVars.idempotency_key ?? idempotencyKey,
+    idempotencyKey: baseVars.idempotencyKey ?? idempotencyKey,
+  };
+}
+
+async function processSingleQueuedMutation(
+  queryClient: QueryClient,
+  mutation: Awaited<ReturnType<typeof syncStore.getPending>>[number],
+  processSyncMutation: (
+    key: readonly unknown[],
+    vars: unknown,
+    meta?: unknown
+  ) => Promise<unknown>
+): Promise<void> {
+  if (mutation.retryCount >= MAX_SYNC_RETRIES) {
+    await syncStore.moveToDeadLetter(
+      mutation,
+      `Exceeded ${String(MAX_SYNC_RETRIES)} retry attempts`
+    );
+    return;
+  }
+  try {
+    const varsObj = withMutationIdempotency(
+      mutation.variables,
+      mutation.metadata?.idempotencyKey
+    );
+    await queryClient
+      .getMutationCache()
+      .build(queryClient, {
+        mutationKey: mutation.mutationKey,
+        mutationFn: async variables =>
+          await processSyncMutation(mutation.mutationKey, variables, mutation.metadata),
+      })
+      .execute(varsObj);
+    await syncStore.dequeue(mutation.id);
+  } catch (error) {
+    logger.error('SyncModule', `Sync failed for mutation ${mutation.id}`, error);
+    if (isFatalSyncError(error)) {
+      const errMsg = error instanceof Error ? error.message : 'Fatal validation error';
+      await syncStore.moveToDeadLetter(mutation, errMsg);
+    } else {
+      await syncStore.incrementRetry(mutation.id);
+    }
+  }
+}
+
+async function runSyncQueueBatch(queryClient: QueryClient): Promise<void> {
+  const pending = await syncStore.getPending();
+  if (pending.length === 0) return;
+
+  setSyncProcessingState(true);
+  logger.info('SyncModule', `Starting sync for ${String(pending.length)} pending operations...`);
+  try {
+    const { processSyncMutation } = await import('./sync-registry');
+    const sorted = [...pending].sort((a, b) => a.timestamp - b.timestamp);
+    for (const mutation of sorted) {
+      await processSingleQueuedMutation(queryClient, mutation, processSyncMutation);
+    }
+    invalidateByPreset(queryClient, 'sale');
+    invalidateByPreset(queryClient, 'bond');
+    invalidateByPreset(queryClient, 'expense');
+  } finally {
+    setSyncProcessingState(false);
+  }
+}
 
 const useSyncQueue = (queryClient: QueryClient): void => {
   const { isOnline } = useNetworkStatus();
   const isProcessingRef = useRef(false);
+
+  const processQueue = async (): Promise<void> => {
+    if (isProcessingRef.current) return;
+    await withSyncQueueLock(async () => {
+      if (isProcessingRef.current) return;
+      isProcessingRef.current = true;
+      try {
+        await runSyncQueueBatch(queryClient);
+      } finally {
+        isProcessingRef.current = false;
+      }
+    });
+  };
 
   useEffect(() => {
     if (isOnline) {
@@ -137,107 +278,21 @@ const useSyncQueue = (queryClient: QueryClient): void => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOnline]);
-
-  const processQueue = async (): Promise<void> => {
-    if (isProcessingRef.current) return;
-    const pending = await syncStore.getPending();
-    if (pending.length === 0) return;
-    isProcessingRef.current = true;
-    logger.info('SyncModule', `Starting sync for ${String(pending.length)} pending operations...`);
-    try {
-      const { processSyncMutation } = await import('./sync-registry');
-      for (const mutation of pending) {
-        if (mutation.retryCount >= MAX_SYNC_RETRIES) {
-          logger.error(
-            'SyncModule',
-            `Moving mutation ${mutation.id} to dead-letter archive after ${String(MAX_SYNC_RETRIES)} failed attempts`,
-            { key: mutation.mutationKey }
-          );
-          try {
-            const dlqKey = 'alnadary_sync_dead_letter_v1';
-            const existing = JSON.parse(localStorage.getItem(dlqKey) || '[]') as unknown[];
-            existing.push({
-              ...mutation,
-              archivedAt: new Date().toISOString(),
-              reason: `Exceeded ${String(MAX_SYNC_RETRIES)} retry attempts`,
-            });
-            localStorage.setItem(dlqKey, JSON.stringify(existing.slice(-50)));
-          } catch {
-            // Best-effort dead-letter archival
-          }
-          await syncStore.dequeue(mutation.id);
-          continue;
-        }
-        try {
-          await queryClient
-            .getMutationCache()
-            .build(queryClient, {
-              mutationKey: mutation.mutationKey,
-              mutationFn: async variables =>
-                processSyncMutation(mutation.mutationKey, variables, mutation.metadata) as unknown,
-            })
-            .execute(mutation.variables);
-          await syncStore.dequeue(mutation.id);
-        } catch (error) {
-          logger.error('SyncModule', `Sync failed for mutation ${mutation.id}`, error);
-          await syncStore.incrementRetry(mutation.id);
-        }
-      }
-    } finally {
-      isProcessingRef.current = false;
-    }
-  };
 };
 
-// Skip persisting heavy paginated/analytical/PII queries to IndexedDB so
-// sensitive customer/financial records stay out of plaintext client storage
-// and JSON.stringify on every throttle tick does not freeze the main thread.
-const NON_PERSISTED_PREFIXES = new Set([
-  'products_paginated',
-  'product_search',
-  'sales_analytics',
-  'purchases_analytics',
-  'audit_journals',
-  'audit_logs',
-  'security_alerts',
-  'ledger',
-  'trial_balance',
-  'balance_sheet',
-  'income_statement',
-  'vat_return_report',
-  'profit_loss',
-  'debt_report',
-  'stock_movements',
-  'dashboard_raw_data',
-  'parties',
-  'party',
-  'party_detail',
-  'party_statement',
-  'party_balances',
-  'party_currencies',
-  'customers',
-  'suppliers',
-  'employees',
-  'users',
-  'user_roles',
-  'debts',
-  'debt_queue',
-  'debt_overview',
-  'debt_analytics',
-  'debt_collection',
-  'debt_promises',
-  'debt_reminders',
-  'reconciliation',
-  'daily_reconciliation',
-  'expenses',
-  'expense_stats',
-  'invoices',
-  'sales_quotations',
-  'purchases',
-  'purchase_quotations',
-  'bonds',
-  'chat_messages',
-  'chat_channels',
+// Persist ONLY static non-PII, non-balance metadata to IndexedDB so
+// customer, vendor, ledger, balance, and invoice records never remain stale
+// or exposed in plaintext client storage across sessions/branches.
+const PERSISTED_ALLOWLIST_PREFIXES = new Set([
+  'supported_currencies',
+  'company',
+  'company_profile',
+  'branches',
+  'warehouses',
+  'product_categories',
+  'expense_categories',
+  'tax_rates',
+  'user_preferences',
 ]);
 
 export const ReactQueryProvider: React.FC<ReactQueryProviderProps> = ({ children, client }) => {
@@ -267,10 +322,7 @@ export const ReactQueryProvider: React.FC<ReactQueryProviderProps> = ({ children
           shouldDehydrateQuery: query => {
             if (query.state.status !== 'success') return false;
             const rootKey = query.queryKey[0];
-            if (typeof rootKey === 'string' && NON_PERSISTED_PREFIXES.has(rootKey)) {
-              return false;
-            }
-            return true;
+            return typeof rootKey === 'string' && PERSISTED_ALLOWLIST_PREFIXES.has(rootKey);
           },
         },
       }}
@@ -297,14 +349,14 @@ export interface UseQueryOptions<TData, _TError = Error> {
 }
 
 export interface UseMutationOptions<TData, TError, TVariables, TContext> {
-  onMutate?: (variables: TVariables) => Promise<TContext | void> | TContext | void;
-  onError?: (error: TError, variables: TVariables, context?: TContext) => void | Promise<void>;
+  onMutate?: (variables: TVariables) => Promise<TContext | undefined> | TContext | undefined;
+  onError?: (error: TError, variables: TVariables, context?: TContext) => Promise<void> | undefined;
   onSettled?: (
     data: TData,
     error: TError | null,
     variables: TVariables,
     context?: TContext
-  ) => void | Promise<void>;
+  ) => Promise<void> | undefined;
   retry?: number | false;
   retryDelay?: (attemptIndex: number) => number;
 }

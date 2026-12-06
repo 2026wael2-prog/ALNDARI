@@ -516,9 +516,22 @@ async function decodeWithAI(vin: string, provider?: string, model?: string) {
     return { vehicle: null, raw: null, unavailable: true };
   }
 
+  const ALLOWED_MODELS_BY_PROVIDER: Record<string, ReadonlySet<string>> = {
+    deepseek: new Set(['deepseek-chat', 'deepseek-reasoner']),
+    openrouter: new Set([
+      'google/gemini-2.5-flash',
+      'google/gemini-2.5-pro',
+      'google/gemini-2.0-flash-001',
+      'openai/gpt-4o',
+      'anthropic/claude-3.5-sonnet',
+    ]),
+  };
+  const allowedSet = ALLOWED_MODELS_BY_PROVIDER[selectedProvider] ?? ALLOWED_MODELS_BY_PROVIDER.openrouter;
+  const defaultModel = selectedProvider === 'deepseek' ? 'deepseek-chat' : 'google/gemini-2.5-flash';
+  const requestedModel = typeof model === 'string' ? model.trim() : '';
+  const modelId = requestedModel && allowedSet.has(requestedModel) ? requestedModel : defaultModel;
+
   const openai = new OpenAI({ apiKey, baseURL, defaultHeaders });
-  const modelId =
-    model || (selectedProvider === 'deepseek' ? 'deepseek-chat' : 'google/gemini-2.5-flash');
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 30000);

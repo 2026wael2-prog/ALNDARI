@@ -31,8 +31,8 @@ const calculateQuotationItems = (
 };
 
 export const purchaseQuotationsApi = {
-  getQuotations: async (companyId: string) =>
-    supabase
+  getQuotations: async (companyId: string, branchId?: string | null) => {
+    let query = supabase
       .from('quotations')
       .select(
         'id, quotation_number, type, status, party_id, issue_date, valid_until, total_amount, currency_code, exchange_rate, rfq_group_id, created_at, party:parties(name), quotation_items(id, product_id, description, quantity, unit_price, total, product:products(size, part_number, sku, brand, name_ar))'
@@ -41,7 +41,12 @@ export const purchaseQuotationsApi = {
       .eq('type', 'purchase')
       .is('deleted_at', null)
       .order('created_at', { ascending: false, nullsFirst: false })
-      .order('id', { ascending: false }),
+      .order('id', { ascending: false });
+    if (branchId) {
+      query = query.eq('branch_id', branchId);
+    }
+    return query;
+  },
 
   getQuotationDetails: async (quotationId: string) =>
     supabase
@@ -71,6 +76,55 @@ export const purchaseQuotationsApi = {
     }
     const quotationNumber = await generateQuotationNumber(companyId, 'purchase');
     const rfqGroupId = dto.rfqGroupId ?? crypto.randomUUID();
+
+    const rpcFn = (supabase as unknown as {
+      rpc?: (
+        fn: string,
+        args: Record<string, unknown>
+      ) => Promise<{ data: unknown; error: { code?: string; message?: string } | null }>;
+    }).rpc;
+
+    if (typeof rpcFn === 'function') {
+      const rpcItems = items.map(item => ({
+        product_id: item.productId !== '' ? item.productId : null,
+        description: item.description,
+        quantity: item.quantity,
+        unit_price: item.unitPrice,
+        discount_percent: item.discountPercent ?? 0,
+        sort_order: item.sortOrder,
+      }));
+
+      const { data: rpcData, error: rpcError } = await rpcFn('create_purchase_quotation_v1', {
+        p_company_id: companyId,
+        p_party_id: dto.partyId,
+        p_issue_date: dto.issueDate,
+        p_quotation_number: quotationNumber,
+        p_items: rpcItems,
+        p_valid_until: dto.validUntil ?? null,
+        p_currency_code: dto.currencyCode ?? 'SAR',
+        p_exchange_rate: dto.exchangeRate ?? 1,
+        p_notes: dto.notes ?? null,
+        p_delivery_terms: dto.deliveryTerms ?? null,
+        p_payment_terms: dto.paymentTerms ?? null,
+        p_rfq_group_id: rfqGroupId,
+      });
+
+      if (!rpcError && rpcData) {
+        return rpcData as CreatedQuotation;
+      }
+
+      if (rpcError) {
+        const errCode = rpcError.code || '';
+        const errMsg = rpcError.message?.toLowerCase() || '';
+        const isMissingRpc =
+          errCode === 'PGRST202' ||
+          errMsg.includes('could not find the function') ||
+          errMsg.includes('404');
+        if (!isMissingRpc) {
+          throw new Error(rpcError.message || 'فشل إنشاء عرض السعر');
+        }
+      }
+    }
 
     const headerPayload: Database['public']['Tables']['quotations']['Insert'] = {
       company_id: companyId,

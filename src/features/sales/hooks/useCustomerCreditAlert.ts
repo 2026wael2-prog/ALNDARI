@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '../../../lib/supabaseClient';
+import { useBranchFilter } from '../../branches/hooks/useBranchFilter';
 
 export interface CustomerCreditAlertData {
   partyId: string;
@@ -25,16 +26,36 @@ export interface CustomerCreditAlertData {
 
 /**
  * useCustomerCreditAlert
- * Fetches the customer's previous balance (overall + multi-currency) and the last payment/receipt.
+ * Fetches the customer's previous balance (branch-scoped overall + multi-currency) and the last payment/receipt.
  */
 export const useCustomerCreditAlert = (
   customerId?: string | null,
   companyId?: string | null
 ) => {
+  const { branchId } = useBranchFilter();
+
   return useQuery<CustomerCreditAlertData | null>({
-    queryKey: ['customer_credit_alert', companyId, customerId],
+    queryKey: ['customer_credit_alert', companyId, branchId, customerId],
     queryFn: async () => {
       if (!customerId || !companyId) return null;
+
+      let paymentQuery = supabase
+        .from('payments')
+        .select('id, amount, currency_code, payment_date, payment_number, payment_method')
+        .eq('company_id', companyId)
+        .eq('party_id', customerId)
+        .eq('type', 'receipt')
+        .neq('status', 'void')
+        .is('deleted_at', null);
+
+      if (branchId) {
+        paymentQuery = paymentQuery.eq('branch_id', branchId);
+      }
+
+      const rpcCall = supabase.rpc as unknown as (
+        fn: string,
+        args: Record<string, unknown>
+      ) => PromiseLike<{ data: unknown; error: unknown }>;
 
       const [partyRes, balancesRes, currencyBalancesRes, lastPaymentRes] = await Promise.all([
         supabase
@@ -43,25 +64,50 @@ export const useCustomerCreditAlert = (
           .eq('id', customerId)
           .eq('company_id', companyId)
           .maybeSingle(),
-        supabase
-          .from('party_balances')
-          .select('balance')
-          .eq('party_id', customerId)
-          .maybeSingle(),
-        supabase
-          .from('party_balances_by_currency')
-          .select('currency_code, balance')
-          .eq('party_id', customerId),
-        supabase
-          .from('payments')
-          .select('id, amount, currency_code, payment_date, payment_number, payment_method')
-          .eq('party_id', customerId)
-          .eq('type', 'receipt')
-          .neq('status', 'void')
-          .is('deleted_at', null)
-          .order('payment_date', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
+        branchId
+          ? rpcCall('fn_canonical_party_balances', {
+              p_company_id: companyId,
+              p_branch_id: branchId,
+            }).then(res => {
+              const rows = Array.isArray(res.data)
+                ? (res.data as Array<{ party_id?: string; net_base_balance?: number }>)
+                : [];
+              const hit = rows.find(r => r.party_id === customerId);
+              return { data: hit ? { balance: hit.net_base_balance ?? 0 } : { balance: 0 } };
+            })
+          : supabase
+              .from('party_balances')
+              .select('balance')
+              .eq('company_id', companyId)
+              .eq('party_id', customerId)
+              .maybeSingle(),
+        branchId
+          ? rpcCall('fn_canonical_party_currency_balances', {
+              p_company_id: companyId,
+              p_branch_id: branchId,
+            }).then(res => {
+              const rows = Array.isArray(res.data)
+                ? (res.data as Array<{
+                    party_id?: string;
+                    currency_code?: string | null;
+                    currency_balance?: number | null;
+                  }>)
+                : [];
+              return {
+                data: rows
+                  .filter(r => r.party_id === customerId)
+                  .map(r => ({
+                    currency_code: r.currency_code ?? null,
+                    balance: r.currency_balance ?? 0,
+                  })),
+              };
+            })
+          : supabase
+              .from('party_balances_by_currency')
+              .select('currency_code, balance')
+              .eq('company_id', companyId)
+              .eq('party_id', customerId),
+        paymentQuery.order('payment_date', { ascending: false }).limit(1).maybeSingle(),
       ]);
 
       const partyData = partyRes.data;

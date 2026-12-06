@@ -132,9 +132,7 @@ const PartiesPage: React.FC<PartiesPageProps> = ({ partyType, title, icon, iconC
     isError,
     refetch,
     stats,
-  } = useParties(partyType, searchTerm, {
-    allBranches: partyType === 'supplier',
-  });
+  } = useParties(partyType, searchTerm);
   const { saveParty, deleteParty, isSaving } = usePartyMutations(partyType);
 
   // Modal states

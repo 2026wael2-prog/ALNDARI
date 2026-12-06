@@ -9,6 +9,17 @@ import { buildCorsHeaders } from '../_shared/cors.ts';
 // http://localhost:8081), so the browser blocked every AI call in local dev.
 const corsHeaders = (origin: string | null) => buildCorsHeaders(origin);
 
+const ALLOWED_MODELS_BY_PROVIDER: Record<string, ReadonlySet<string>> = {
+  deepseek: new Set(['deepseek-chat', 'deepseek-reasoner']),
+  openrouter: new Set([
+    'google/gemini-2.5-flash',
+    'google/gemini-2.5-pro',
+    'google/gemini-2.0-flash-001',
+    'openai/gpt-4o',
+    'anthropic/claude-3.5-sonnet',
+  ]),
+};
+
 // Validate required fields
 function validateRequest(body: any) {
   const { prompt, messages } = body;
@@ -258,6 +269,17 @@ serve(async req => {
       finalMessages.push({ role: 'user', content: prompt });
     }
 
+    const allowedSet = ALLOWED_MODELS_BY_PROVIDER[selectedProvider] ?? ALLOWED_MODELS_BY_PROVIDER.openrouter;
+    const defaultModel = selectedProvider === 'deepseek' ? 'deepseek-chat' : 'google/gemini-2.5-flash';
+    const requestedModel = typeof model === 'string' ? model.trim() : '';
+    if (requestedModel && !allowedSet.has(requestedModel)) {
+      return new Response(
+        JSON.stringify({ error: 'Model is not permitted', code: 'MODEL_NOT_ALLOWED' }),
+        { status: 400, headers: { ...headers, 'Content-Type': 'application/json' } }
+      );
+    }
+    const safeModel = requestedModel || defaultModel;
+
     // 6. Execute AI Generation with timeout
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 60000);
@@ -269,9 +291,7 @@ serve(async req => {
     try {
       const response = await openai.chat.completions.create(
         {
-          model:
-            model ||
-            (selectedProvider === 'deepseek' ? 'deepseek-chat' : 'google/gemini-2.5-flash'),
+          model: safeModel,
           messages: finalMessages,
           temperature: safeTemperature,
           max_tokens: safeMaxTokens,

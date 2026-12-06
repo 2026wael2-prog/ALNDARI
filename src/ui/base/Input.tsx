@@ -1,4 +1,4 @@
-import React, { type InputHTMLAttributes, forwardRef, useCallback } from 'react';
+import React, { type InputHTMLAttributes, forwardRef, useCallback, useId } from 'react';
 import { cn } from '../../core/utils';
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -8,6 +8,35 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   onIconClick?: (() => void) | undefined;
   variant?: 'default' | 'micro' | undefined;
   inputRef?: React.RefObject<HTMLInputElement> | undefined;
+}
+
+function renderInputIcon(
+  icon: React.ReactNode,
+  isMicro: boolean,
+  label: string | undefined,
+  onIconClick: (() => void) | undefined
+): React.ReactNode {
+  if (icon === undefined || icon === null) return null;
+  const sizedIcon = React.cloneElement(icon as React.ReactElement<{ size?: number }>, {
+    size: isMicro ? 14 : 18,
+  });
+  if (onIconClick !== undefined) {
+    return (
+      <button
+        type="button"
+        onClick={onIconClick}
+        aria-label={label !== undefined && label !== '' ? `إجراء ${label}` : 'إجراء'}
+        className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer text-[var(--app-text-secondary)] transition-colors hover:text-blue-600 focus:outline-none"
+      >
+        {sizedIcon}
+      </button>
+    );
+  }
+  return (
+    <div className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--app-text-secondary)]">
+      {sizedIcon}
+    </div>
+  );
 }
 
 const Input = forwardRef<HTMLInputElement, InputProps>(
@@ -28,6 +57,12 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
     ref
   ) => {
     const isMicro = variant === 'micro';
+    const generatedId = useId();
+    const inputId = props.id ?? generatedId;
+    const errorId = `${inputId}-error`;
+    const hasError = error !== undefined && error !== '';
+    const hasLabel = label !== undefined && label !== '';
+    const hasIcon = icon !== undefined && icon !== null;
     const combinedRef = (ref || inputRef) as React.RefObject<HTMLInputElement>;
     const resolvedStep = type === 'number' && step === undefined ? 'any' : step;
 
@@ -79,8 +114,9 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
 
     return (
       <div className="w-full">
-        {label && (
+        {hasLabel && (
           <label
+            htmlFor={inputId}
             className={cn(
               'block px-1 font-bold text-[var(--app-text-secondary)]',
               isMicro ? 'mb-0.5 text-[10px]' : 'mb-1.5 text-xs'
@@ -92,9 +128,12 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
         <div className="relative">
           <input
             ref={combinedRef}
+            id={inputId}
             type={type}
             step={resolvedStep}
             onKeyDown={handleKeyDown}
+            aria-invalid={hasError ? true : undefined}
+            aria-describedby={hasError ? errorId : props['aria-describedby']}
             className={cn(
               'w-full rounded-[var(--radius)] border-[1.5px] border-[var(--app-border-strong,var(--app-border))] bg-[var(--app-input-bg,var(--app-surface))]',
               'font-semibold text-[var(--app-text)] placeholder:text-[var(--app-text-secondary)] placeholder:opacity-80',
@@ -103,8 +142,8 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
               isMicro
                 ? 'rounded-[var(--radius)] px-2.5 py-2 text-xs max-md:py-1.5'
                 : 'rounded-[var(--radius)] px-3.5 py-2.5 text-sm max-md:py-2 max-md:text-xs',
-              icon ? (isMicro ? 'pr-8' : 'pr-9 max-md:pr-8') : 'px-3',
-              error
+              hasIcon ? (isMicro ? 'pr-8' : 'pr-9 max-md:pr-8') : 'px-3',
+              hasError
                 ? 'border-rose-500 ring-rose-500/30 focus:border-rose-500 focus:ring-rose-500/30'
                 : '',
               'focus:shadow-sm',
@@ -112,19 +151,13 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
             )}
             {...props}
           />
-          {icon && (
-            <div
-              onClick={onIconClick}
-              className={cn(
-                'absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--app-text-secondary)] transition-colors',
-                onIconClick ? 'cursor-pointer hover:text-blue-600' : 'pointer-events-none'
-              )}
-            >
-              {React.cloneElement(icon as React.ReactElement<any>, { size: isMicro ? 14 : 18 })}
-            </div>
-          )}
+          {renderInputIcon(icon, isMicro, label, onIconClick)}
         </div>
-        {error && <p className="mt-1 px-1 text-[11px] font-medium text-rose-600">{error}</p>}
+        {hasError && (
+          <p id={errorId} role="alert" className="mt-1 px-1 text-[11px] font-medium text-rose-600">
+            {error}
+          </p>
+        )}
       </div>
     );
   }

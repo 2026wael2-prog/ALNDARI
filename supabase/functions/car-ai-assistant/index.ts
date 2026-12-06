@@ -1,11 +1,9 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { OpenAI } from "https://esm.sh/openai@4.26.0"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3"
+import { buildCorsHeaders } from "../_shared/cors.ts"
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': Deno.env.get('SITE_URL') || 'https://dagfjncoullstrhbjssr.supabase.co',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+const getCorsHeaders = (req: Request) => buildCorsHeaders(req.headers.get('Origin'));
 
 interface VehicleInfoArgs {
   year: number;
@@ -102,6 +100,7 @@ const systemPrompt = `
 `;
 
 serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
   }
@@ -128,7 +127,59 @@ serve(async (req) => {
       });
     }
 
-    const { messages } = await req.json()
+    const bodyJson = await req.json().catch(() => null);
+    const rawMessages = bodyJson?.messages;
+    if (!Array.isArray(rawMessages) || rawMessages.length === 0 || rawMessages.length > 30) {
+      return new Response(JSON.stringify({ error: 'Invalid messages payload' }), {
+        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
+    }
+    const allowedMsgRoles = new Set(['user', 'assistant']);
+    const messages = rawMessages
+      .filter((m: unknown): m is { role: string; content: string } =>
+        Boolean(m) &&
+        typeof m === 'object' &&
+        allowedMsgRoles.has(String((m as { role?: unknown }).role)) &&
+        typeof (m as { content?: unknown }).content === 'string'
+      )
+      .map(m => ({ role: m.role, content: m.content.slice(0, 4000) }));
+
+    if (messages.length === 0) {
+      return new Response(JSON.stringify({ error: 'No valid messages supplied' }), {
+        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
+    }
+
+    // Atomic fail-closed rate limit (20 req/min/user)
+    const { data: roleRows, error: roleErr } = await supabase
+      .from('user_company_roles')
+      .select('company_id')
+      .eq('user_id', user.id)
+      .order('company_id')
+      .limit(1);
+    const companyId = roleRows?.[0]?.company_id;
+    if (roleErr || !companyId) {
+      return new Response(JSON.stringify({ error: 'Forbidden' }), {
+        status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
+    }
+    const { data: rlAllowed, error: rlErr } = await supabase.rpc('check_rate_limit', {
+      p_company_id: companyId,
+      p_endpoint: `car_ai_assistant:user:${user.id}`,
+      p_max_requests: 20,
+      p_window_seconds: 60,
+    });
+    if (rlErr) {
+      return new Response(JSON.stringify({ error: 'Rate limit service unavailable' }), {
+        status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
+    }
+    if (rlAllowed !== true) {
+      return new Response(JSON.stringify({ error: 'Rate limit exceeded' }), {
+        status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
+    }
+
     const apiKey = Deno.env.get("CAR_AI_API_KEY") || Deno.env.get("OPENROUTER_API_KEY");
     if (!apiKey) {
       return new Response(JSON.stringify({ error: 'CAR_AI_API_KEY not configured on the server', code: 'CONFIG_ERROR' }), {
@@ -137,10 +188,14 @@ serve(async (req) => {
       });
     }
 
+    const requestedMaxTokens = Number(bodyJson?.max_tokens ?? 1500);
+    const safeMaxTokens = Math.min(Math.max(Math.floor(Number.isFinite(requestedMaxTokens) ? requestedMaxTokens : 1500), 64), 2048);
+
     const openRouterRequest = async (msgs: any[], includeTools = false) => {
       const body: any = {
         model: "google/gemini-2.5-flash",
         messages: msgs,
+        max_tokens: safeMaxTokens,
       };
       if (includeTools) {
         body.tools = tools;
@@ -159,8 +214,7 @@ serve(async (req) => {
       });
 
       if (!response.ok) {
-        const errText = await response.text();
-        throw new Error(`OpenRouter API error (status ${response.status}): ${errText}`);
+        throw new Error(`AI upstream error (${response.status})`);
       }
 
       const data = await response.json();

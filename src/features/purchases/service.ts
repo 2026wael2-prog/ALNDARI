@@ -5,7 +5,7 @@ import { messagingService } from '../notifications/messagingService';
 import { validatePurchasePayload, assertValid } from '../../core/utils/validationUtils';
 import { logger } from '../../core/utils/logger';
 import { resolveStrictPaymentAccount, type RoutableAccount } from '../../core/utils/accountRouting';
-import { batchLookupParties } from '../../core/utils/dataFetching';
+import { batchLookupParties, fetchAllQueryPages, runOrderedRangeQuery } from '../../core/utils/dataFetching';
 import { accountsService } from '../accounting/services/accountsService';
 import { supabase } from '../../lib/supabaseClient';
 
@@ -31,7 +31,7 @@ export interface PurchaseStatsFilters {
 
 /** Returns base-currency (SAR) purchase amount directly since invoices.total_amount is stored in base SAR. */
 const safeToBase = (purchase: PurchaseListRow): number => {
-  const amt = Number(purchase.total_amount);
+  const amt = purchase.total_amount;
   return Number.isFinite(amt) ? amt : 0;
 };
 
@@ -147,9 +147,9 @@ export const purchasesService = {
             sku: item.sku ?? null,
             part_number: item.part_number ?? null,
             brand: item.brand ?? null,
-            quantity: Number(item.quantity ?? 0),
-            unit_price: Number(item.unit_price ?? 0),
-            total: Number(item.total ?? 0),
+            quantity: item.quantity ?? 0,
+            unit_price: item.unit_price ?? 0,
+            total: item.total ?? 0,
             is_direct_match: Boolean(item.is_direct_match),
           }))
         : [],
@@ -297,23 +297,55 @@ export const purchasesService = {
         ? { branchId: branchIdOrFilters }
         : (branchIdOrFilters ?? {});
 
-    let query = supabase
-      .from('invoices')
-      .select('id, type, total_amount, total_document_amount, issue_date, currency_code, exchange_rate, party_id')
-      .eq('company_id', companyId)
-      .eq('type', 'purchase')
-      .neq('status', 'void')
-      .neq('status', 'cancelled')
-      .is('deleted_at', null);
+    interface PurchaseAnalyticsInvoiceRow {
+      id: string;
+      type: string;
+      total_amount: number | null;
+      total_document_amount: number | null;
+      issue_date: string;
+      currency_code: string | null;
+      exchange_rate: number | null;
+      party_id: string | null;
+    }
 
-    if (filters.branchId) query = query.eq('branch_id', filters.branchId);
-    if (filters.currency && filters.currency !== 'ALL') query = query.eq('currency_code', filters.currency);
-    if (filters.paymentType && filters.paymentType !== 'ALL') query = query.eq('payment_method', filters.paymentType);
-    if (filters.startDate) query = query.gte('issue_date', filters.startDate);
-    if (filters.endDate) query = query.lte('issue_date', filters.endDate);
+    const { data: invRows, error } = await fetchAllQueryPages<PurchaseAnalyticsInvoiceRow>(
+      async (from, to) => {
+        let query = supabase
+          .from('invoices')
+          .select(
+            'id, type, total_amount, total_document_amount, issue_date, currency_code, exchange_rate, party_id'
+          )
+          .eq('company_id', companyId)
+          .eq('type', 'purchase')
+          .neq('status', 'void')
+          .neq('status', 'cancelled')
+          .is('deleted_at', null);
 
-    const { data: invRows, error } = await query;
-    if (error) {
+        if (filters.branchId !== undefined && filters.branchId !== null && filters.branchId !== '') {
+          query = query.eq('branch_id', filters.branchId);
+        }
+        if (filters.currency !== undefined && filters.currency !== 'ALL') {
+          query = query.eq('currency_code', filters.currency);
+        }
+        if (filters.paymentType !== undefined && filters.paymentType !== 'ALL') {
+          query = query.eq('payment_method', filters.paymentType);
+        }
+        if (filters.startDate !== undefined && filters.startDate !== null && filters.startDate !== '') {
+          query = query.gte('issue_date', filters.startDate);
+        }
+        if (filters.endDate !== undefined && filters.endDate !== null && filters.endDate !== '') {
+          query = query.lte('issue_date', filters.endDate);
+        }
+
+        return await runOrderedRangeQuery<PurchaseAnalyticsInvoiceRow>(
+          query.order('id', { ascending: true }),
+          from,
+          to,
+          ''
+        );
+      }
+    );
+    if (error !== null && error !== undefined) {
       logger.error('PurchaseService', 'Error fetching purchase analytics', { companyId, error });
       return { topSuppliers: [], chartData: [] };
     }
@@ -321,28 +353,28 @@ export const purchasesService = {
     const supplierMap = new Map<string, { name: string; value: number }>();
     const trendMap = new Map<string, number>();
 
-    for (const r of invRows || []) {
-      const amt = Number(r.total_amount) || 0;
-      const docAmt = Number((r as { total_document_amount?: number | null }).total_document_amount) || 0;
-      const curr = (r.currency_code || 'SAR').toUpperCase();
+    for (const r of invRows) {
+      const amt = r.total_amount ?? 0;
+      const docAmt = r.total_document_amount ?? 0;
+      const curr = (r.currency_code ?? 'SAR').toUpperCase();
       // invoices.total_amount is ALREADY in base currency (SAR) in the database;
       // when filtered by a single foreign currency, use total_document_amount if present.
       const baseAmt =
-        filters.currency && filters.currency !== 'ALL'
+        filters.currency !== undefined && filters.currency !== 'ALL'
           ? curr !== 'SAR' && docAmt > 0
             ? docAmt
             : amt
           : amt;
 
       const partyId = r.party_id;
-      if (partyId) {
+      if (partyId !== null && partyId !== '') {
         const sEntry = supplierMap.get(partyId) ?? { name: 'مورد', value: 0 };
         sEntry.value += baseAmt;
         supplierMap.set(partyId, sEntry);
       }
 
-      const day = r.issue_date || '';
-      if (day) {
+      const day = r.issue_date;
+      if (day !== '') {
         trendMap.set(day, (trendMap.get(day) ?? 0) + baseAmt);
       }
     }
@@ -378,6 +410,16 @@ export const purchasesService = {
     if (error) throw error;
     return data || [];
   },
+
+  findDuplicatePurchaseInvoice: async (
+    companyId: string,
+    params: {
+      invoiceNumber?: string;
+      supplierId?: string | null;
+      issueDate?: string;
+      grandTotal: number;
+    }
+  ) => purchasesApi.findDuplicatePurchaseInvoice(companyId, params),
 
   getPurchaseReturnsStats: async (companyId: string, branchId?: string | null) => {
     const { data, error } = await purchasesApi.getPurchaseReturnsOnly(companyId, branchId);

@@ -83,8 +83,8 @@ export const useCommitDailyReconciliation = (): UseMutationResult<
       void queryClient.invalidateQueries({ queryKey: ['reconciliation_history'] });
       void queryClient.invalidateQueries({ queryKey: ['invoices'] });
       void queryClient.invalidateQueries({ queryKey: ['expenses'] });
-      void queryClient.invalidateQueries({ queryKey: ['dashboard_data'] });
-      void queryClient.invalidateQueries({ queryKey: ['journal_entries'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard_raw_data'] });
+      void queryClient.invalidateQueries({ queryKey: ['journals'] });
     },
     onError: (error: unknown) => {
       const parsed = parseError(error);
@@ -115,8 +115,8 @@ export const useRecordQuickDrawerExpense = (): UseMutationResult<
       }
       void queryClient.invalidateQueries({ queryKey: ['daily_drawer_summary'] });
       void queryClient.invalidateQueries({ queryKey: ['expenses'] });
-      void queryClient.invalidateQueries({ queryKey: ['dashboard_data'] });
-      void queryClient.invalidateQueries({ queryKey: ['journal_entries'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard_raw_data'] });
+      void queryClient.invalidateQueries({ queryKey: ['journals'] });
     },
     onError: (error: unknown) => {
       const parsed = parseError(error);

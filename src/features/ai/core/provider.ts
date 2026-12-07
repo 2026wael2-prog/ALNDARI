@@ -8,6 +8,18 @@ import { getActiveModel, getModelProvider } from './config';
 import { supabase, AI_FEATURES_ENABLED } from '../../../lib/supabaseClient';
 import { aiMetrics } from './metrics';
 
+export type AIMessageContentPart =
+  | { type: 'text'; text: string }
+  | { type: 'image_url'; image_url: { url: string; detail?: 'low' | 'high' | 'auto' } };
+
+export interface AIMultimodalMessage {
+  role: 'system' | 'user' | 'assistant';
+  content: string | AIMessageContentPart[];
+}
+
+export const VISION_FAST_MODEL = 'google/gemini-2.5-flash';
+export const VISION_PRO_MODEL = 'google/gemini-2.5-pro';
+
 // ── AI Response Types ─────────────────────────────────
 interface AIResponseChoice {
   message: {
@@ -228,6 +240,133 @@ export async function generateAIContent(
 
     // Only record if it wasn't already recorded in the error block above
     if (!(err instanceof Error && err.message.includes('تعذر الاتصال'))) {
+      aiMetrics.recordMetric({
+        model,
+        taskType,
+        latencyMs,
+        success: false,
+        errorType:
+          err instanceof Error && err.message.includes('معطل') ? 'disabled' : 'network_or_unknown',
+      });
+    }
+    throw err;
+  }
+}
+
+/**
+ * Multimodal AI invocation (images + structured text) routed through `ai-proxy`
+ * using OpenRouter vision-capable models (Gemini 2.5 Flash / Gemini 2.5 Pro).
+ */
+export async function generateMultimodalAIContent(
+  messages: AIMultimodalMessage[],
+  options?: {
+    model?: string;
+    jsonMode?: boolean;
+    temperature?: number;
+    maxTokens?: number;
+    taskType?: string;
+  }
+): Promise<string> {
+  await checkAIEnabled();
+
+  const model = options?.model ?? VISION_FAST_MODEL;
+  const provider = getModelProvider(model);
+  const isJson = options?.jsonMode ?? true;
+  const taskType = options?.taskType ?? 'invoice_vision_extract';
+  const startTime = performance.now();
+
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    let session = sessionData?.session;
+
+    if (session && session.expires_at && session.expires_at * 1000 - Date.now() < 60_000) {
+      try {
+        const { data: refreshData } = await supabase.auth.refreshSession();
+        if (refreshData?.session) {
+          session = refreshData.session;
+        }
+      } catch {
+        /* proceed with existing session */
+      }
+    }
+
+    if (!session?.access_token) {
+      throw new Error('AUTH_MISSING: يرجى تسجيل الدخول لاستخدام ميزات الاستيراد الذكي.');
+    }
+
+    const { data, error } = await supabase.functions.invoke('ai-proxy', {
+      headers: {
+        Authorization: `Bearer ${session.access_token}`,
+      },
+      body: {
+        messages,
+        model,
+        provider,
+        temperature: options?.temperature ?? 0.05,
+        maxTokens: options?.maxTokens ?? 8192,
+        jsonMode: isJson,
+      },
+    });
+
+    const latencyMs = performance.now() - startTime;
+
+    if (error) {
+      const errorMessage = (error as { message?: string }).message ?? '';
+      const errorCode = (error as { code?: string }).code ?? '';
+      let errorType = 'proxy_error';
+      if (errorMessage.includes('402') || errorCode === 'INSUFFICIENT_FUNDS') {
+        errorType = 'insufficient_funds';
+      } else if (errorMessage.includes('429') || errorCode === 'RATE_LIMIT') {
+        errorType = 'rate_limit';
+      } else if (errorCode === 'CONFIG_ERROR') {
+        errorType = 'config_error';
+      } else if (
+        errorCode === 'AUTH_MISSING' ||
+        errorCode === 'AUTH_INVALID' ||
+        errorMessage.includes('401') ||
+        errorMessage.toLowerCase().includes('unauthorized')
+      ) {
+        errorType = 'auth_error';
+      }
+
+      aiMetrics.recordMetric({ model, taskType, latencyMs, success: false, errorType });
+      logger.error('provider', 'Multimodal AI Proxy Error:', error);
+
+      if (errorType === 'insufficient_funds') {
+        throw new Error('رصيد OpenRouter غير كافٍ لتحليل الفاتورة. يرجى شحن الرصيد.');
+      }
+      if (errorType === 'rate_limit') {
+        throw new Error('تم تجاوز الحد المسموح من الطلبات. يرجى الانتظار دقيقة والمحاولة مرة أخرى.');
+      }
+      if (errorType === 'config_error') {
+        throw new Error('خطأ في إعدادات الخادم: مفتاح OpenRouter غير مُكوّن.');
+      }
+      if (errorType === 'auth_error') {
+        throw new Error('غير مصرح: يرجى تسجيل الدخول مرة أخرى لاستخدام الذكاء الاصطناعي.');
+      }
+      throw new Error(`تعذر تحليل المستند عبر الذكاء الاصطناعي: ${errorMessage}`);
+    }
+
+    const aiResponse = data as AIResponse;
+    const usage = aiResponse?.usage;
+    const metricData: AIMetricData = { model, taskType, latencyMs, success: true };
+    if (usage) {
+      metricData.tokensUsed = {
+        prompt: usage.prompt_tokens,
+        completion: usage.completion_tokens,
+        total: usage.total_tokens,
+      };
+    }
+    aiMetrics.recordMetric(metricData);
+
+    const content = aiResponse?.choices?.[0]?.message?.content ?? '';
+    if (!content) {
+      throw new Error('رد فارغ من نموذج الذكاء الاصطناعي. يرجى المحاولة بصورة أوضح أو بنموذج Pro.');
+    }
+    return content;
+  } catch (err) {
+    const latencyMs = performance.now() - startTime;
+    if (!(err instanceof Error && err.message.includes('تعذر تحليل'))) {
       aiMetrics.recordMetric({
         model,
         taskType,

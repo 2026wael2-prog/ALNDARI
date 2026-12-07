@@ -91,14 +91,14 @@ const createNewItem = (): PurchaseInvoiceItem => ({
 });
 const mapImportedItem = (item: Record<string, unknown>): PurchaseInvoiceItem => ({
   id: crypto.randomUUID(),
-  productId: readString(item.productId, 'imported'),
-  sku: readString(item.sku),
+  productId: readString(item.matchedProductId ?? item.productId, ''),
+  sku: readString(item.matchedSku ?? item.sku),
   partNumber: readString(item.partNumber),
   brand: readString(item.brand),
   name: readString(item.name),
   quantity: readNumber(item.quantity, 1),
   costPrice: readNumber(item.unitPrice ?? item.costPrice),
-  discount: 0,
+  discount: readNumber(item.discount, 0),
 });
 
 const updateInvoiceItem = (

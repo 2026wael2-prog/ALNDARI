@@ -21,7 +21,10 @@ const AuditModal = lazy(() =>
 );
 import MicroHeader from '../../../ui/base/MicroHeader';
 import { useTranslation } from '../../../lib/hooks/useTranslation';
-import type { ExtractedItem } from '../../smart-import/components/SmartImportView';
+import type { SmartImportConfirmPayload } from '../../smart-import/components/SmartImportView';
+import { inventoryService } from '../../inventory/service';
+import { useFeedbackStore } from '../../feedback/store';
+import { useQueryClient } from '@tanstack/react-query';
 import { usePurchaseStore } from '../store';
 import { useAuthStore } from '../../auth/store';
 import { useWorkspaceTabStore } from '../../../core/store/workspaceTabStore';
@@ -139,6 +142,8 @@ const PurchasesPage: React.FC = () => {
 
   const { data: allPurchases = [], isLoading, isError, refetch } = usePurchases(searchParams);
   const { bulkLoadItems, setMetadata, setSupplier } = usePurchaseStore();
+  const { showToast } = useFeedbackStore();
+  const queryClient = useQueryClient();
   usePurchasePrefill(setActiveTab);
 
   const handleResetFilters = useCallback(() => {
@@ -156,15 +161,87 @@ const PurchasesPage: React.FC = () => {
   }, []);
 
   const handleSmartImportConfirm = useCallback(
-    (data: { items: ExtractedItem[]; supplierName?: string; currency?: string }): void => {
-      bulkLoadItems(data.items);
-      if (data.supplierName !== undefined && data.supplierName !== '')
-        setSupplier({ id: '', name: data.supplierName });
-      if (data.currency !== undefined && data.currency !== '')
-        setMetadata('currency', data.currency);
-      setActiveTab('create');
+    (data: SmartImportConfirmPayload): void => {
+      const finalizeTransfer = async () => {
+        const companyId = user?.company_id ?? '';
+        const userId = user?.id ?? '';
+        let createdCount = 0;
+
+        const resolvedItems = await Promise.all(
+          data.items.map(async item => {
+            if (item.matchedProductId || !companyId || !userId || !item.name?.trim()) {
+              return item;
+            }
+            try {
+              const autoSku = `AZ-${Date.now().toString(36).slice(-4).toUpperCase()}${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+              const cost = Number(item.unitPrice ?? item.cost_price ?? 0) || 0;
+              const selling =
+                Number(item.suggestedSellingPrice ?? 0) ||
+                (cost > 0 ? Math.round(cost * 1.25 * 100) / 100 : 0);
+              const created = await inventoryService.createProduct(
+                {
+                  name: item.name.trim(),
+                  sku: autoSku,
+                  part_number: (item.partNumber ?? '').trim(),
+                  brand: (item.brand ?? '').trim(),
+                  size: (item.size ?? '').trim(),
+                  item_type: 'stock',
+                  unit: 'piece',
+                  cost_price: cost,
+                  selling_price: selling,
+                  min_stock_level: 0,
+                  stock_quantity: 0,
+                  category: '',
+                },
+                companyId,
+                userId
+              );
+              if (created?.id) {
+                createdCount += 1;
+                return {
+                  ...item,
+                  matchedProductId: created.id,
+                  matchedSku: created.sku ?? autoSku,
+                  matchStatus: 'matched' as const,
+                };
+              }
+            } catch {
+              // If creation fails (e.g., duplicate constraint), keep item editable in invoice grid
+            }
+            return item;
+          })
+        );
+
+        if (createdCount > 0) {
+          void queryClient.invalidateQueries({ queryKey: ['products'] });
+          showToast(`تم إنشاء ${createdCount} صنف جديد تلقائياً وربطه بفاتورة المشتريات`, 'success');
+        }
+
+        bulkLoadItems(resolvedItems);
+        if (data.supplierName !== undefined && data.supplierName !== '') {
+          setSupplier({ id: data.supplierId ?? '', name: data.supplierName });
+        }
+        if (data.invoiceNumber !== undefined && data.invoiceNumber !== '') {
+          setMetadata('invoiceNumber', data.invoiceNumber);
+        }
+        if (data.issueDate !== undefined && data.issueDate !== '') {
+          setMetadata('issueDate', data.issueDate);
+        }
+        if (data.paymentMethod !== undefined) {
+          setMetadata('invoiceType', data.paymentMethod);
+        }
+        if (data.currency !== undefined && data.currency !== '') {
+          setMetadata('currency', data.currency);
+        }
+        if (data.warehouseId !== undefined && data.warehouseId !== '') {
+          setMetadata('warehouseId', data.warehouseId);
+        }
+        setActiveTab('create');
+      };
+
+      void finalizeTransfer();
     },
-    [bulkLoadItems, setActiveTab, setMetadata, setSupplier]
+    [bulkLoadItems, queryClient, setActiveTab, setMetadata, setSupplier, showToast, user?.company_id, user?.id]
   );
 
   const filteredData = useMemo(() => {

@@ -293,7 +293,8 @@ serve(async req => {
     const timeoutId = setTimeout(() => controller.abort(), 60000);
 
     // [AUDIT FIX 20] Enforce server-side token & temperature bounds to prevent budget abuse
-    const safeMaxTokens = Math.min(Math.max(Math.floor(Number(maxTokens) || 1500), 64), 4096);
+    // Allow up to 8192 tokens for large structured multimodal invoice extractions (50+ line items)
+    const safeMaxTokens = Math.min(Math.max(Math.floor(Number(maxTokens) || 1500), 64), 8192);
     const safeTemperature = Math.min(Math.max(Number(temperature ?? 0.1), 0), 1.5);
 
     try {

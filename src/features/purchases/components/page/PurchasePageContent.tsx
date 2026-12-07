@@ -1,6 +1,6 @@
 import React, { Suspense, lazy } from 'react';
 import PurchasesTable from '../PurchasesTable';
-import type { ExtractedItem } from '../../../smart-import/components/SmartImportView';
+import type { SmartImportConfirmPayload } from '../../../smart-import/components/SmartImportView';
 import InvoiceSearchToolbar from '../../../../ui/common/InvoiceSearchToolbar';
 import type { DatePreset } from '@/core/types/invoiceSearch';
 import type { PurchaseTab } from './usePurchasePrefill';
@@ -55,11 +55,7 @@ interface PageContentProps {
   setViewInvoiceId: React.Dispatch<React.SetStateAction<string | null>>;
   onEditInvoice?: ((id: string) => void) | undefined;
   setActiveTab: React.Dispatch<React.SetStateAction<PurchaseTab>>;
-  handleSmartImportConfirm: (data: {
-    items: ExtractedItem[];
-    supplierName?: string;
-    currency?: string;
-  }) => void;
+  handleSmartImportConfirm: (data: SmartImportConfirmPayload) => void;
 }
 
 export const PurchasePageContent: React.FC<PageContentProps> = ({

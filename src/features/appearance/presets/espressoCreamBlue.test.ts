@@ -43,21 +43,21 @@ describe('espresso-cream-blue official theme preset (Light: Brown/Cream/Blue · 
     expect(root.style.getPropertyValue('--table-header-fg')).toBe('#0a0502');
   });
 
-  it('applies Vibrant Modern dark palette (60% Electric Blue, 30% White, 10% Dark Yellow) in dark mode', () => {
+  it('applies restful Deep Midnight Navy dark palette (Blue/White/Dark-Yellow) in dark mode', () => {
     useThemeStore.getState().setPreset('espresso-cream-blue');
     useThemeStore.getState().setMode('dark');
 
     const root = document.documentElement;
     expect(root.classList.contains('dark')).toBe(true);
-    expect(root.style.getPropertyValue('--app-bg')).toBe('#0b3d91');
-    expect(root.style.getPropertyValue('--app-surface')).toBe('#1251b5');
-    expect(root.style.getPropertyValue('--app-text')).toBe('#ffffff');
-    expect(root.style.getPropertyValue('--app-text-secondary')).toBe('#eef6ff');
+    expect(root.style.getPropertyValue('--app-bg')).toBe('#0b1526');
+    expect(root.style.getPropertyValue('--app-surface')).toBe('#112038');
+    expect(root.style.getPropertyValue('--app-text')).toBe('#f1f5f9');
+    expect(root.style.getPropertyValue('--app-text-secondary')).toBe('#cbd5e1');
     expect(root.style.getPropertyValue('--accent')).toBe('#facc15');
     expect(root.style.getPropertyValue('--brand-500')).toBe('#eab308');
-    expect(root.style.getPropertyValue('--table-header-bg')).toBe('#082f73');
-    expect(root.style.getPropertyValue('--table-header-fg')).toBe('#ffffff');
-    expect(root.style.getPropertyValue('--slate-800')).toBe('18 81 181');
+    expect(root.style.getPropertyValue('--table-header-bg')).toBe('#0d1b30');
+    expect(root.style.getPropertyValue('--table-header-fg')).toBe('#f1f5f9');
+    expect(root.style.getPropertyValue('--slate-800')).toBe('17 32 56');
 
     useThemeStore.getState().setMode('light');
   });

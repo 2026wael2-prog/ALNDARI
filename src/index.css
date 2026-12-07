@@ -1998,7 +1998,7 @@ html[data-preset='espresso-cream-blue'] .font-mono {
     .text-muted-foreground,
     .text-\[var\(--app-text-secondary\)\]
   ) {
-    color: #eef6ff !important;
+    color: #cbd5e1 !important;
     font-weight: 600 !important;
     opacity: 1 !important;
   }
@@ -2084,8 +2084,8 @@ html[data-preset='espresso-cream-blue'] aside {
 }
 
 html.dark[data-preset='espresso-cream-blue'] aside {
-  background-color: #072a66 !important;
-  border-color: #2e74e8 !important;
+  background-color: #08101e !important;
+  border-color: #1f3659 !important;
 }
 
 html[data-preset='espresso-cream-blue'] aside [data-sidebar-logo='true'] {
@@ -2094,8 +2094,8 @@ html[data-preset='espresso-cream-blue'] aside [data-sidebar-logo='true'] {
 }
 
 html.dark[data-preset='espresso-cream-blue'] aside [data-sidebar-logo='true'] {
-  background-color: #052052 !important;
-  border-bottom-color: #2e74e8 !important;
+  background-color: #060c17 !important;
+  border-bottom-color: #1f3659 !important;
 }
 
 /* أولوية عالية تتغلب على قواعد الوضع النهاري والليلي لضمان وضوح 100% لجميع أسماء الصفحات */
@@ -2190,10 +2190,10 @@ html[data-preset='espresso-cream-blue'] aside nav button[aria-current='page'] {
 }
 
 html.dark[data-preset='espresso-cream-blue'] aside nav button[aria-current='page'] {
-  background: linear-gradient(135deg, #1251b5 0%, #1a63d6 100%) !important;
-  border: 1px solid #eab308 !important;
+  background: linear-gradient(135deg, #132642 0%, #1a3357 100%) !important;
+  border: 1px solid #d97706 !important;
   border-right: 4px solid #eab308 !important;
-  box-shadow: 0 4px 14px -2px rgba(4, 24, 64, 0.55) !important;
+  box-shadow: 0 4px 14px -2px rgba(4, 10, 22, 0.6) !important;
 }
 
 html[dir='ltr'][data-preset='espresso-cream-blue'] aside nav button[aria-current='page'] {
@@ -2228,9 +2228,9 @@ html[data-preset='espresso-cream-blue']:not(.dark) aside > button[title] {
 }
 
 html.dark[data-preset='espresso-cream-blue'] aside > button[title] {
-  background-color: #1251b5 !important;
-  border-color: #eab308 !important;
-  color: #ffffff !important;
+  background-color: #112038 !important;
+  border-color: #3b5985 !important;
+  color: #f1f5f9 !important;
 }
 
 html[data-preset='espresso-cream-blue']:not(.dark) aside > button[title]:hover {
@@ -2252,7 +2252,7 @@ html[data-preset='espresso-cream-blue']:not(.dark) aside .border-b {
 
 html.dark[data-preset='espresso-cream-blue'] aside .border-t,
 html.dark[data-preset='espresso-cream-blue'] aside .border-b {
-  border-color: #2e74e8 !important;
+  border-color: #1f3659 !important;
 }
 
 /* ── 2. الهيدر الرئيسي — بني إسبريسو متزن بلمسة سفلية Baby Blue ── */
@@ -2264,9 +2264,9 @@ html[data-preset='espresso-cream-blue'] header[data-main-header='true'] {
 }
 
 html.dark[data-preset='espresso-cream-blue'] header[data-main-header='true'] {
-  background: linear-gradient(90deg, #082f73 0%, #1356c4 55%, #0b3d91 100%) !important;
+  background: linear-gradient(90deg, #081120 0%, #10203a 55%, #0b1629 100%) !important;
   border-bottom: 2px solid #d97706 !important;
-  box-shadow: 0 2px 14px -2px rgba(4, 24, 64, 0.55) !important;
+  box-shadow: 0 2px 14px -2px rgba(4, 10, 22, 0.6) !important;
 }
 
 html[data-preset='espresso-cream-blue']:not(.dark) header[data-main-header='true'] h1,
@@ -2319,9 +2319,9 @@ html[data-preset='espresso-cream-blue'] header[data-main-header='true'] input[ty
 }
 
 html.dark[data-preset='espresso-cream-blue'] header[data-main-header='true'] input[type='text'] {
-  background-color: rgba(7, 42, 102, 0.92) !important;
-  border-color: rgba(234, 179, 8, 0.55) !important;
-  color: #ffffff !important;
+  background-color: rgba(9, 18, 33, 0.92) !important;
+  border-color: rgba(59, 89, 133, 0.65) !important;
+  color: #f1f5f9 !important;
 }
 
 html.dark[data-preset='espresso-cream-blue'] header[data-main-header='true'] input[type='text']::placeholder {
@@ -2336,9 +2336,9 @@ html[data-preset='espresso-cream-blue'] [data-micro-header='true'] {
 }
 
 html.dark[data-preset='espresso-cream-blue'] [data-micro-header='true'] {
-  background: linear-gradient(90deg, #0c43a3 0%, #1251b5 60%, #0b3d91 100%) !important;
-  border-bottom: 1px solid #2e74e8 !important;
-  color: #ffffff !important;
+  background: linear-gradient(90deg, #0d1b30 0%, #112038 60%, #0b1526 100%) !important;
+  border-bottom: 1px solid #1f3659 !important;
+  color: #f1f5f9 !important;
 }
 
 html[data-preset='espresso-cream-blue'] [data-micro-header='true'] h1 {
@@ -2385,9 +2385,9 @@ html[data-preset='espresso-cream-blue'] [data-micro-header-tabs='true'] {
 }
 
 html.dark[data-preset='espresso-cream-blue'] [data-micro-header-tabs='true'] {
-  background-color: #093582 !important;
-  border-top-color: #2e74e8 !important;
-  color: #ffffff !important;
+  background-color: #0b1526 !important;
+  border-top-color: #1f3659 !important;
+  color: #f1f5f9 !important;
 }
 
 /* تنسيق شريط التبويبات المتقدم (AdvancedTabBar) بوضوح فائق في النهار والليل */
@@ -2423,34 +2423,34 @@ html[data-preset='espresso-cream-blue']:not(.dark) .advanced-tab--active :is(.ad
 }
 
 html.dark[data-preset='espresso-cream-blue'] .advanced-tab-bar__container {
-  background-color: #082f73 !important;
-  border: 1px solid #2e74e8 !important;
+  background-color: #08101e !important;
+  border: 1px solid #1f3659 !important;
 }
 
 html.dark[data-preset='espresso-cream-blue'] .advanced-tab {
-  color: #eef6ff !important;
+  color: #cbd5e1 !important;
   font-weight: 700 !important;
 }
 
 html.dark[data-preset='espresso-cream-blue'] .advanced-tab :is(.advanced-tab__label, .advanced-tab__icon) {
-  color: #eef6ff !important;
+  color: #cbd5e1 !important;
   font-weight: 700 !important;
 }
 
 html.dark[data-preset='espresso-cream-blue'] .advanced-tab:hover:not(:disabled):not(.advanced-tab--active) {
-  background-color: #1a63d6 !important;
+  background-color: #182d4d !important;
   color: #ffffff !important;
 }
 
 html.dark[data-preset='espresso-cream-blue'] .advanced-tab--active {
   background: linear-gradient(135deg, #ca8a04, #d97706) !important;
-  color: #071e47 !important;
+  color: #08101e !important;
   border: 1px solid #facc15 !important;
-  box-shadow: 0 2px 10px rgba(4, 24, 64, 0.45) !important;
+  box-shadow: 0 2px 10px rgba(4, 10, 22, 0.5) !important;
 }
 
 html.dark[data-preset='espresso-cream-blue'] .advanced-tab--active :is(.advanced-tab__label, .advanced-tab__icon, span, svg) {
-  color: #071e47 !important;
+  color: #08101e !important;
   font-weight: 900 !important;
 }
 
@@ -2462,9 +2462,9 @@ html[data-preset='espresso-cream-blue'] [data-modal-header='true'] {
 }
 
 html.dark[data-preset='espresso-cream-blue'] [data-modal-header='true'] {
-  background: linear-gradient(90deg, #082f73 0%, #1356c4 60%, #0b3d91 100%) !important;
+  background: linear-gradient(90deg, #081120 0%, #10203a 60%, #0b1629 100%) !important;
   border-bottom: 2px solid #d97706 !important;
-  color: #ffffff !important;
+  color: #f1f5f9 !important;
 }
 
 html[data-preset='espresso-cream-blue']:not(.dark) [data-modal-header='true'] h2,
@@ -2501,9 +2501,9 @@ html[data-preset='espresso-cream-blue'] [data-inspector-subheader='true'] {
 }
 
 html.dark[data-preset='espresso-cream-blue'] [data-inspector-subheader='true'] {
-  background: linear-gradient(90deg, #0c43a3 0%, #1251b5 65%, #0b3d91 100%) !important;
-  border-bottom: 1px solid #2e74e8 !important;
-  color: #ffffff !important;
+  background: linear-gradient(90deg, #0d1b30 0%, #112038 65%, #0b1526 100%) !important;
+  border-bottom: 1px solid #1f3659 !important;
+  color: #f1f5f9 !important;
 }
 
 /* ── 4. الجداول المحاسبية (شاشة فقط — لا تؤثر على الطباعة) ── */
@@ -2540,9 +2540,9 @@ html.dark[data-preset='espresso-cream-blue'] [data-inspector-subheader='true'] {
   :where(html.dark[data-preset='espresso-cream-blue']) table thead,
   :where(html.dark[data-preset='espresso-cream-blue']) table thead tr,
   :where(html.dark[data-preset='espresso-cream-blue']) table thead tr th {
-    background-color: #082f73 !important;
-    color: #ffffff !important;
-    border-color: #2e74e8 !important;
+    background-color: #0d1b30 !important;
+    color: #f1f5f9 !important;
+    border-color: #1f3659 !important;
     font-weight: 800 !important;
   }
 
@@ -2551,7 +2551,7 @@ html.dark[data-preset='espresso-cream-blue'] [data-inspector-subheader='true'] {
   }
 
   :where(html.dark[data-preset='espresso-cream-blue']) table thead tr th:hover {
-    background-color: #0f439e !important;
+    background-color: #162844 !important;
   }
 
   :where(html.dark[data-preset='espresso-cream-blue']) table thead tr th svg {
@@ -2559,11 +2559,11 @@ html.dark[data-preset='espresso-cream-blue'] [data-inspector-subheader='true'] {
   }
 
   html.dark[data-preset='espresso-cream-blue'] table tbody tr:nth-child(even) {
-    background-color: #0f47a3;
+    background-color: #0e1a2e;
   }
 
   html.dark[data-preset='espresso-cream-blue'] table tbody tr:hover {
-    background-color: #1a63d6;
+    background-color: #182d4d;
   }
 }
 

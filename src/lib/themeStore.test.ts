@@ -12,18 +12,18 @@ describe('themeStore — application of official preset CSS variables', () => {
     root().classList.remove('dark');
   });
 
-  it('applies Vibrant Modern blue/white/dark-yellow palette when mode is dark', () => {
+  it('applies restful Deep Midnight Navy blue/white/dark-yellow palette when mode is dark', () => {
     useThemeStore.getState().setPreset('espresso-cream-blue');
     useThemeStore.getState().setMode('dark');
 
     expect(root().classList.contains('dark')).toBe(true);
-    expect(readVar('--app-bg')).toBe('#0b3d91');
-    expect(readVar('--app-card')).toBe('#1251b5');
-    expect(readVar('--app-surface-hover')).toBe('#1a63d6');
-    expect(readVar('--app-text')).toBe('#ffffff');
+    expect(readVar('--app-bg')).toBe('#0b1526');
+    expect(readVar('--app-card')).toBe('#112038');
+    expect(readVar('--app-surface-hover')).toBe('#182d4d');
+    expect(readVar('--app-text')).toBe('#f1f5f9');
     expect(readVar('--accent')).toBe('#facc15');
-    expect(readVar('--slate-800')).toBe('18 81 181');
-    expect(readVar('--slate-950')).toBe('7 42 102');
+    expect(readVar('--slate-800')).toBe('17 32 56');
+    expect(readVar('--slate-950')).toBe('8 16 30');
 
     useThemeStore.getState().setMode('light');
   });

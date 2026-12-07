@@ -60,6 +60,7 @@ const Sidebar: React.FC<SidebarProps> = ({
     <>
       {/* Desktop Sidebar */}
       <aside
+        data-main-sidebar="true"
         className={cn(
           'fixed inset-y-0 z-20 hidden h-screen flex-col border-[var(--app-border)] bg-[var(--app-surface)] shadow-xl transition-[width] duration-150 ease-out md:flex',
           dir === 'rtl' ? 'right-0 border-l' : 'left-0 border-r',
@@ -96,6 +97,7 @@ const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Mobile Sidebar - Nimble, Sleek & Compact */}
       <aside
+        data-main-sidebar="true"
         className={cn(
           'fixed inset-y-0 z-50 flex w-60 max-w-[72vw] flex-col bg-[var(--app-surface)] shadow-2xl transition-transform duration-100 ease-out sm:w-64 md:hidden',
           dir === 'rtl'

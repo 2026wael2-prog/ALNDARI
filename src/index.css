@@ -2077,63 +2077,63 @@ html[data-preset='espresso-cream-blue'] .font-mono {
 }
 
 /* ── 1. الشريط الجانبي (Sidebar) — بني إسبريسو فاخر بنصوص بيضاء ناصعة ولمسات Baby Blue ── */
-html[data-preset='espresso-cream-blue'] aside {
+html[data-preset='espresso-cream-blue'] aside[data-main-sidebar='true'] {
   background-color: #2f1d13 !important;
   border-color: #4a3020 !important;
   color: #ffffff !important;
 }
 
-html.dark[data-preset='espresso-cream-blue'] aside {
+html.dark[data-preset='espresso-cream-blue'] aside[data-main-sidebar='true'] {
   background-color: #08101e !important;
   border-color: #1f3659 !important;
 }
 
-html[data-preset='espresso-cream-blue'] aside [data-sidebar-logo='true'] {
+html[data-preset='espresso-cream-blue'] aside[data-main-sidebar='true'] [data-sidebar-logo='true'] {
   background-color: #24150d !important;
   border-bottom-color: #4a3020 !important;
 }
 
-html.dark[data-preset='espresso-cream-blue'] aside [data-sidebar-logo='true'] {
+html.dark[data-preset='espresso-cream-blue'] aside[data-main-sidebar='true'] [data-sidebar-logo='true'] {
   background-color: #060c17 !important;
   border-bottom-color: #1f3659 !important;
 }
 
 /* أولوية عالية تتغلب على قواعد الوضع النهاري والليلي لضمان وضوح 100% لجميع أسماء الصفحات */
-html[data-preset='espresso-cream-blue']:not(.dark) aside :is(h1, h2, h3, p, span, a, div, button),
-html.dark[data-preset='espresso-cream-blue'] aside :is(h1, h2, h3, p, span, a, div, button) {
+html[data-preset='espresso-cream-blue']:not(.dark) aside[data-main-sidebar='true'] :is(h1, h2, h3, p, span, a, div, button),
+html.dark[data-preset='espresso-cream-blue'] aside[data-main-sidebar='true'] :is(h1, h2, h3, p, span, a, div, button) {
   color: #ffffff !important;
 }
 
-html[data-preset='espresso-cream-blue']:not(.dark) aside [data-sidebar-logo='true'] h1,
-html.dark[data-preset='espresso-cream-blue'] aside [data-sidebar-logo='true'] h1 {
+html[data-preset='espresso-cream-blue']:not(.dark) aside[data-main-sidebar='true'] [data-sidebar-logo='true'] h1,
+html.dark[data-preset='espresso-cream-blue'] aside[data-main-sidebar='true'] [data-sidebar-logo='true'] h1 {
   color: #ffffff !important;
   font-weight: 900 !important;
 }
 
-html[data-preset='espresso-cream-blue']:not(.dark) aside [data-sidebar-logo='true'] span {
+html[data-preset='espresso-cream-blue']:not(.dark) aside[data-main-sidebar='true'] [data-sidebar-logo='true'] span {
   color: #8cd0ff !important;
   font-weight: 700 !important;
 }
 
-html.dark[data-preset='espresso-cream-blue'] aside [data-sidebar-logo='true'] span {
+html.dark[data-preset='espresso-cream-blue'] aside[data-main-sidebar='true'] [data-sidebar-logo='true'] span {
   color: #facc15 !important;
   font-weight: 700 !important;
 }
 
-html[data-preset='espresso-cream-blue']:not(.dark) aside nav > div > div:first-child {
+html[data-preset='espresso-cream-blue']:not(.dark) aside[data-main-sidebar='true'] nav > div > div:first-child {
   color: #ffe4c4 !important;
   font-weight: 800 !important;
   opacity: 1 !important;
 }
 
-html.dark[data-preset='espresso-cream-blue'] aside nav > div > div:first-child {
+html.dark[data-preset='espresso-cream-blue'] aside[data-main-sidebar='true'] nav > div > div:first-child {
   color: #facc15 !important;
   font-weight: 800 !important;
   opacity: 1 !important;
 }
 
-html[data-preset='espresso-cream-blue']:not(.dark) aside nav button,
-html.dark[data-preset='espresso-cream-blue'] aside nav button {
+html[data-preset='espresso-cream-blue']:not(.dark) aside[data-main-sidebar='true'] nav button,
+html.dark[data-preset='espresso-cream-blue'] aside[data-main-sidebar='true'] nav button {
   color: #ffffff !important;
   font-weight: 700 !important;
   transition: transform 0.18s ease-out,
@@ -2142,46 +2142,46 @@ html.dark[data-preset='espresso-cream-blue'] aside nav button {
               box-shadow 0.18s ease !important;
 }
 
-html[data-preset='espresso-cream-blue']:not(.dark) aside nav button span,
-html.dark[data-preset='espresso-cream-blue'] aside nav button span {
+html[data-preset='espresso-cream-blue']:not(.dark) aside[data-main-sidebar='true'] nav button span,
+html.dark[data-preset='espresso-cream-blue'] aside[data-main-sidebar='true'] nav button span {
   color: #ffffff !important;
   font-weight: 700 !important;
   opacity: 1 !important;
 }
 
-html[data-preset='espresso-cream-blue'] aside nav button:not([aria-current='page']) > div {
+html[data-preset='espresso-cream-blue'] aside[data-main-sidebar='true'] nav button:not([aria-current='page']) > div {
   background-color: rgba(255, 250, 242, 0.11) !important;
   border-color: rgba(214, 195, 174, 0.28) !important;
 }
 
-html[data-preset='espresso-cream-blue']:not(.dark) aside nav button:not([aria-current='page']) > div svg,
-html.dark[data-preset='espresso-cream-blue'] aside nav button:not([aria-current='page']) > div svg {
+html[data-preset='espresso-cream-blue']:not(.dark) aside[data-main-sidebar='true'] nav button:not([aria-current='page']) > div svg,
+html.dark[data-preset='espresso-cream-blue'] aside[data-main-sidebar='true'] nav button:not([aria-current='page']) > div svg {
   color: #d7ecfb !important;
 }
 
-html[data-preset='espresso-cream-blue'] aside nav button:not([aria-current='page']) {
+html[data-preset='espresso-cream-blue'] aside[data-main-sidebar='true'] nav button:not([aria-current='page']) {
   background-color: transparent !important;
   border-color: transparent !important;
 }
 
-html[data-preset='espresso-cream-blue'] aside nav button:not([aria-current='page']):hover {
+html[data-preset='espresso-cream-blue'] aside[data-main-sidebar='true'] nav button:not([aria-current='page']):hover {
   background-color: rgba(255, 255, 255, 0.08) !important;
   border-color: rgba(255, 255, 255, 0.15) !important;
   transform: translateX(-4px) scale(1.01) !important;
   box-shadow: 0 4px 12px -3px rgba(10, 6, 3, 0.45) !important;
 }
 
-html[dir='ltr'][data-preset='espresso-cream-blue'] aside nav button:not([aria-current='page']):hover {
+html[dir='ltr'][data-preset='espresso-cream-blue'] aside[data-main-sidebar='true'] nav button:not([aria-current='page']):hover {
   transform: translateX(4px) scale(1.01) !important;
 }
 
-html[data-preset='espresso-cream-blue'] aside nav button:not([aria-current='page']):hover > div {
+html[data-preset='espresso-cream-blue'] aside[data-main-sidebar='true'] nav button:not([aria-current='page']):hover > div {
   background-color: rgba(255, 255, 255, 0.14) !important;
   border-color: rgba(255, 255, 255, 0.25) !important;
 }
 
 /* العنصر النشط (الصفحة المفتوحة): خلفية بنية دافئة راقية (Warm Espresso) مع شريط ذهبي كهرماني أنيق — بدون أي أزرق خلف النص الأبيض */
-html[data-preset='espresso-cream-blue'] aside nav button[aria-current='page'] {
+html[data-preset='espresso-cream-blue'] aside[data-main-sidebar='true'] nav button[aria-current='page'] {
   background: linear-gradient(135deg, #432918 0%, #54341e 100%) !important;
   border: 1px solid #6b452a !important;
   border-right: 4px solid #d97706 !important;
@@ -2189,69 +2189,69 @@ html[data-preset='espresso-cream-blue'] aside nav button[aria-current='page'] {
   box-shadow: 0 4px 14px -2px rgba(10, 6, 3, 0.55) !important;
 }
 
-html.dark[data-preset='espresso-cream-blue'] aside nav button[aria-current='page'] {
+html.dark[data-preset='espresso-cream-blue'] aside[data-main-sidebar='true'] nav button[aria-current='page'] {
   background: linear-gradient(135deg, #132642 0%, #1a3357 100%) !important;
   border: 1px solid #d97706 !important;
   border-right: 4px solid #eab308 !important;
   box-shadow: 0 4px 14px -2px rgba(4, 10, 22, 0.6) !important;
 }
 
-html[dir='ltr'][data-preset='espresso-cream-blue'] aside nav button[aria-current='page'] {
+html[dir='ltr'][data-preset='espresso-cream-blue'] aside[data-main-sidebar='true'] nav button[aria-current='page'] {
   border-right: 1px solid #6b452a !important;
   border-left: 4px solid #d97706 !important;
 }
 
-html[data-preset='espresso-cream-blue']:not(.dark) aside nav button[aria-current='page'] span,
-html.dark[data-preset='espresso-cream-blue'] aside nav button[aria-current='page'] span {
+html[data-preset='espresso-cream-blue']:not(.dark) aside[data-main-sidebar='true'] nav button[aria-current='page'] span,
+html.dark[data-preset='espresso-cream-blue'] aside[data-main-sidebar='true'] nav button[aria-current='page'] span {
   color: #ffffff !important;
   font-weight: 800 !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 
-html[data-preset='espresso-cream-blue']:not(.dark) aside nav button[aria-current='page'] > div,
-html.dark[data-preset='espresso-cream-blue'] aside nav button[aria-current='page'] > div {
+html[data-preset='espresso-cream-blue']:not(.dark) aside[data-main-sidebar='true'] nav button[aria-current='page'] > div,
+html.dark[data-preset='espresso-cream-blue'] aside[data-main-sidebar='true'] nav button[aria-current='page'] > div {
   background: linear-gradient(135deg, #d97706 0%, #b45309 100%) !important;
   border-color: #f59e0b !important;
   color: #ffffff !important;
 }
 
-html[data-preset='espresso-cream-blue']:not(.dark) aside nav button[aria-current='page'] > div svg,
-html.dark[data-preset='espresso-cream-blue'] aside nav button[aria-current='page'] > div svg {
+html[data-preset='espresso-cream-blue']:not(.dark) aside[data-main-sidebar='true'] nav button[aria-current='page'] > div svg,
+html.dark[data-preset='espresso-cream-blue'] aside[data-main-sidebar='true'] nav button[aria-current='page'] > div svg {
   color: #ffffff !important;
   stroke: #ffffff !important;
 }
 
-html[data-preset='espresso-cream-blue']:not(.dark) aside > button[title] {
+html[data-preset='espresso-cream-blue']:not(.dark) aside[data-main-sidebar='true'] > button[title] {
   background-color: #3d261a !important;
   border-color: #6b452a !important;
   color: #ffffff !important;
 }
 
-html.dark[data-preset='espresso-cream-blue'] aside > button[title] {
+html.dark[data-preset='espresso-cream-blue'] aside[data-main-sidebar='true'] > button[title] {
   background-color: #112038 !important;
   border-color: #3b5985 !important;
   color: #f1f5f9 !important;
 }
 
-html[data-preset='espresso-cream-blue']:not(.dark) aside > button[title]:hover {
+html[data-preset='espresso-cream-blue']:not(.dark) aside[data-main-sidebar='true'] > button[title]:hover {
   background-color: #5c3a21 !important;
   border-color: #855331 !important;
   color: #ffffff !important;
 }
 
-html.dark[data-preset='espresso-cream-blue'] aside > button[title]:hover {
+html.dark[data-preset='espresso-cream-blue'] aside[data-main-sidebar='true'] > button[title]:hover {
   background-color: #d97706 !important;
   border-color: #facc15 !important;
   color: #071e47 !important;
 }
 
-html[data-preset='espresso-cream-blue']:not(.dark) aside .border-t,
-html[data-preset='espresso-cream-blue']:not(.dark) aside .border-b {
+html[data-preset='espresso-cream-blue']:not(.dark) aside[data-main-sidebar='true'] .border-t,
+html[data-preset='espresso-cream-blue']:not(.dark) aside[data-main-sidebar='true'] .border-b {
   border-color: #4a3020 !important;
 }
 
-html.dark[data-preset='espresso-cream-blue'] aside .border-t,
-html.dark[data-preset='espresso-cream-blue'] aside .border-b {
+html.dark[data-preset='espresso-cream-blue'] aside[data-main-sidebar='true'] .border-t,
+html.dark[data-preset='espresso-cream-blue'] aside[data-main-sidebar='true'] .border-b {
   border-color: #1f3659 !important;
 }
 
@@ -2577,56 +2577,56 @@ html.dark[data-preset='espresso-cream-blue'] [data-inspector-subheader='true'] {
   }
 
   /* 1. الشريط الجانبي (Sidebar) */
-  html[data-preset]:not([data-preset='espresso-cream-blue']) aside {
+  html[data-preset]:not([data-preset='espresso-cream-blue']) aside[data-main-sidebar='true'] {
     background-color: var(--shell-sidebar-bg, var(--app-surface)) !important;
     border-color: var(--shell-sidebar-border, var(--app-border)) !important;
     color: var(--shell-sidebar-text, #ffffff) !important;
   }
 
-  html[data-preset]:not([data-preset='espresso-cream-blue']) aside [data-sidebar-logo='true'] {
+  html[data-preset]:not([data-preset='espresso-cream-blue']) aside[data-main-sidebar='true'] [data-sidebar-logo='true'] {
     background-color: var(--shell-sidebar-logo-bg, var(--shell-sidebar-bg, var(--app-bg))) !important;
     border-bottom-color: var(--shell-sidebar-border, var(--app-border)) !important;
   }
 
-  html[data-preset]:not([data-preset='espresso-cream-blue']) aside :is(h1, h2, h3, p, span, a, div, button) {
+  html[data-preset]:not([data-preset='espresso-cream-blue']) aside[data-main-sidebar='true'] :is(h1, h2, h3, p, span, a, div, button) {
     color: var(--shell-sidebar-text, #ffffff) !important;
   }
 
-  html[data-preset]:not([data-preset='espresso-cream-blue']) aside [data-sidebar-logo='true'] span {
+  html[data-preset]:not([data-preset='espresso-cream-blue']) aside[data-main-sidebar='true'] [data-sidebar-logo='true'] span {
     color: var(--shell-sidebar-accent, var(--brand-500, var(--accent))) !important;
     font-weight: 700 !important;
   }
 
-  html[data-preset]:not([data-preset='espresso-cream-blue']) aside nav > div > div:first-child {
+  html[data-preset]:not([data-preset='espresso-cream-blue']) aside[data-main-sidebar='true'] nav > div > div:first-child {
     color: var(--shell-sidebar-accent, var(--brand-500, var(--accent))) !important;
     font-weight: 800 !important;
     opacity: 0.95 !important;
   }
 
-  html[data-preset]:not([data-preset='espresso-cream-blue']) aside nav button:not([aria-current='page']) {
+  html[data-preset]:not([data-preset='espresso-cream-blue']) aside[data-main-sidebar='true'] nav button:not([aria-current='page']) {
     background-color: transparent !important;
     border-color: transparent !important;
   }
 
-  html[data-preset]:not([data-preset='espresso-cream-blue']) aside nav button:not([aria-current='page']):hover {
+  html[data-preset]:not([data-preset='espresso-cream-blue']) aside[data-main-sidebar='true'] nav button:not([aria-current='page']):hover {
     background-color: rgba(255, 255, 255, 0.09) !important;
     border-color: rgba(255, 255, 255, 0.16) !important;
   }
 
-  html[data-preset]:not([data-preset='espresso-cream-blue']) aside nav button[aria-current='page'] {
+  html[data-preset]:not([data-preset='espresso-cream-blue']) aside[data-main-sidebar='true'] nav button[aria-current='page'] {
     background: var(--shell-sidebar-active-bg, var(--brand-600, var(--accent))) !important;
     border: 1px solid var(--shell-sidebar-active-border, var(--brand-500, var(--accent))) !important;
     border-right: 4px solid var(--brand-500, var(--accent)) !important;
     color: var(--shell-sidebar-text, #ffffff) !important;
   }
 
-  html[data-preset]:not([data-preset='espresso-cream-blue']) aside nav button[aria-current='page'] > div {
+  html[data-preset]:not([data-preset='espresso-cream-blue']) aside[data-main-sidebar='true'] nav button[aria-current='page'] > div {
     background: var(--brand-500, var(--accent)) !important;
     border-color: var(--brand-500, var(--accent)) !important;
     color: var(--brand-ink, #ffffff) !important;
   }
 
-  html[data-preset]:not([data-preset='espresso-cream-blue']) aside nav button[aria-current='page'] > div svg {
+  html[data-preset]:not([data-preset='espresso-cream-blue']) aside[data-main-sidebar='true'] nav button[aria-current='page'] > div svg {
     color: var(--brand-ink, #ffffff) !important;
     stroke: var(--brand-ink, #ffffff) !important;
   }

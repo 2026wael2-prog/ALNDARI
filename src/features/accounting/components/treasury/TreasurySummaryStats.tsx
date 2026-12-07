@@ -217,8 +217,8 @@ const TreasurySummaryStats: React.FC<Props> = ({ accountId, dateRange }) => {
               : 'رصيد مدين (متوفر)'
         }
         icon={Wallet}
-        colorClass="text-blue-600"
-        iconBgClass="bg-blue-100 dark:bg-blue-900/30"
+        colorClass="text-blue-600 dark:text-amber-300"
+        iconBgClass="bg-blue-100 dark:bg-amber-500/15"
       />
       <StatCard
         title="إجمالي المقبوضات"
@@ -235,8 +235,8 @@ const TreasurySummaryStats: React.FC<Props> = ({ accountId, dateRange }) => {
               : 'حركات الإيداع والقبض'
         }
         icon={TrendingUp}
-        colorClass="text-emerald-600"
-        iconBgClass="bg-emerald-100 dark:bg-emerald-900/30"
+        colorClass="text-emerald-600 dark:text-emerald-400"
+        iconBgClass="bg-emerald-100 dark:bg-emerald-500/15"
       />
       <StatCard
         title="إجمالي المدفوعات"
@@ -253,8 +253,8 @@ const TreasurySummaryStats: React.FC<Props> = ({ accountId, dateRange }) => {
               : 'حركات الصرف والتحويل'
         }
         icon={TrendingDown}
-        colorClass="text-red-600"
-        iconBgClass="bg-red-100 dark:bg-red-900/30"
+        colorClass="text-red-600 dark:text-rose-400"
+        iconBgClass="bg-red-100 dark:bg-rose-500/15"
       />
     </div>
   );

@@ -63,7 +63,7 @@ const SidebarItem: React.FC<{
         className={cn(
           'group relative flex w-full items-center justify-between text-start transition-colors',
           isSelected
-            ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-300'
+            ? 'bg-blue-50 text-blue-700 dark:bg-[var(--app-surface-hover)] dark:text-amber-300'
             : 'text-[var(--app-text)] hover:bg-[var(--app-surface-hover)]',
           depth === 0
             ? 'border-b border-[var(--app-border)] p-3 max-md:p-2'
@@ -93,7 +93,7 @@ const SidebarItem: React.FC<{
             className={cn(
               'rounded-md p-1.5 max-md:p-1',
               isSelected
-                ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'
+                ? 'bg-blue-100 text-blue-700 dark:bg-amber-500/20 dark:text-amber-300'
                 : 'bg-[var(--app-surface-hover)] text-[var(--app-text-secondary)]'
             )}
           >
@@ -119,7 +119,7 @@ const SidebarItem: React.FC<{
             dir="ltr"
             className={cn(
               'font-mono font-bold',
-              isSelected ? 'text-blue-700 dark:text-blue-300' : 'text-[var(--app-text)]',
+              isSelected ? 'text-blue-700 dark:text-amber-300' : 'text-[var(--app-text)]',
               depth === 0 ? 'text-sm' : 'text-xs'
             )}
           >
@@ -137,7 +137,9 @@ const SidebarItem: React.FC<{
           )}
         </div>
 
-        {isSelected && <div className="absolute bottom-0 end-0 top-0 w-1 bg-blue-500" />}
+        {isSelected && (
+          <div className="absolute bottom-0 end-0 top-0 w-1 bg-blue-500 dark:bg-amber-400" />
+        )}
       </button>
 
       {hasChildren && isExpanded && (
@@ -316,9 +318,9 @@ const TreasurySidebar: React.FC<Props> = ({ onSelectAccount, selectedAccountId }
 
   return (
     <div className="flex h-full flex-col border border-[var(--app-border)] bg-[var(--app-surface)] shadow-sm">
-      <div className="shrink-0 border-b border-[var(--app-border)] bg-slate-900 p-3 text-white max-md:p-2">
+      <div className="shrink-0 border-b border-[var(--app-border)] bg-slate-900 p-3 text-white dark:bg-[var(--app-bg)] max-md:p-2">
         <div className="flex items-center justify-between">
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] opacity-50">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-300">
             إجمالي السيولة المتاحة (معادل SAR)
           </p>
         </div>
@@ -331,12 +333,12 @@ const TreasurySidebar: React.FC<Props> = ({ onSelectAccount, selectedAccountId }
 
         {/* Currency breakdown summary for quick physical cash verification */}
         {accounts && accounts.length > 0 ? (
-          <div className="mt-2 flex flex-wrap gap-1.5 border-t border-slate-800/80 pt-2 font-mono text-[10px]">
+          <div className="mt-2 flex flex-wrap gap-1.5 border-t border-white/10 pt-2 font-mono text-[10px]">
             {currencyBreakdown.map(({ code, amount }) => (
               <span
                 key={code}
                 className={cn(
-                  'rounded bg-slate-800 px-2 py-0.5 font-bold',
+                  'rounded bg-white/10 px-2 py-0.5 font-bold',
                   code === 'SAR' ? 'text-amber-300' : 'text-emerald-300'
                 )}
               >

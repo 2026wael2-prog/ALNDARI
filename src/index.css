@@ -2508,61 +2508,61 @@ html.dark[data-preset='espresso-cream-blue'] [data-inspector-subheader='true'] {
 
 /* ── 4. الجداول المحاسبية (شاشة فقط — لا تؤثر على الطباعة) ── */
 @media screen {
-  html[data-preset='espresso-cream-blue'] table thead,
-  html[data-preset='espresso-cream-blue'] table thead tr,
-  html[data-preset='espresso-cream-blue'] table thead tr th {
+  html[data-preset='espresso-cream-blue']:not(.dark) table:not(.alnadary-table) thead,
+  html[data-preset='espresso-cream-blue']:not(.dark) table:not(.alnadary-table) thead tr,
+  html[data-preset='espresso-cream-blue']:not(.dark) table:not(.alnadary-table) thead tr th {
     background-color: #c7e6fd !important;
     color: #0a0502 !important;
     border-color: #93c6ed !important;
     font-weight: 800 !important;
   }
 
-  html[data-preset='espresso-cream-blue'] table thead tr {
+  html[data-preset='espresso-cream-blue']:not(.dark) table:not(.alnadary-table) thead tr {
     border-bottom: 2px solid #59aee8 !important;
   }
 
-  html[data-preset='espresso-cream-blue'] table thead tr th:hover {
+  html[data-preset='espresso-cream-blue']:not(.dark) table:not(.alnadary-table) thead tr th:hover {
     background-color: #b5dcfb !important;
   }
 
-  html[data-preset='espresso-cream-blue'] table thead tr th svg {
+  html[data-preset='espresso-cream-blue']:not(.dark) table:not(.alnadary-table) thead tr th svg {
     color: #2b180c;
   }
 
-  html[data-preset='espresso-cream-blue'] table tbody tr:nth-child(even) {
+  html[data-preset='espresso-cream-blue']:not(.dark) table:not(.alnadary-table) tbody tr:nth-child(even) {
     background-color: #faf5ec;
   }
 
-  html[data-preset='espresso-cream-blue'] table tbody tr:hover {
+  html[data-preset='espresso-cream-blue']:not(.dark) table:not(.alnadary-table) tbody tr:hover {
     background-color: #e6f4fe;
   }
 
-  :where(html.dark[data-preset='espresso-cream-blue']) table thead,
-  :where(html.dark[data-preset='espresso-cream-blue']) table thead tr,
-  :where(html.dark[data-preset='espresso-cream-blue']) table thead tr th {
+  html.dark[data-preset='espresso-cream-blue'] table:not(.alnadary-table) thead,
+  html.dark[data-preset='espresso-cream-blue'] table:not(.alnadary-table) thead tr,
+  html.dark[data-preset='espresso-cream-blue'] table:not(.alnadary-table) thead tr th {
     background-color: #0d1b30 !important;
     color: #f1f5f9 !important;
     border-color: #1f3659 !important;
     font-weight: 800 !important;
   }
 
-  :where(html.dark[data-preset='espresso-cream-blue']) table thead tr {
+  html.dark[data-preset='espresso-cream-blue'] table:not(.alnadary-table) thead tr {
     border-bottom: 2px solid #d97706 !important;
   }
 
-  :where(html.dark[data-preset='espresso-cream-blue']) table thead tr th:hover {
+  html.dark[data-preset='espresso-cream-blue'] table:not(.alnadary-table) thead tr th:hover {
     background-color: #162844 !important;
   }
 
-  :where(html.dark[data-preset='espresso-cream-blue']) table thead tr th svg {
+  html.dark[data-preset='espresso-cream-blue'] table:not(.alnadary-table) thead tr th svg {
     color: #facc15;
   }
 
-  html.dark[data-preset='espresso-cream-blue'] table tbody tr:nth-child(even) {
+  html.dark[data-preset='espresso-cream-blue'] table:not(.alnadary-table) tbody tr:nth-child(even) {
     background-color: #0e1a2e;
   }
 
-  html.dark[data-preset='espresso-cream-blue'] table tbody tr:hover {
+  html.dark[data-preset='espresso-cream-blue'] table:not(.alnadary-table) tbody tr:hover {
     background-color: #182d4d;
   }
 }
@@ -2673,24 +2673,24 @@ html.dark[data-preset='espresso-cream-blue'] [data-inspector-subheader='true'] {
   }
 
   /* 4. الجداول المحاسبية (شاشة فقط) */
-  :where(html[data-preset]:not([data-preset='espresso-cream-blue'])) table thead,
-  :where(html[data-preset]:not([data-preset='espresso-cream-blue'])) table thead tr,
-  :where(html[data-preset]:not([data-preset='espresso-cream-blue'])) table thead tr th {
+  html[data-preset]:not([data-preset='espresso-cream-blue']) table:not(.alnadary-table) thead,
+  html[data-preset]:not([data-preset='espresso-cream-blue']) table:not(.alnadary-table) thead tr,
+  html[data-preset]:not([data-preset='espresso-cream-blue']) table:not(.alnadary-table) thead tr th {
     background-color: var(--table-header-bg, var(--app-surface-hover)) !important;
     color: var(--table-header-fg, var(--app-text)) !important;
     border-color: var(--app-border) !important;
     font-weight: 800 !important;
   }
 
-  :where(html[data-preset]:not([data-preset='espresso-cream-blue'])) table thead tr {
+  html[data-preset]:not([data-preset='espresso-cream-blue']) table:not(.alnadary-table) thead tr {
     border-bottom: 2px solid var(--table-header-border, var(--brand-500, var(--accent))) !important;
   }
 
-  html[data-preset]:not([data-preset='espresso-cream-blue']) table tbody tr:nth-child(even) {
+  html[data-preset]:not([data-preset='espresso-cream-blue']) table:not(.alnadary-table) tbody tr:nth-child(even) {
     background-color: var(--app-zebra, var(--app-bg));
   }
 
-  html[data-preset]:not([data-preset='espresso-cream-blue']) table tbody tr:hover {
+  html[data-preset]:not([data-preset='espresso-cream-blue']) table:not(.alnadary-table) tbody tr:hover {
     background-color: var(--app-surface-hover);
   }
 

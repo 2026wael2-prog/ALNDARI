@@ -61,6 +61,7 @@ const NumberInput: React.FC<NumberInputProps> = ({
 interface ProductNameCellProps {
   item: SalesCartItem;
   index: number;
+  onUpdate: InvoiceRowProps['onUpdate'];
   onKeyDown: InvoiceRowProps['onKeyDown'];
   onOpenSearch: InvoiceRowProps['onOpenSearch'];
 }
@@ -68,36 +69,68 @@ interface ProductNameCellProps {
 const ProductNameCell: React.FC<ProductNameCellProps> = ({
   item,
   index,
+  onUpdate,
   onKeyDown,
   onOpenSearch,
-}) => (
-  <td className="border-l p-0 dark:border-slate-800">
-    <div className="group/cell flex items-center gap-1.5 px-3 max-md:px-1.5">
-      {item.productId && (
-        <EntityInfoDot type="product" id={item.productId} label={item.name} size="xs" />
-      )}
-      <input
-        type="text"
-        value={item.name}
-        data-row-index={index}
-        data-col-field="name"
-        onKeyDown={event => {
-          onKeyDown(event, index, 'name');
-        }}
-        onClick={() => {
-          onOpenSearch(index, item.name || '');
-        }}
-        readOnly
-        className="flex-1 cursor-pointer bg-transparent py-3 text-right text-sm font-bold text-gray-800 outline-none placeholder:text-gray-300 dark:text-slate-100 dark:placeholder:text-slate-600 max-md:py-2"
-        placeholder="اختر صنفاً..."
-      />
-      <Search
-        size={14}
-        className="text-gray-400 opacity-0 transition-opacity group-hover/cell:opacity-100 max-md:opacity-100"
-      />
-    </div>
-  </td>
-);
+}) => {
+  const stockedWarehouses = (item.warehouse_distribution ?? []).filter(w => (w.quantity ?? 0) > 0);
+  const showSourceSelector = Boolean(item.productId) && stockedWarehouses.length > 0;
+
+  return (
+    <td className="border-l p-0 dark:border-slate-800">
+      <div className="flex flex-col">
+        <div className="group/cell flex items-center gap-1.5 px-3 max-md:px-1.5">
+          {item.productId && (
+            <EntityInfoDot type="product" id={item.productId} label={item.name} size="xs" />
+          )}
+          <input
+            type="text"
+            value={item.name}
+            data-row-index={index}
+            data-col-field="name"
+            onKeyDown={event => {
+              onKeyDown(event, index, 'name');
+            }}
+            onClick={() => {
+              onOpenSearch(index, item.name || '');
+            }}
+            readOnly
+            className="flex-1 cursor-pointer bg-transparent py-2.5 text-right text-sm font-bold text-gray-800 outline-none placeholder:text-gray-300 dark:text-slate-100 dark:placeholder:text-slate-600 max-md:py-2"
+            placeholder="اختر صنفاً..."
+          />
+          <Search
+            size={14}
+            className="text-gray-400 opacity-0 transition-opacity group-hover/cell:opacity-100 max-md:opacity-100"
+          />
+        </div>
+        {(showSourceSelector || item.sourceWarehouseId) && (
+          <div className="flex items-center gap-1.5 px-3 pb-1.5 max-md:px-1.5">
+            <select
+              value={item.sourceWarehouseId || ''}
+              onChange={e => {
+                const whId = e.target.value;
+                onUpdate(index, 'sourceWarehouseId', whId);
+              }}
+              className={`rounded-md border px-1.5 py-0.5 text-[10px] font-bold outline-none transition-colors ${
+                item.sourceWarehouseId
+                  ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
+                  : 'border-gray-200 bg-gray-50 text-gray-500 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-400'
+              }`}
+              title="اختر مستودع التسليم (الافتراضي: مستودع الفرع الحالي، أو اختر مستودع فرع آخر للتسليم البيني الآلي)"
+            >
+              <option value="">مخزن الفرع الافتراضي</option>
+              {stockedWarehouses.map(w => (
+                <option key={w.warehouse_id} value={w.warehouse_id}>
+                  تسليم من: {w.warehouse_name} ({w.quantity})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </div>
+    </td>
+  );
+};
 
 const InvoiceRow: React.FC<InvoiceRowProps> = ({
   item,
@@ -134,6 +167,7 @@ const InvoiceRow: React.FC<InvoiceRowProps> = ({
       <ProductNameCell
         item={item}
         index={index}
+        onUpdate={onUpdate}
         onKeyDown={onKeyDown}
         onOpenSearch={onOpenSearch}
       />

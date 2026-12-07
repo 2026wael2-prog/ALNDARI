@@ -23,6 +23,7 @@ import { useBranchFilter } from '@/features/branches/hooks/useBranchFilter';
 import TableSkeleton from '@/ui/base/TableSkeleton';
 import EmptyState from '@/ui/base/EmptyState';
 import { IncomingTransferApprovalModal } from './IncomingTransferApprovalModal';
+import { InterbranchFulfillmentOrdersPanel } from './InterbranchFulfillmentOrdersPanel';
 
 interface BranchTransferRequestsTabProps {
   onOpenCreateRequestModal: () => void;
@@ -68,6 +69,7 @@ export const BranchTransferRequestsTab: React.FC<BranchTransferRequestsTabProps>
 
   return (
     <div className="space-y-4">
+      <InterbranchFulfillmentOrdersPanel />
       {/* شريط التحكم والفلترة وزر طلب مناقلة جديد */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         

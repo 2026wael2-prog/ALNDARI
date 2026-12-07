@@ -431,7 +431,7 @@ export const useCreateInvoiceController = (onSuccess: () => void) => {
           quantity: item.quantity,
           unitPrice: item.price,
           costPrice: item.costPrice || 0,
-          warehouseId: effectiveWarehouseId,
+          warehouseId: item.sourceWarehouseId || effectiveWarehouseId,
           maxStock: item.warehouse_distribution
             ? item.warehouse_distribution.reduce((sum, w) => sum + w.quantity, 0)
             : 9999,

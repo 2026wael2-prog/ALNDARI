@@ -5957,6 +5957,73 @@ export type Database = {
           },
         ]
       }
+      interbranch_fulfillment_orders: {
+        Row: {
+          company_id: string
+          created_at: string
+          created_by: string | null
+          dispatched_at: string | null
+          dispatched_by: string | null
+          fulfilling_branch_id: string
+          fulfilling_warehouse_id: string
+          id: string
+          invoice_id: string
+          invoice_item_id: string
+          notes: string | null
+          product_id: string
+          quantity: number
+          selling_branch_id: string
+          status: string
+          total_cost: number
+          transfer_je_id: string | null
+          unit_cost: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          dispatched_at?: string | null
+          dispatched_by?: string | null
+          fulfilling_branch_id: string
+          fulfilling_warehouse_id: string
+          id?: string
+          invoice_id: string
+          invoice_item_id: string
+          notes?: string | null
+          product_id: string
+          quantity: number
+          selling_branch_id: string
+          status?: string
+          total_cost?: number
+          transfer_je_id?: string | null
+          unit_cost?: number
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          dispatched_at?: string | null
+          dispatched_by?: string | null
+          fulfilling_branch_id?: string
+          fulfilling_warehouse_id?: string
+          id?: string
+          invoice_id?: string
+          invoice_item_id?: string
+          notes?: string | null
+          product_id?: string
+          quantity?: number
+          selling_branch_id?: string
+          status?: string
+          total_cost?: number
+          transfer_je_id?: string | null
+          unit_cost?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       invoice_items: {
         Row: {
           company_id: string
@@ -5969,6 +6036,8 @@ export type Database = {
           is_core_return: boolean | null
           product_id: string | null
           quantity: number
+          source_branch_id: string | null
+          source_warehouse_id: string | null
           tax_amount: number
           tax_rate_id: string | null
           total: number
@@ -5987,6 +6056,8 @@ export type Database = {
           is_core_return?: boolean | null
           product_id?: string | null
           quantity?: number
+          source_branch_id?: string | null
+          source_warehouse_id?: string | null
           tax_amount?: number
           tax_rate_id?: string | null
           total?: number
@@ -6004,6 +6075,8 @@ export type Database = {
           is_core_return?: boolean | null
           product_id?: string | null
           quantity?: number
+          source_branch_id?: string | null
+          source_warehouse_id?: string | null
           tax_amount?: number
           tax_rate_id?: string | null
           total?: number
@@ -16641,6 +16714,29 @@ export type Database = {
           p_company_id: string
           p_currency?: string
           p_period_days?: number
+        }
+        Returns: Json
+      }
+      get_cross_branch_product_stock: {
+        Args: {
+          p_company_id: string
+          p_exclude_branch_id?: string
+          p_product_ids: string[]
+        }
+        Returns: {
+          available_quantity: number
+          branch_id: string
+          branch_name: string
+          product_id: string
+          warehouse_id: string
+          warehouse_name: string
+        }[]
+      }
+      update_interbranch_fulfillment_status: {
+        Args: {
+          p_notes?: string
+          p_order_id: string
+          p_status: string
         }
         Returns: Json
       }

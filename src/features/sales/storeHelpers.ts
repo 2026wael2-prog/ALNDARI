@@ -19,6 +19,9 @@ export interface SalesCartItem {
   price: number;
   discount: number;
   costPrice: number;
+  /** المستودع المُسلِّم في حال البيع والتسليم المباشر من فرع آخر (Cross-Branch Fulfillment) */
+  sourceWarehouseId?: string | undefined;
+  sourceWarehouseName?: string | undefined;
   warehouse_distribution?:
     Array<{ warehouse_id: string; warehouse_name: string; quantity: number }> | undefined;
 }
@@ -94,6 +97,8 @@ export const buildCartItemFromProduct = (
   basePrice: product.selling_price || 0,
   price: convertedPrice,
   costPrice: product.cost_price || 0,
+  sourceWarehouseId: undefined,
+  sourceWarehouseName: undefined,
   warehouse_distribution: product.warehouse_distribution,
 });
 

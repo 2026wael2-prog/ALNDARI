@@ -5,6 +5,7 @@ import {
   generateInvoiceExcelBlob,
 } from '@/core/utils/invoiceExcelExporter';
 import { formatCurrency, getDisplayItemName } from '@/core/utils';
+import { truncatePrintProductName } from '@/ui/print/printFormatters';
 import { buildWhatsappHeader } from '@/core/utils/whatsappHeader';
 import type { InvoiceDetailItem, InvoiceWithDetails } from '../../api';
 import { useDocumentHeaderSettings } from '@/features/settings/settingsStore';
@@ -49,7 +50,10 @@ const buildExcelPayload = (
       issuedBy: issuedByName,
       currency: invoice.currency_code || 'SAR',
       items: (invoice.invoice_items || []).map((i: InvoiceDetailItem) => ({
-        name: getDisplayItemName(i),
+        name: truncatePrintProductName(getDisplayItemName(i), 3, {
+          partNumber: i.product?.part_number,
+          sku: i.product?.sku,
+        }),
         quantity: i.quantity,
         unitPrice: i.unit_price,
         total: i.total,

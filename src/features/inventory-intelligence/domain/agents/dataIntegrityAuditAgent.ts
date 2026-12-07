@@ -21,8 +21,16 @@ export function runDataIntegrityAuditAgent(
     const cm = p.companyMetrics;
     if (cm.availabilityDataLimited) limitedAvailabilityCount += 1;
 
-    const negativeBranches = p.branchMetrics.filter(bm => bm.physicalStock < 0);
-    if (cm.physicalStock < 0 || negativeBranches.length > 0) {
+    const negativeBranches = p.branchMetrics.filter(
+      bm => bm.physicalStock < 0 || bm.reservedStock < 0 || bm.damagedStock < 0 || bm.availableStock > Math.max(0, bm.physicalStock)
+    );
+    const hasAvailabilityInvariantViolation =
+      cm.physicalStock < 0 ||
+      cm.reservedStock < 0 ||
+      cm.damagedStock < 0 ||
+      cm.availableStock > Math.max(0, cm.physicalStock) ||
+      negativeBranches.length > 0;
+    if (hasAvailabilityInvariantViolation) {
       negativePhysicalCount += 1;
       const negDetail =
         negativeBranches.length > 0

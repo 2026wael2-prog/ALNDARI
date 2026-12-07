@@ -196,16 +196,13 @@ const PurchaseInvoicePrintTemplate = React.forwardRef<
                 <tr key={item.id || idx}>
                   <td className="alnadary-td-center">{idx + 1}</td>
                   <td className="alnadary-td-right">
-                    <div>
-                      {truncatePrintProductName(
-                        item.product?.name_ar || item.description || 'بدون وصف',
-                        3
-                      )}
-                    </div>
-                    {(item.product?.part_number || item.product?.sku) && (
-                      <div style={{ fontSize: '10px', fontWeight: 600 }} dir="ltr">
-                        {item.product.part_number || item.product.sku}
-                      </div>
+                    {truncatePrintProductName(
+                      item.product?.name_ar || item.description || 'بدون وصف',
+                      3,
+                      {
+                        partNumber: item.product?.part_number,
+                        sku: item.product?.sku,
+                      }
                     )}
                   </td>
                   <td className="alnadary-td-num">{formatNum(item.quantity)}</td>

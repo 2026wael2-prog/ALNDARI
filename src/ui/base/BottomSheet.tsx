@@ -15,11 +15,11 @@ export interface BottomSheetProps {
 }
 
 const heightMap: Record<string, string> = {
-  auto: 'h-auto max-h-[72dvh]',
+  auto: 'h-auto max-h-[92dvh]',
   '25%': 'h-[25dvh]',
   '50%': 'h-[50dvh]',
   '75%': 'h-[75dvh]',
-  '90%': 'h-[90dvh]',
+  '90%': 'h-[92dvh]',
 };
 
 function useBottomSheetEffect(

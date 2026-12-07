@@ -49,7 +49,7 @@ export function parseManagerCommand(
     };
   }
 
-  if (q.includes('شراء') || q.includes('مشتريات') || q.includes('buy') || q.includes('po')) {
+  if (q.includes('شراء') || q.includes('مشتريات') || /\b(buy|po)\b/i.test(q)) {
     const topPo = output.purchaseRecommendations.slice(0, 5);
     const list = topPo
       .map((r, i) => `${i + 1}. ${r.productName}: ${r.recommendedQty} وحدة (${r.recommendedSupplier?.supplierName ?? 'غير محدد'}) — ${formatCurrency(r.estimatedCost)}`)
@@ -79,11 +79,14 @@ export function parseManagerCommand(
   }
 
   if (q.includes('سلامة') || q.includes('تدقيق') || q.includes('وكلاء') || q.includes('audit') || q.includes('health')) {
-    const agentsSummary = orchestration.agentRuns
+    const allRuns = orchestration.financialRiskRun && !orchestration.agentRuns.some(r => r.agentId === 'decision_risk_financial_impact')
+      ? [...orchestration.agentRuns, orchestration.financialRiskRun]
+      : orchestration.agentRuns;
+    const agentsSummary = allRuns
       .map(a => `• ${a.agentNameAr}: ${a.status === 'healthy' ? '🟢 سليم' : a.status === 'warning' ? '🟡 تحذير' : '🔴 خطأ'} — ${a.summary}`)
       .join('\n');
     return {
-      answer: `حالة منظومة الوكلاء الثمانية:\n${agentsSummary}`,
+      answer: `حالة منظومة الوكلاء (${allRuns.length} وكلاء):\n${agentsSummary}`,
     };
   }
 

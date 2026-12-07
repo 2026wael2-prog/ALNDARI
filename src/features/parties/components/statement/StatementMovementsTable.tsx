@@ -73,8 +73,8 @@ export const StatementMovementsTable: React.FC<StatementMovementsTableProps> = (
   return (
     <CustomizableTableWrapper tableId="parties.statement_movements" tableTitle="جدول كشف الحساب">
     <StatementKindLegend partyType={partyType} className="mb-2" />
-    <div className="overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] shadow-md">
-      <div className="table-scroll-viewport overflow-x-auto">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] shadow-md">
+      <div className="table-scroll-viewport min-h-0 flex-1 overflow-auto">
         <table className="w-full border-collapse border border-[var(--app-border)] text-right">
           <thead>
             <tr className="border-b border-[var(--app-border)] bg-slate-100 text-xs font-extrabold text-slate-800 dark:bg-slate-800 dark:text-slate-100 sm:text-[13px]">

@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { THEME_PRESETS } from './index';
+import { useThemeStore } from '../../../lib/themeStore';
 import type { ThemeCSSVars, ThemePreset } from '../types';
 
 type DualModePreset = ThemePreset & { light: ThemeCSSVars; dark: ThemeCSSVars };
@@ -7,11 +8,6 @@ type DualModePreset = ThemePreset & { light: ThemeCSSVars; dark: ThemeCSSVars };
 const isDualMode = (preset: ThemePreset): preset is DualModePreset =>
   preset.light !== undefined && preset.dark !== undefined;
 
-/**
- * قارئات صريحة للمفاتيح الإلزامية.
- * الوصول الحرفي يمنع قاعدة security/detect-object-injection من إطلاق خطأ
- * مقابل مؤشر ديناميكي.
- */
 const REQUIRED_READERS: ReadonlyArray<
   readonly [name: string, read: (vars: ThemeCSSVars) => string | undefined]
 > = [
@@ -38,58 +34,32 @@ const contrast = (a: string, b: string): number => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-/**
- * ديون تباين مُجمَّدة (Legacy AA debt).
- *
- * هذه ثيمات قائمة منذ ما قبل بوابة AA وأكرنتها < 4.5 على الأبيض.
- * القائمة ليست استثناءً أبدياً بل «قفل انحدار»:
- *  • لا يجوز إضافة أي id جديد هنا إطلاقاً.
- *  • عند إصلاح أي ثيم يجب إزالته من هنا، وإلا فشل اختبار «stale-free».
- * إصلاحها دفعة واحدة يغيّر مظهر مستخدمين حاليين ⇒ قرار منتج مستقل (ADR-025).
- */
-const LEGACY_AA_DEBT = new Set<string>([
-  'emerald-pro',
-  'clean-white',
-  'warm-sand',
-  'desert-cream',
-  'champagne-gold',
-  'carbon-fiber',
-  'rose-beige',
-  'royal-purple',
-  'royal-emerald',
-  'finance-green',
-  'finance-teal',
-  'emerald-forest',
-  'sunset-orange',
-  'corporate-slate',
-  'modern-teal',
-  'modern-cyan',
-  'summer-cyan',
-  'artist-lavender',
-  'health-medical',
-  'food-restaurant',
-  'garage-dark',
-  'crystal-glass',
-  'aurora-glass',
-]);
-
-/** accent النهاري للثيم (أو null للثيمات الليلية أحادية الوضع). */
-const lightAccent = (preset: ThemePreset): string | null => {
-  const fromLight = preset.light?.['--accent'];
-  if (fromLight !== undefined) return fromLight;
-  if (preset.isDark) return null;
-  return preset.cssVars['--accent'];
-};
-
-describe('theme presets', () => {
-  it('has unique ids', () => {
-    const ids = THEME_PRESETS.map(p => p.id);
-    expect(new Set(ids).size).toBe(ids.length);
+describe('theme presets (official default + 7 curated 60-30-10 themes)', () => {
+  beforeEach(() => {
+    document.documentElement.removeAttribute('style');
+    delete document.documentElement.dataset.corners;
+    delete document.documentElement.dataset.preset;
+    document.documentElement.classList.remove('dark');
   });
 
-  it('dual-mode presets define the seven required keys in BOTH modes', () => {
+  it('ships exactly 8 unique dual-mode presets with espresso-cream-blue first', () => {
+    const ids = THEME_PRESETS.map(p => p.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toEqual([
+      'espresso-cream-blue',
+      'luxury-emerald-dark',
+      'vibrant-modern-blue',
+      'pro-commerce-navy',
+      'dramatic-burgundy-lime',
+      'creative-lavender-navy',
+      'warm-natural-coffee',
+      'calm-practical-sage',
+    ]);
+  });
+
+  it('defines all 7 required CSS variables in BOTH light and dark modes for every preset', () => {
     const dualMode = THEME_PRESETS.filter(isDualMode);
-    expect(dualMode.length).toBeGreaterThan(0);
+    expect(dualMode).toHaveLength(8);
 
     for (const preset of dualMode) {
       for (const [name, read] of REQUIRED_READERS) {
@@ -99,76 +69,83 @@ describe('theme presets', () => {
     }
   });
 
-  it('every light accent meets WCAG AA (>= 4.5) against white, except frozen legacy debt', () => {
+  it('meets WCAG AA across ALL 8 presets in BOTH light and dark modes (19 foreground/background pairs)', () => {
+    const pairs: ReadonlyArray<readonly [string, keyof ThemeCSSVars, keyof ThemeCSSVars, number]> = [
+      ['text vs bg', '--app-text', '--app-bg', 4.5],
+      ['text vs surface', '--app-text', '--app-surface', 4.5],
+      ['text vs hover', '--app-text', '--app-surface-hover', 4.5],
+      ['text vs zebra', '--app-text', '--app-zebra', 4.5],
+      ['text vs input', '--app-text', '--app-input-bg', 4.5],
+      ['text vs selectedRow', '--app-text', '--table-selected-row', 4.5],
+      ['secondary vs bg', '--app-text-secondary', '--app-bg', 4.5],
+      ['secondary vs surface', '--app-text-secondary', '--app-surface', 4.5],
+      ['accent vs surface', '--accent', '--app-surface', 4.5],
+      ['accent vs bg', '--accent', '--app-bg', 4.5],
+      ['interactive vs surface', '--interactive-blue', '--app-surface', 4.5],
+      ['brandInk vs brand500', '--brand-ink', '--brand-500', 4.5],
+      ['tableHeaderFg vs Bg', '--table-header-fg', '--table-header-bg', 4.5],
+      ['sidebarText vs Bg', '--shell-sidebar-text', '--shell-sidebar-bg', 4.5],
+      ['sidebarText vs ActiveBg', '--shell-sidebar-text', '--shell-sidebar-active-bg', 4.5],
+      ['microText vs Bg', '--shell-micro-text', '--shell-micro-bg', 4.5],
+      ['tabActiveFg vs Bg', '--shell-tab-active-fg', '--shell-tab-active-bg', 4.5],
+    ];
+
+    const failures: string[] = [];
+
+    for (const preset of THEME_PRESETS.filter(isDualMode)) {
+      const lightAccent = preset.light['--accent'];
+      const lightAccentCr = contrast(lightAccent, '#ffffff');
+      if (lightAccentCr < 4.5) {
+        failures.push(`${preset.id}.light --accent (${lightAccent}) vs #ffffff = ${lightAccentCr.toFixed(2)}`);
+      }
+
+      for (const mode of ['light', 'dark'] as const) {
+        const vars = mode === 'light' ? preset.light : preset.dark;
+        for (const [label, fgK, bgK, min] of pairs) {
+          const fg = vars[fgK];
+          const bg = vars[bgK];
+          if (!fg || !bg || !fg.startsWith('#') || !bg.startsWith('#')) continue;
+          const ratio = contrast(fg, bg);
+          if (ratio < min) {
+            failures.push(`${preset.id}.${mode} ${label}: ${fg} on ${bg} = ${ratio.toFixed(2)} (min ${min})`);
+          }
+        }
+        // Sidebar logo & section accents use --shell-sidebar-accent ?? --brand-500
+        const sidebarAccent = vars['--shell-sidebar-accent'] ?? vars['--brand-500'];
+        for (const [label, bgK] of [
+          ['sidebarLogoAccent vs LogoBg', '--shell-sidebar-logo-bg'],
+          ['sidebarSectionAccent vs Bg', '--shell-sidebar-bg'],
+        ] as const) {
+          const bg = vars[bgK];
+          if (sidebarAccent && bg && sidebarAccent.startsWith('#') && bg.startsWith('#')) {
+            const ratio = contrast(sidebarAccent, bg);
+            if (ratio < 3.0) {
+              failures.push(`${preset.id}.${mode} ${label}: ${sidebarAccent} on ${bg} = ${ratio.toFixed(2)} (min 3.0)`);
+            }
+          }
+        }
+      }
+    }
+
+    expect(failures, failures.join('\n')).toEqual([]);
+  });
+
+  it('switches sequentially across all 8 presets with zero CSS token leakage', () => {
+    const root = document.documentElement;
+
     for (const preset of THEME_PRESETS) {
-      const accent = lightAccent(preset);
-      if (accent === null) continue;
-      if (LEGACY_AA_DEBT.has(preset.id)) continue;
-      expect(contrast(accent, '#ffffff'), `${preset.id} accent ${accent}`).toBeGreaterThanOrEqual(
-        4.5
-      );
+      useThemeStore.getState().setPreset(preset.id);
+      expect(root.dataset.preset).toBe(preset.id);
+      const expectedMode = preset.defaultMode ?? useThemeStore.getState().theme;
+      expect(root.classList.contains('dark')).toBe(expectedMode === 'dark');
     }
-  });
 
-  it('legacy AA debt list is stale-free (entry exists and still violates AA)', () => {
-    for (const id of LEGACY_AA_DEBT) {
-      const preset = THEME_PRESETS.find(t => t.id === id);
-      expect(preset, `stale debt entry (preset removed or renamed): ${id}`).toBeDefined();
-      if (preset === undefined) continue;
-
-      const accent = lightAccent(preset);
-      if (accent === null) continue;
-
-      // إن نجح هذا الثيم في AA فقد أُصلح ⇒ يجب إزالته من القائمة
-      expect(
-        contrast(accent, '#ffffff'),
-        `preset "${id}" now meets AA — remove it from LEGACY_AA_DEBT`
-      ).toBeLessThan(4.5);
-    }
-  });
-
-  it('never lets a brand-layer preset into the legacy debt list', () => {
-    for (const preset of THEME_PRESETS) {
-      const brandLight = preset.light?.['--brand-500'];
-      const brandDark = preset.dark?.['--brand-500'];
-      if (brandLight === undefined && brandDark === undefined) continue;
-
-      expect(
-        LEGACY_AA_DEBT.has(preset.id),
-        `${preset.id} uses the brand layer and cannot be exempt`
-      ).toBe(false);
-    }
-  });
-
-  it('ships the Al-Mizan classic preset with square corners and an orange brand layer', () => {
-    const mizan = THEME_PRESETS.find(p => p.id === 'al-mizan-classic');
-
-    expect(mizan).toBeDefined();
-    if (mizan === undefined) return;
-
-    expect(mizan.category).toBe('classic');
-    expect(mizan.corners).toBe('square');
-    expect(mizan.light?.['--brand-500']).toBe('#f58220');
-    expect(mizan.light?.['--app-grid'] ?? '').not.toBe('');
-    expect(mizan.dark?.['--app-grid'] ?? '').not.toBe('');
-  });
-
-  it('brand ink keeps readable contrast over brand-500 in Al-Mizan', () => {
-    const mizan = THEME_PRESETS.find(p => p.id === 'al-mizan-classic');
-    expect(mizan).toBeDefined();
-    if (mizan === undefined) return;
-
-    for (const mode of ['light', 'dark'] as const) {
-      const vars = mode === 'light' ? mizan.light : mizan.dark;
-      const surface = vars?.['--brand-500'];
-      const ink = vars?.['--brand-ink'];
-
-      expect(surface, `${mode} brand-500`).toBeDefined();
-      expect(ink, `${mode} brand-ink`).toBeDefined();
-      if (surface === undefined || ink === undefined) continue;
-
-      expect(contrast(surface, ink), `${mode} brand ink`).toBeGreaterThanOrEqual(4.5);
-    }
+    // Returning to espresso-cream-blue must clear all --shell-* tokens completely
+    useThemeStore.getState().setMode('light');
+    useThemeStore.getState().setPreset('espresso-cream-blue');
+    expect(root.style.getPropertyValue('--shell-sidebar-bg')).toBe('');
+    expect(root.style.getPropertyValue('--shell-header-bg')).toBe('');
+    expect(root.style.getPropertyValue('--shell-tab-active-bg')).toBe('');
+    expect(root.style.getPropertyValue('--app-bg')).toBe('#f7f1e7');
   });
 });
-

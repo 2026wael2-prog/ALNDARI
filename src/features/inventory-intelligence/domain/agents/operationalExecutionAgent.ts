@@ -24,11 +24,27 @@ function mapRecordStatusToLifecycle(rec: PersistedRecommendationRecord): Decisio
  */
 export function runOperationalExecutionAgent(
   decisions: UnifiedDecision[],
-  history: PersistedRecommendationRecord[]
+  history: PersistedRecommendationRecord[],
+  referenceDate: Date = new Date(),
+  recencyWindowDays = 30
 ): { reconciled: UnifiedDecision[]; run: AgentRunResult } {
   const start = performance.now();
+  const refMs = referenceDate.getTime();
+  const maxAgeMs = Math.max(1, recencyWindowDays) * 24 * 60 * 60 * 1000;
+
+  // Sort newest-first so latest record always wins regardless of caller ordering
+  const sortedHistory = [...history].sort((a, b) => {
+    const ta = new Date(a.decided_at ?? a.created_at ?? 0).getTime();
+    const tb = new Date(b.decided_at ?? b.created_at ?? 0).getTime();
+    return tb - ta;
+  });
+
   const latestByProductType = new Map<string, PersistedRecommendationRecord>();
-  for (const h of history) {
+  for (const h of sortedHistory) {
+    const ts = new Date(h.decided_at ?? h.created_at ?? 0).getTime();
+    if (Number.isFinite(ts) && ts > 0 && refMs - ts > maxAgeMs) {
+      continue; // Ignore stale historical decisions outside active cycle window
+    }
     const key =
       h.rec_type === 'transfer' && h.from_branch_id && h.to_branch_id
         ? `${h.rec_type}::${h.product_id}::${h.from_branch_id}::${h.to_branch_id}`
@@ -45,7 +61,7 @@ export function runOperationalExecutionAgent(
     if (d.recType !== 'transfer' && d.recType !== 'purchase' && d.recType !== 'excess_review') {
       return d;
     }
-    if (!d.productId) return d;
+    if (!d.productId || d.conflictBlocked) return d;
 
     const fromBranchId = String(d.supportingSourceData?.fromBranchId ?? '');
     const toBranchId = String(d.supportingSourceData?.toBranchId ?? '');

@@ -61,14 +61,17 @@ export function runAiOrchestration(
     if (s.productId) supplierAlertsByProduct.set(s.productId, s);
   }
 
-  // Conflict Resolution: Internal transfer takes priority over external procurement.
-  // Suppress external procurement when an internal transfer already covers the product shortage.
-  const transferCoveredProducts = new Set(
-    transfers.decisions.map(t => t.productId).filter((id): id is string => Boolean(id))
-  );
-  const unsuppressedProcurement = procurement.decisions.filter(
-    p => !p.productId || !transferCoveredProducts.has(p.productId)
-  );
+  // Residual Procurement Reconciliation: replenishmentCalculator already deducts internal transfers
+  // per branch before emitting a PurchaseRecommendation. Never blindly drop residual external procurement
+  // when a partial internal transfer only covers part of the shortage; instead annotate with an opinion.
+  const transferByProduct = new Map<string, UnifiedDecision[]>();
+  for (const t of transfers.decisions) {
+    if (!t.productId) continue;
+    const list = transferByProduct.get(t.productId) ?? [];
+    list.push(t);
+    transferByProduct.set(t.productId, list);
+  }
+  const unsuppressedProcurement = procurement.decisions;
 
   // Deduplicate decisions by idempotencyKey
   const dedupedMap = new Map<string, UnifiedDecision>();
@@ -125,6 +128,16 @@ export function runAiOrchestration(
         });
       }
 
+      // Supporting internal transfer note (partial transfer + residual purchase)
+      if (d.recType === 'purchase' && transferByProduct.has(d.productId)) {
+        const trCount = transferByProduct.get(d.productId)!.length;
+        opinions.push({
+          agentId: 'branch_transfer',
+          stance: 'approve',
+          note: `تمت تغطية جزء من العجز عبر ${trCount} تحويل داخلي، وهذه الكمية تمثل العجز الصافي المتبقي فقط`,
+        });
+      }
+
       // Conflict 3: Procurement vs Supplier Risk Alert
       if (d.recType === 'purchase' && supplierAlertsByProduct.has(d.productId)) {
         const sa = supplierAlertsByProduct.get(d.productId)!;
@@ -167,7 +180,11 @@ export function runAiOrchestration(
     };
   });
 
-  const execution = runOperationalExecutionAgent(conflictResolved, history);
+  const execution = runOperationalExecutionAgent(
+    conflictResolved,
+    history,
+    output.generatedAt ? new Date(output.generatedAt) : new Date()
+  );
   const prioritized = [...execution.reconciled].sort((a, b) => {
     const rDiff = RISK_WEIGHT[b.riskLevel] - RISK_WEIGHT[a.riskLevel];
     if (rDiff !== 0) return rDiff;

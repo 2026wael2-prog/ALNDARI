@@ -44,6 +44,7 @@ export const SuppliersTab: React.FC<Props> = React.memo(({ recommendations }) =>
           value={search}
           onChange={e => {
             setSearch(e.target.value);
+            setPage(1);
           }}
           placeholder="بحث باسم المورد أو الصنف أو رقم القطعة..."
           className="w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] py-2 pl-3 pr-9 text-xs text-[var(--app-text)] outline-none focus:border-blue-500"

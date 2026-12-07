@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Building2, LayoutList } from 'lucide-react';
 import { useStatementController } from '../hooks/useStatementController';
 import { useStatementBatchDetails } from '../hooks/useStatementBatchDetails';
@@ -50,7 +50,8 @@ const StatementView: React.FC<StatementViewProps> = ({
   initialPartyId,
   initialCurrency,
 }) => {
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(() => Boolean(initialPartyId));
+  const lastAutoExpandedPartyRef = useRef<string>(initialPartyId ?? '');
   const [showInlineDetails, setShowInlineDetailsState] = useState<boolean>(readSavedInlineDetails);
   const [statementDisplayMode, setStatementDisplayModeState] = useState<'standard' | 'excel'>(
     readSavedDisplayMode
@@ -135,17 +136,42 @@ const StatementView: React.FC<StatementViewProps> = ({
   const { detailsMap: batchDetailsMap, isLoading: isBatchDetailsLoading } =
     useStatementBatchDetails(filteredMovements, Boolean(selectedPartyId));
 
+  // Auto-expand statement to full-screen workspace whenever a customer/supplier is selected
+  useEffect(() => {
+    if (selectedPartyId) {
+      if (lastAutoExpandedPartyRef.current !== selectedPartyId) {
+        lastAutoExpandedPartyRef.current = selectedPartyId;
+        setIsFullscreen(true);
+      }
+    } else {
+      lastAutoExpandedPartyRef.current = '';
+      setIsFullscreen(false);
+    }
+  }, [selectedPartyId]);
+
+  const handleSelectPartyAndExpand = (id: string) => {
+    handleSelectPartyId(id);
+    if (id) {
+      lastAutoExpandedPartyRef.current = id;
+      setIsFullscreen(true);
+    } else {
+      lastAutoExpandedPartyRef.current = '';
+      setIsFullscreen(false);
+    }
+  };
+
   return (
     <FullscreenContainer
       isMaximized={isFullscreen}
       onToggleMaximize={() => setIsFullscreen(false)}
+      hideFloatingExitButton
       className="flex h-full min-h-0 flex-1 flex-col overflow-hidden"
     >
       <div
         data-clear-black-text="true"
         className={cn(
           'print-area flex h-full min-h-0 w-full flex-1 flex-col gap-1 overflow-hidden font-sans',
-          isFullscreen && 'bg-[var(--app-bg)] p-1.5 md:p-2'
+          isFullscreen && 'h-[100dvh] bg-[var(--app-bg)] p-1 md:p-1.5'
         )}
       >
         <StatementControls
@@ -155,7 +181,7 @@ const StatementView: React.FC<StatementViewProps> = ({
           effectivePartyType={effectivePartyType}
           parties={parties}
           selectedPartyId={selectedPartyId}
-          onSelectPartyId={handleSelectPartyId}
+          onSelectPartyId={handleSelectPartyAndExpand}
           startDate={startDate}
           onStartDateChange={setStartDate}
           endDate={endDate}

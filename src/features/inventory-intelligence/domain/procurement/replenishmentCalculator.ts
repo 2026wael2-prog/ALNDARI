@@ -68,9 +68,10 @@ export function generatePurchaseRecommendations(
     );
     const dailyStd = monthlyStd / Math.sqrt(30);
 
+    const protectionWindowDays = Math.max(1, leadTimeDays + reviewPeriodDays);
     const safetyStock = Math.max(
       item.identity.minStockLevel,
-      Math.ceil(z * dailyStd * Math.sqrt(Math.max(1, leadTimeDays)))
+      Math.ceil(z * dailyStd * Math.sqrt(protectionWindowDays))
     );
 
     const leadTimeDemand = forecastDaily * leadTimeDays;
@@ -85,7 +86,7 @@ export function generatePurchaseRecommendations(
       const bMult = config.branch_strategies?.[bm.branchId]?.safetyMultiplier ?? 1;
       const bMean = bm.monthlySeries.reduce((a, b) => a + b, 0) / 12;
       const bStd = Math.sqrt(bm.monthlySeries.reduce((acc, v) => acc + (v - bMean) ** 2, 0) / 12) / Math.sqrt(30);
-      const bSafety = Math.ceil(Math.max(0, z * bStd * Math.sqrt(Math.max(1, leadTimeDays))) * bMult);
+      const bSafety = Math.ceil(Math.max(0, z * bStd * Math.sqrt(protectionWindowDays)) * bMult);
       const bTarget = bDaily * (leadTimeDays + reviewPeriodDays) + bSafety;
       const tIn = inboundByBranchProduct.get(`${item.identity.productId}::${bm.branchId}`) ?? 0;
       const tOut = outboundByBranchProduct.get(`${item.identity.productId}::${bm.branchId}`) ?? 0;
@@ -111,20 +112,25 @@ export function generatePurchaseRecommendations(
     // Only recommend purchase if net inventory position is at or below reorder point OR a branch still has net shortage after incoming POs
     if (netInventoryPosition > reorderPoint && netBranchShortageAfterIncomingPO <= 0) continue;
 
+    // Note: Internal transfers only redistribute existing stock across branches; they do NOT add net company supply.
+    // Therefore do NOT subtract pendingTransferQty from companyRawRequired (already accounted for in branch breakdown).
     const companyRawRequired = Math.max(
       0,
-      forecastDemandLeadAndReview + safetyStock - netInventoryPosition - pendingTransferQty
+      forecastDemandLeadAndReview + safetyStock - netInventoryPosition
     );
     const rawRequired = Math.max(companyRawRequired, netBranchShortageAfterIncomingPO);
     if (rawRequired < 1) continue;
 
-    const moq = Math.max(1, config.min_order_qty_default, topSupplier?.minimumOrderQty ?? 1);
+    const moq = topSupplier?.packageConstraintVerified
+      ? Math.max(1, topSupplier.minimumOrderQty)
+      : Math.max(1, config.min_order_qty_default, topSupplier?.minimumOrderQty ?? 1);
     const packMultiple = Math.max(1, topSupplier?.orderMultiple ?? 1);
     const baseQty = Math.max(moq, Math.ceil(rawRequired));
     const recommendedQty = Math.ceil(baseQty / packMultiple) * packMultiple;
-    const unitPrice = Number((topSupplier?.lastUnitPrice || item.identity.unitCost || 0).toFixed(4));
+    const hasSupplierPrice = Boolean(topSupplier && topSupplier.lastUnitPrice > 0);
+    const unitPrice = Number((hasSupplierPrice ? topSupplier!.lastUnitPrice : item.identity.unitCost || 0).toFixed(4));
     const estimatedCost = Number((recommendedQty * unitPrice).toFixed(2));
-    const currency = topSupplier?.currency ?? 'SAR';
+    const currency = hasSupplierPrice ? (topSupplier?.currency ?? 'SAR') : 'SAR';
 
     const expectedCoverageDaysAfter =
       forecastDaily > 0

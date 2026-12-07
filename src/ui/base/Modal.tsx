@@ -137,6 +137,9 @@ function useModalFocusTrap(
   }, [isOpen, modalRef, stackOrder]);
 }
 
+const shouldDefaultMaximize = (size: ModalProps['size']): boolean =>
+  size !== 'sm' && size !== 'md';
+
 const Modal: React.FC<ModalProps> = ({
   isOpen,
   onClose,
@@ -151,7 +154,7 @@ const Modal: React.FC<ModalProps> = ({
   noPadding = false,
   closeOnBackdropClick = false,
 }) => {
-  const [isMaximized, setIsMaximized] = useState(size === 'full');
+  const [isMaximized, setIsMaximized] = useState(() => shouldDefaultMaximize(size));
   const [position, setPosition] = useState<Position | null>(null);
   const [customSize, setCustomSize] = useState<Size | null>(null);
   const [stackOrder, setStackOrder] = useState(() => (isOpen ? ++openModalStackCounter : 0));
@@ -198,7 +201,7 @@ const Modal: React.FC<ModalProps> = ({
     registerActiveModal(order);
     setPosition(null);
     setCustomSize(null);
-    setIsMaximized(size === 'full');
+    setIsMaximized(shouldDefaultMaximize(size));
     wasOpenRef.current = true;
 
     return () => {
@@ -396,8 +399,9 @@ const Modal: React.FC<ModalProps> = ({
       data-theme-scope="app"
       style={{ zIndex: computedZIndex }}
       className={cn(
-        'animate-in fade-in fixed inset-0 flex items-end justify-center p-0 duration-100 md:items-center md:p-4',
+        'animate-in fade-in fixed inset-0 flex items-center justify-center p-2 duration-100 md:p-4',
         zIndex ?? 'z-[9999]',
+        isMaximized && 'p-0 md:p-0',
         !isMaximized && 'bg-slate-950/45'
       )}
       onClick={closeOnBackdropClick ? onClose : undefined}
@@ -518,10 +522,10 @@ const Modal: React.FC<ModalProps> = ({
               <button
                 type="button"
                 onClick={toggleFullscreen}
-                className="hidden rounded-lg p-1.5 text-[var(--app-text-secondary)] transition-all hover:bg-blue-50 hover:text-blue-600 active:scale-90 dark:hover:bg-blue-900/20 md:inline-flex"
-                title={isMaximized ? 'خروج من ملء الشاشة' : 'ملء الشاشة'}
+                className="inline-flex rounded-lg p-1.5 text-[var(--app-text-secondary)] transition-all hover:bg-blue-50 hover:text-blue-600 active:scale-90 dark:hover:bg-blue-900/20"
+                title={isMaximized ? 'تصغير النافذة' : 'ملء الشاشة'}
               >
-                {isMaximized ? <Shrink size={18} /> : <Expand size={18} />}
+                {isMaximized ? <Shrink size={17} /> : <Expand size={17} />}
               </button>
               <button
                 type="button"
@@ -539,7 +543,7 @@ const Modal: React.FC<ModalProps> = ({
         {/* Content Segment */}
         <div
           className={cn(
-            'custom-scrollbar flex-1 overflow-x-hidden bg-[var(--app-bg)]',
+            'custom-scrollbar flex min-h-0 flex-1 flex-col overflow-x-hidden bg-[var(--app-bg)]',
             noPadding
               ? 'overflow-hidden p-0'
               : cn(

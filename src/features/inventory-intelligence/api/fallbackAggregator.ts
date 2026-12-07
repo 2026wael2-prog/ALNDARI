@@ -1,5 +1,6 @@
 import type { BranchInfo, InventoryIntelligenceSnapshot } from '../types';
 import { computeEffectiveLineCost } from '../../../core/utils/profitCalculation';
+import { toBaseCurrency } from '../../../core/utils/currencyUtils';
 
 export interface FallbackRawInputs {
   branchesRaw: Array<{ id: string; name: string; code: string; is_main: boolean }>;
@@ -115,13 +116,27 @@ export function aggregateFallbackSnapshot(inputs: FallbackRawInputs): InventoryI
       type: string;
       issue_date: string;
       party_id?: string | null;
+      currency_code?: string | null;
+      exchange_rate?: number | null;
     } | null;
     if (!pid || !inv) continue;
+
+    const toBaseSafe = (amt: number): number => {
+      try {
+        return toBaseCurrency({
+          amount: amt,
+          currency_code: inv.currency_code ?? null,
+          exchange_rate: inv.exchange_rate ?? null,
+        });
+      } catch {
+        return amt;
+      }
+    };
 
     if (inv.type === 'purchase' && inv.party_id) {
       const sKey = `${pid}::${inv.party_id}`;
       const qtyVal = Number(item.quantity) || 0;
-      const unitPrice = Number(item.unit_price) || 0;
+      const unitPrice = toBaseSafe(Number(item.unit_price) || 0);
       let sRec = supplierAgg.get(sKey);
       if (!sRec) {
         sRec = {
@@ -152,11 +167,11 @@ export function aggregateFallbackSnapshot(inputs: FallbackRawInputs): InventoryI
       continue;
     }
 
-    if (!['sale', 'sale_return', 'sales_return'].includes(inv.type)) continue;
+    if (!['sale', 'sale_return', 'sales_return', 'return_sale'].includes(inv.type)) continue;
 
     const sign = inv.type === 'sale' ? 1 : -1;
     const rawQty = Number(item.quantity) || 0;
-    const rawRev = Number(item.total) || 0;
+    const rawRev = toBaseSafe(Number(item.total) || 0);
     const qty = rawQty * sign;
     const rev = rawRev * sign;
     const rawItemCost = Number(item.cost_price) || 0;

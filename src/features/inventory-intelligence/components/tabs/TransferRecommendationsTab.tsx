@@ -147,7 +147,8 @@ export const TransferRecommendationsTab: React.FC<Props> = React.memo(({
                     max={rec.availableSurplus}
                     value={editedQty[rec.id] ?? rec.recommendedQty}
                     onChange={e => {
-                      const v = Math.max(1, Number(e.target.value) || 1);
+                      const raw = Math.round(Number(e.target.value) || 1);
+                      const v = Math.min(Math.max(1, rec.availableSurplus), Math.max(1, raw));
                       setEditedQty(prev => ({ ...prev, [rec.id]: v }));
                     }}
                     disabled={Boolean(localStatus)}

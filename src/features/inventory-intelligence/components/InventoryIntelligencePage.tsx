@@ -19,6 +19,7 @@ import {
 import MicroHeader from '../../../ui/base/MicroHeader';
 import ContentContainer from '../../../ui/layout/ContentContainer';
 import Button from '../../../ui/base/Button';
+import { formatCurrency } from '../../../core/utils';
 import type { IntelligenceRunSummary, PersistedRecommendationRecord } from '../types';
 import { useAuthStore } from '../../auth/store';
 import { runAiOrchestration } from '../domain/orchestration/aiOrchestrationEngine';
@@ -208,8 +209,11 @@ const InventoryIntelligencePage: React.FC = () => {
               size="sm"
               variant="primary"
               onClick={() => {
-                setFullAnalysisEnabled(true);
-                void refetch();
+                if (!fullAnalysisEnabled) {
+                  setFullAnalysisEnabled(true);
+                } else {
+                  void refetch();
+                }
               }}
               isLoading={isFetching}
               leftIcon={<Cpu size={14} />}
@@ -275,7 +279,7 @@ const InventoryIntelligencePage: React.FC = () => {
                   </div>
                   <div className="min-w-0 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] p-1.5 sm:rounded-xl sm:p-4">
                     <div className="truncate text-[10px] text-[var(--app-text-secondary)] sm:text-xs">قيمة المخزون</div>
-                    <div className="mt-0.5 break-words font-mono text-xs font-black sm:mt-1 sm:text-xl">{Number(summaryData.totals?.total_stock_cost ?? 0).toLocaleString()} ر.س</div>
+                    <div className="mt-0.5 break-words font-mono text-xs font-black sm:mt-1 sm:text-xl">{formatCurrency(Number(summaryData.totals?.total_stock_cost ?? 0))}</div>
                   </div>
                   <div className="min-w-0 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] p-1.5 sm:rounded-xl sm:p-4">
                     <div className="truncate text-[10px] text-[var(--app-text-secondary)] sm:text-xs">نقص / نفاد</div>

@@ -68,10 +68,15 @@ export function generateTransferRecommendations(
 
     // Pair senders & receivers without double-allocating surplus
     const remainingSurplus = new Map<string, number>();
-    senders.forEach(s => remainingSurplus.set(s.bm.branchId, s.surplus));
+    const senderRemainingStock = new Map<string, number>();
+    senders.forEach(s => {
+      remainingSurplus.set(s.bm.branchId, s.surplus);
+      senderRemainingStock.set(s.bm.branchId, Math.max(0, s.bm.availableStock - s.bm.pendingTransferOut));
+    });
 
     for (const rec of receivers) {
       let stillNeeded = rec.deficit;
+      let receiverRunningStock = rec.bm.availableStock + rec.bm.pendingTransferIn + rec.bm.incomingStock;
 
       for (const snd of senders) {
         if (snd.bm.branchId === rec.bm.branchId) continue;
@@ -84,6 +89,12 @@ export function generateTransferRecommendations(
         remainingSurplus.set(snd.bm.branchId, availSurplus - transferQty);
         stillNeeded -= transferQty;
 
+        const prevSenderStock = senderRemainingStock.get(snd.bm.branchId) ?? snd.bm.availableStock;
+        const projectedFrom = Math.max(0, prevSenderStock - transferQty);
+        senderRemainingStock.set(snd.bm.branchId, projectedFrom);
+        receiverRunningStock += transferQty;
+        const projectedTo = receiverRunningStock;
+
         const urgency: UrgencyLevel =
           rec.bm.availableStock <= 0 && rec.bm.adjustedDailyDemand >= 0.2
             ? 'critical'
@@ -93,7 +104,6 @@ export function generateTransferRecommendations(
                 ? 'medium'
                 : 'low';
 
-        const projectedTo = rec.bm.availableStock + transferQty;
         const coverageAfter =
           rec.bm.adjustedDailyDemand > 0
             ? Number((projectedTo / rec.bm.adjustedDailyDemand).toFixed(1))
@@ -116,7 +126,7 @@ export function generateTransferRecommendations(
           toMonthlyDemand: Number(rec.bm.avgMonthlyDemand.toFixed(1)),
           availableSurplus: availSurplus,
           recommendedQty: transferQty,
-          projectedFromStock: snd.bm.availableStock - transferQty,
+          projectedFromStock: projectedFrom,
           projectedToStock: projectedTo,
           estimatedCoverageDaysAfter: coverageAfter,
           urgency,

@@ -41,6 +41,10 @@ export const IntelligenceFilterSortBar: React.FC<IntelligenceFilterSortBarProps>
 }) => {
   const options = React.useMemo(() => extractFilterOptions(products), [products]);
   const [localSearch, setLocalSearch] = React.useState(filters.search);
+  const filtersRef = React.useRef(filters);
+  const onChangeRef = React.useRef(onChange);
+  filtersRef.current = filters;
+  onChangeRef.current = onChange;
 
   React.useEffect(() => {
     setLocalSearch(filters.search);
@@ -48,12 +52,12 @@ export const IntelligenceFilterSortBar: React.FC<IntelligenceFilterSortBarProps>
 
   React.useEffect(() => {
     const timer = setTimeout(() => {
-      if (localSearch !== filters.search) {
-        onChange({ ...filters, search: localSearch });
+      if (localSearch !== filtersRef.current.search) {
+        onChangeRef.current({ ...filtersRef.current, search: localSearch });
       }
     }, 250);
     return () => clearTimeout(timer);
-  }, [localSearch, filters, onChange]);
+  }, [localSearch]);
 
   const hasActiveFilters =
     filters.search !== '' ||

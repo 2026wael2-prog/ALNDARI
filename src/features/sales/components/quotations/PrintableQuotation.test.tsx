@@ -95,7 +95,7 @@ describe('PrintableQuotation', () => {
     expect(screen.getByText('QT-2026-0099')).toBeInTheDocument();
     expect(screen.getByText(/ورشة السعادة/)).toBeInTheDocument();
     expect(screen.getByText('فحمات فرامل أمامي')).toBeInTheDocument();
-    expect(screen.getByText('04465-60320')).toBeInTheDocument();
+    expect(screen.queryByText('04465-60320')).not.toBeInTheDocument();
     expect(screen.getByText('إعداد المبيعات')).toBeInTheDocument();
     expect(screen.getByText('موافقة العميل')).toBeInTheDocument();
     // Screen preview toolbar visible by default

@@ -478,14 +478,24 @@ export const applyExcelStyling = (
   }
 };
 
+/** يعقّم خلايا النصوص ضد حقن صيغ Excel/DDE (=, +, -, @, \t, \r). */
+export const sanitizeExcelCellValue = (val: unknown): unknown => {
+  if (typeof val !== 'string') return val;
+  if (/^[\s\t\r]*[=+\-@]/.test(val)) {
+    return `'${val}`;
+  }
+  return val;
+};
+
 /** يبني ورقة منمّقة كاملة (أعمدة + دمج + تنسيق + RTL). */
 export const buildStyledSheet = (
   XLSX: XlsxLike,
   rows: unknown[][],
   options: BuildSheetOptions
 ): XlsxSheet => {
-  const sheet = XLSX.utils.aoa_to_sheet(rows);
-  const autoWidths = computeAutoFitWidths(rows, options.colWidths);
+  const safeRows = rows.map(row => row.map(sanitizeExcelCellValue));
+  const sheet = XLSX.utils.aoa_to_sheet(safeRows);
+  const autoWidths = computeAutoFitWidths(safeRows, options.colWidths);
   const finalWidths =
     options.autoFitWidths === false
       ? options.colWidths

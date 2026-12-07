@@ -144,16 +144,27 @@ export function useIntelligenceMutations() {
         userId: user.id,
       });
     },
-    onSuccess: (_, vars) => {
+    onSuccess: (res, vars) => {
       void queryClient.invalidateQueries({ queryKey: ['inventory_intelligence_history'] });
-      void queryClient.invalidateQueries({ queryKey: ['inventory_intelligence'] });
-      void queryClient.invalidateQueries({ queryKey: ['inventory_intelligence_summary'] });
-      void queryClient.invalidateQueries({ queryKey: ['inventory_intelligence_products_page'] });
+      // Avoid expensive full-company snapshot re-run when rejecting/postponing or reviewing excess
+      const mutatedStockOrPo =
+        (vars.recType === 'transfer' || vars.recType === 'purchase') &&
+        (vars.status === 'approved' || vars.status === 'modified');
+      if (mutatedStockOrPo) {
+        void queryClient.invalidateQueries({ queryKey: ['inventory_intelligence'] });
+        void queryClient.invalidateQueries({ queryKey: ['inventory_intelligence_summary'] });
+        void queryClient.invalidateQueries({ queryKey: ['inventory_intelligence_products_page'] });
+      }
+      const refSuffix = res?.linkedTransferId
+        ? ` (سند تحويل: ${res.linkedTransferId.slice(0, 8)})`
+        : res?.linkedPoId
+          ? ` (أمر شراء: ${res.linkedPoId.slice(0, 8)})`
+          : '';
       const msg =
         vars.status === 'approved'
-          ? 'تم اعتماد التوصية وتسجيلها في سجل القرارات'
+          ? `تم اعتماد التوصية وتنفيذها بنجاح${refSuffix}`
           : vars.status === 'modified'
-            ? 'تم تعديل الكمية واعتماد التوصية'
+            ? `تم تعديل الكمية واعتماد التوصية${refSuffix}`
             : vars.status === 'rejected'
               ? 'تم رفض التوصية مع تسجيل السبب'
               : 'تم تأجيل التوصية';
@@ -228,7 +239,11 @@ export function useEnqueueIntelligenceJob() {
     mutationFn: async (jobType: 'full_orchestration' | 'outcome_verification' | 'snapshot_refresh') => {
       if (!user?.company_id) throw new Error('جلسة العمل منتهية');
       await assertPermission('inventory:update', 'جدولة فحص ذكاء المخزون');
-      return enqueueIntelligenceJob({ companyId: user.company_id, jobType });
+      const res = await enqueueIntelligenceJob({ companyId: user.company_id, jobType });
+      if (!res.queued) {
+        throw new Error(res.reason || 'تعذر جدولة المهمة في قائمة الانتظار');
+      }
+      return res;
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['inventory_intelligence_jobs'] });

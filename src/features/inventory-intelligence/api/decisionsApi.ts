@@ -136,7 +136,10 @@ export async function recordRecommendationDecision(params: {
           .eq('to_branch_id', params.toBranchId);
       }
 
-      const { data: existing } = await dupQuery.limit(1).maybeSingle();
+      const { data: existing, error: dupErr } = await dupQuery.limit(1).maybeSingle();
+      if (dupErr) {
+        throw new Error(`تعذر التحقق من سجل منع التكرار: ${dupErr.message}`);
+      }
 
       if (existing) {
         throw new Error('تم اعتماد أو تنفيذ هذه التوصية مسبقاً اليوم (حماية منع التكرار)');
@@ -154,45 +157,40 @@ export async function recordRecommendationDecision(params: {
 
   if (
     params.recType === 'transfer' &&
-    (params.status === 'approved' || params.status === 'modified') &&
-    params.fromBranchId &&
-    params.toBranchId
+    (params.status === 'approved' || params.status === 'modified')
   ) {
-    const { data: whRows } = await supabase
-      .from('warehouses')
-      .select('id, branch_id, is_primary')
-      .eq('company_id', params.companyId)
-      .in('branch_id', [params.fromBranchId, params.toBranchId])
-      .is('deleted_at', null)
-      .order('is_primary', { ascending: false });
-
-    const fromWh = (whRows ?? []).find(w => w.branch_id === params.fromBranchId)?.id;
-    const toWh = (whRows ?? []).find(w => w.branch_id === params.toBranchId)?.id;
-
-    if (!fromWh || !toWh || fromWh === toWh) {
-      throw new Error('تعذر تحديد مستودع المصدر أو الوجهة لإتمام التحويل المخزني');
+    if (!params.fromBranchId || !params.toBranchId || params.fromBranchId === params.toBranchId) {
+      throw new Error('يجب تحديد فرع مصدر وفرع وجهة مختلفين لإتمام التحويل المخزني');
     }
 
-    const { data: transferRes, error: transferErr } = await supabase.rpc('create_stock_transfer', {
-      p_from_warehouse: fromWh,
-      p_to_warehouse: toWh,
-      p_items: [{ product_id: params.productId, quantity: effectiveQty }],
-      p_company_id: params.companyId,
-      p_user_id: params.userId,
-      p_notes: `تحويل ذكاء المخزون: ${params.reason}`,
-    });
-    if (transferErr) {
-      throw new Error(transferErr.message || 'تعذر تنفيذ التحويل المخزني بين الفروع');
+    // Single ACID server-side RPC: RBAC + advisory-lock idempotency + stock check + transfer + rec + audit trail
+    const { data: atomicTransferRes, error: atomicTransferErr } = await supabase.rpc(
+      'fn_execute_ai_stock_transfer_atomic',
+      {
+        p_company_id: params.companyId,
+        p_product_id: params.productId,
+        p_from_branch_id: params.fromBranchId,
+        p_to_branch_id: params.toBranchId,
+        p_quantity: effectiveQty,
+        p_recommended_qty: params.recommendedQty,
+        p_urgency: params.urgency,
+        p_confidence_score: params.confidenceScore,
+        p_reason: params.reason,
+        p_decision_reason: params.decisionReason ?? null,
+        p_calculation_breakdown: (params.calculationBreakdown ?? {}) as unknown as import('../../../core/database.types').Json,
+        p_source_snapshot: {} as unknown as import('../../../core/database.types').Json,
+        p_idempotency_key: computedIdempotencyKey,
+      }
+    );
+
+    if (atomicTransferErr) {
+      throw new Error(atomicTransferErr.message || 'تعذر تنفيذ التحويل المخزني الذري بين الفروع');
     }
-    const parsedId =
-      typeof transferRes === 'string'
-        ? transferRes
-        : (transferRes as { transfer_id?: string } | null)?.transfer_id ?? null;
-    if (!parsedId) {
+    const trObj = atomicTransferRes as { transfer_id?: string } | null;
+    if (!trObj?.transfer_id) {
       throw new Error('لم يرجع نظام المستودعات رقم سند التحويل');
     }
-    linkedTransferId = parsedId;
-    finalStatus = 'executed';
+    return { linkedTransferId: trObj.transfer_id, linkedPoId: null };
   }
 
   if (

@@ -6940,6 +6940,7 @@ export type Database = {
           loyalty_points: number | null
           min_order_amount: number | null
           name: string
+          party_category: string
           payment_terms_days: number | null
           phone: string | null
           phone_secondary: string | null
@@ -6984,6 +6985,7 @@ export type Database = {
           loyalty_points?: number | null
           min_order_amount?: number | null
           name: string
+          party_category?: string
           payment_terms_days?: number | null
           phone?: string | null
           phone_secondary?: string | null
@@ -7027,6 +7029,7 @@ export type Database = {
           loyalty_points?: number | null
           min_order_amount?: number | null
           name?: string
+          party_category?: string
           payment_terms_days?: number | null
           phone?: string | null
           phone_secondary?: string | null
@@ -15359,6 +15362,24 @@ export type Database = {
           p_reason: string
           p_supplier_id: string
           p_unit_cost: number
+        }
+        Returns: Json
+      }
+      fn_execute_ai_stock_transfer_atomic: {
+        Args: {
+          p_calculation_breakdown: Json
+          p_company_id: string
+          p_confidence_score: number
+          p_decision_reason: string | null
+          p_from_branch_id: string
+          p_idempotency_key: string
+          p_product_id: string
+          p_quantity: number
+          p_reason: string
+          p_recommended_qty: number
+          p_source_snapshot: Json
+          p_to_branch_id: string
+          p_urgency: string
         }
         Returns: Json
       }

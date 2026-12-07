@@ -68,8 +68,11 @@ vi.mock('../../../../lib/supabaseClient', () => ({
     },
     rpc: async (fn: string, args: Record<string, unknown>) => {
       mockState.lastRpcArgs = { fn, ...args };
-      if (fn === 'create_stock_transfer') {
-        return { data: { transfer_id: 'tr_new_1' }, error: mockState.rpcError };
+      if (fn === 'create_stock_transfer' || fn === 'fn_execute_ai_stock_transfer_atomic') {
+        if (fn === 'fn_execute_ai_stock_transfer_atomic') {
+          mockState.lastInsertPayload = { idempotency_key: args.p_idempotency_key };
+        }
+        return { data: { transfer_id: 'tr_new_1', idempotent: false, status: 'executed' }, error: mockState.rpcError };
       }
       return { data: mockState.rpcResult, error: mockState.rpcError };
     },

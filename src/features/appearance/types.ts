@@ -57,6 +57,25 @@ export interface ThemeCSSVars {
   /** اللون الأزرق للعناصر التفاعلية والروابط */
   '--interactive-blue'?: string;
 
+  /* ── طبقة القشرة الموحّدة (Unified Shell Tokens) للثيمات المنسّقة 60-30-10 ── */
+  '--shell-sidebar-bg'?: string;
+  '--shell-sidebar-logo-bg'?: string;
+  '--shell-sidebar-border'?: string;
+  '--shell-sidebar-text'?: string;
+  '--shell-sidebar-active-bg'?: string;
+  '--shell-sidebar-active-border'?: string;
+  '--shell-sidebar-accent'?: string;
+  '--shell-header-bg'?: string;
+  '--shell-header-border'?: string;
+  '--shell-header-text'?: string;
+  '--shell-micro-bg'?: string;
+  '--shell-micro-border'?: string;
+  '--shell-micro-text'?: string;
+  '--shell-tab-bar-bg'?: string;
+  '--shell-tab-active-bg'?: string;
+  '--shell-tab-active-fg'?: string;
+  '--table-header-border'?: string;
+
   /* ── طبقة قشرة الميزان الكلاسيكي (اختيارية — لها قيم افتراضية في index.css) ── */
   /** خلفية شريط العنوان. */
   '--classic-chrome'?: string;
@@ -111,6 +130,8 @@ export interface ThemePreset {
   colors: string[]; // مصفوفة الألوان التي تظهر في الجانب الأيسر للبطاقة
   previewColor: string; // اللون الرئيسي للمعاينة
   isDark: boolean; // هل الثيم مخصص للوضع الليلي؟
+  /** الوضع الافتراضي الموصى به عند اختيار الثيم لأول مرة (للثيمات المزدوجة) */
+  defaultMode?: 'light' | 'dark';
   accent?: string; // لون التمييز الرئيسي
   category?: 'premium' | 'classic' | 'beige' | 'royal' | 'accounting' | 'nature' | 'bold' | 'corporate' | 'night' | 'seasonal' | 'artistic' | 'industry' | 'glass' | 'bento' | 'automotive'; // تصنيف الثيم
   emoji?: string; // رمز تعبيري للثيم

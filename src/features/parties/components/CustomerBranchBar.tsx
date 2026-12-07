@@ -80,7 +80,7 @@ export const CustomerBranchBar: React.FC<CustomerBranchBarProps> = ({ partyType 
         )}
       </div>
       <span className="hidden text-[10px] font-semibold text-slate-400 sm:inline">
-        دليل موحد للشركة — يتم عرض أرصدة وحركات الفرع المحدد فقط
+        يتم عرض أطراف وأرصدة الفرع المحدد فقط
       </span>
     </div>
   );

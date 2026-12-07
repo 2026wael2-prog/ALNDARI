@@ -95,27 +95,31 @@ export const PurchaseRecommendationsTab: React.FC<Props> = React.memo(({
     const effectiveStatus =
       status === 'approved' && qty !== rec.recommendedQty ? 'modified' : status;
 
-    await onDecide({
-      recType: 'purchase',
-      productId: rec.productId,
-      productName: rec.productName,
-      supplierId: rec.recommendedSupplier?.supplierId ?? null,
-      recommendedQty: rec.recommendedQty,
-      approvedQty: effectiveStatus === 'rejected' ? 0 : qty,
-      urgency: rec.urgency,
-      confidenceScore: rec.confidenceScore,
-      reason: rec.reason,
-      status: effectiveStatus,
-      calculationBreakdown: rec.calculationBreakdown as unknown as Record<string, unknown>,
-      ...(effectiveStatus === 'rejected' ? { decisionReason: 'رفض من المستخدم' } : {}),
-    });
-    setDecidedIds(prev => ({ ...prev, [rec.id]: effectiveStatus }));
+    try {
+      await onDecide({
+        recType: 'purchase',
+        productId: rec.productId,
+        productName: rec.productName,
+        supplierId: rec.recommendedSupplier?.supplierId ?? null,
+        recommendedQty: rec.recommendedQty,
+        approvedQty: effectiveStatus === 'rejected' ? 0 : qty,
+        urgency: rec.urgency,
+        confidenceScore: rec.confidenceScore,
+        reason: rec.reason,
+        status: effectiveStatus,
+        calculationBreakdown: rec.calculationBreakdown as unknown as Record<string, unknown>,
+        ...(effectiveStatus === 'rejected' ? { decisionReason: 'رفض من المستخدم' } : {}),
+      });
+      setDecidedIds(prev => ({ ...prev, [rec.id]: effectiveStatus }));
+    } catch {
+      // Error toast is already displayed by mutation onError
+    }
   };
 
   const handleExport = () => {
     void exportGenericTableToExcel({
       title: 'توصيات الشراء الذكية',
-      subtitle: `إجمالي الأصناف الموصى بشرائها: ${filtered.length}`,
+      subtitle: `إجمالي الأصناف الموصى بشرائها: ${allFiltered.length}`,
       headers: [
         'الصنف',
         'رقم القطعة',
@@ -128,18 +132,23 @@ export const PurchaseRecommendationsTab: React.FC<Props> = React.memo(({
         'المورد المرشح',
         'التكلفة التقديرية',
       ],
-      rows: filtered.map(r => [
-        r.productName,
-        r.partNumber,
-        r.brand,
-        r.historicalSold365d,
-        r.availableStock,
-        r.incomingStock,
-        r.reorderPoint,
-        editedQty[r.id] ?? r.recommendedQty,
-        r.recommendedSupplier?.supplierName ?? 'غير محدد',
-        r.estimatedCost,
-      ]),
+      rows: allFiltered.map(r => {
+        const effQty = editedQty[r.id] ?? r.recommendedQty;
+        const unitPrice = r.calculationBreakdown.unitPrice || 0;
+        const effCost = unitPrice > 0 ? Number((effQty * unitPrice).toFixed(2)) : r.estimatedCost;
+        return [
+          r.productName,
+          r.partNumber,
+          r.brand,
+          r.historicalSold365d,
+          r.availableStock,
+          r.incomingStock,
+          r.reorderPoint,
+          effQty,
+          r.recommendedSupplier?.supplierName ?? 'غير محدد',
+          effCost,
+        ];
+      }),
       colorTheme: 'green',
     });
   };

@@ -104,14 +104,7 @@ let themeMediaQueryCleanup: (() => void) | null = null;
  * الثيم الافتراضي (espresso-cream-blue) يبقى مضمّناً في index.css لمنع أي وميض (FOUC).
  */
 const loadedThemeStylesheets = new Set<string>();
-const LAZY_THEME_LOADERS: Record<string, () => Promise<unknown>> = {
-  'classic-golden-erp': () => import('../styles/themes/classic-golden-erp.css'),
-  'al-mizan-pro': () => import('../styles/themes/al-mizan-pro.css'),
-  'solar-noir': () => import('../styles/themes/solar-noir.css'),
-  'obsidian-pro': () => import('../styles/themes/obsidian.css'),
-  'obsidian-sun': () => import('../styles/themes/obsidian.css'),
-  'optiparts-or': () => import('../styles/themes/optiparts.css'),
-};
+const LAZY_THEME_LOADERS: Record<string, () => Promise<unknown>> = {};
 
 const ensureThemeStylesheetLoaded = (presetId: string): void => {
   if (typeof document === 'undefined' || loadedThemeStylesheets.has(presetId)) return;
@@ -211,9 +204,27 @@ const OPTIONAL_VARS = [
   '--app-input-bg',
   '--table-header-bg',
   '--table-header-fg',
+  '--table-header-border',
   '--table-selected-row',
   '--field-modified-bg',
   '--interactive-blue',
+  // طبقة القشرة الموحّدة للثيمات المنسّقة 60-30-10 — تُمسح بالكامل عند التبديل لمنع أي تسرّب
+  '--shell-sidebar-bg',
+  '--shell-sidebar-logo-bg',
+  '--shell-sidebar-border',
+  '--shell-sidebar-text',
+  '--shell-sidebar-active-bg',
+  '--shell-sidebar-active-border',
+  '--shell-sidebar-accent',
+  '--shell-header-bg',
+  '--shell-header-border',
+  '--shell-header-text',
+  '--shell-micro-bg',
+  '--shell-micro-border',
+  '--shell-micro-text',
+  '--shell-tab-bar-bg',
+  '--shell-tab-active-bg',
+  '--shell-tab-active-fg',
   // درجات الحدود (خفيف / فاصل / عنصر تحكّم) — تُمسح كي تسقط الثيمات الأخرى
   // إلى --app-border فلا ترث ثقل حدود الميزان أو خفّتها.
   ...APP_BORDER_TIER_VARS,
@@ -244,7 +255,7 @@ const writeVars = (root: HTMLElement, vars: object) => {
 const applyPresetCSSVars = (presetId: string, currentTheme: 'light' | 'dark') => {
   if (typeof document === 'undefined') return;
 
-  const preset = THEME_PRESETS.find(p => p.id === presetId);
+  const preset = THEME_PRESETS.find(p => p.id === presetId) ?? THEME_PRESETS[0];
   if (!preset) return;
 
   const root = document.documentElement;
@@ -367,9 +378,23 @@ export const useThemeStore = create<ThemeState>()(
 
       setMode: mode => {
         const newTheme = applyTheme(mode);
-        applyPresetCSSVars(get().activePresetId, newTheme);
-        applyAccent(get().accentColor);
-        set({ mode, theme: newTheme });
+        const { activePresetId, accentColor, draftSettings } = get();
+        const preset = THEME_PRESETS.find(p => p.id === activePresetId) ?? THEME_PRESETS[0];
+        const isProTheme = Boolean(preset?.light || preset?.dark);
+        const nextAccent =
+          (isProTheme
+            ? newTheme === 'dark'
+              ? preset?.dark?.['--accent']
+              : preset?.light?.['--accent']
+            : preset?.accent) || accentColor;
+        applyPresetCSSVars(activePresetId, newTheme);
+        applyAccent(nextAccent);
+        set({
+          mode,
+          theme: newTheme,
+          accentColor: nextAccent,
+          draftSettings: { ...draftSettings, accentColor: nextAccent },
+        });
       },
 
       // تطبيق الثيم فعلياً مع جميع CSS variables
@@ -377,10 +402,18 @@ export const useThemeStore = create<ThemeState>()(
         const preset = THEME_PRESETS.find(p => p.id === id);
         if (!preset) return;
 
-        // تطبيق الوضع (نهاري/ليلي) تلقائياً للباقات القديمة، أو الحفاظ على الوضع الحالي للجديدة
+        // تطبيق الوضع (نهاري/ليلي): إن حدد الثيم defaultMode يُفعَّل عند اختياره،
+        // وإلا يحافظ على الوضع الحالي للثيمات المزدوجة
         const isProTheme = !!(preset.light || preset.dark);
+        const targetMode: ThemeMode = preset.defaultMode
+          ? preset.defaultMode
+          : isProTheme
+            ? get().mode
+            : preset.isDark
+              ? 'dark'
+              : 'light';
 
-        const newTheme = applyTheme(isProTheme ? get().mode : preset.isDark ? 'dark' : 'light');
+        const newTheme = applyTheme(targetMode);
 
         // تطبيق CSS variables
         applyPresetCSSVars(id, newTheme);
@@ -394,7 +427,7 @@ export const useThemeStore = create<ThemeState>()(
 
         applyAccent(resolvedAccent);
 
-        const nextMode = isProTheme ? get().mode : preset.isDark ? 'dark' : 'light';
+        const nextMode = targetMode;
 
         set({
           activePresetId: id,
@@ -498,7 +531,7 @@ export const useThemeStore = create<ThemeState>()(
     }),
     {
       name: 'al-zahra-appearance-storage',
-      version: 5,
+      version: 6,
       migrate: (persistedState: unknown, version: number) => {
         const state = (persistedState ?? {}) as Record<string, unknown>;
         if (version < 2) {
@@ -510,16 +543,12 @@ export const useThemeStore = create<ThemeState>()(
             radius: 0.5,
           };
         }
-        if (version < 5) {
-          const shouldUpgradeDefault =
-            !state.activePresetId ||
-            state.activePresetId === 'obsidian-pro' ||
-            state.activePresetId === 'optiparts-or';
+        if (version < 6) {
+          const mode = state.mode === 'dark' ? 'dark' : 'light';
           return {
             ...state,
-            ...(shouldUpgradeDefault
-              ? { activePresetId: 'espresso-cream-blue', accentColor: '#5c3a21' }
-              : {}),
+            activePresetId: 'espresso-cream-blue',
+            accentColor: mode === 'dark' ? '#facc15' : '#5c3a21',
           };
         }
         return state;

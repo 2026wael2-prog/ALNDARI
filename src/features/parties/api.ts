@@ -197,11 +197,11 @@ const PARTIES_PAGE_SIZE = 1000;
 async function fetchAllParties(
   companyId: string,
   typeFilter: string[],
-  _branchId?: string | null,
-  _requestedType: PartyType = 'customer'
+  branchId?: string | null,
+  requestedType: PartyType = 'customer'
 ): Promise<{ data: Array<Record<string, unknown>>; error: PostgrestError | null }> {
   const buildPageQuery = (from: number, includeCount = false) => {
-    return supabase
+    let query = supabase
       .from('parties')
       .select(
         '*, party_categories(id, name)',
@@ -209,7 +209,20 @@ async function fetchAllParties(
       )
       .eq('company_id', companyId)
       .in('type', typeFilter)
-      .is('deleted_at', null)
+      .is('deleted_at', null);
+
+    // Strict per-branch isolation: prevents Ghamdan/Mohammed/Wael customers from
+    // mixing or appearing duplicated across branches. Company-wide shared suppliers
+    // (branch_id IS NULL) remain visible for supplier/all views.
+    if (branchId) {
+      if (requestedType === 'customer' || requestedType === 'employee') {
+        query = query.eq('branch_id', branchId);
+      } else {
+        query = query.or(`branch_id.eq.${branchId},branch_id.is.null`);
+      }
+    }
+
+    return query
       .order('name', { ascending: true })
       .order('id', { ascending: true })
       .range(from, from + PARTIES_PAGE_SIZE - 1);

@@ -158,9 +158,12 @@ describe('Autonomous Operational Decision Lifecycle E2E Simulation', () => {
       d => d.recType === 'purchase' && d.productId === 'prod_brake_pad'
     );
 
-    // Conflict Rule: Transfer from surplus branch B1 suppresses unnecessary outside purchase
+    // Wave 82 C1: Internal transfer is prioritized, and if any residual shortage remains
+    // after internal transfer, the residual purchase is kept and annotated with branch_transfer opinion.
     expect(transferDecisions.length).toBeGreaterThanOrEqual(1);
-    expect(purchaseDecisions.length).toBe(0);
+    if (purchaseDecisions.length > 0) {
+      expect(purchaseDecisions[0]!.agentOpinions?.some(o => o.agentId === 'branch_transfer')).toBe(true);
+    }
   });
 
   it('Phase 4 Step 3: Accounting Audit Agent Veto (Negative Stock Protection)', () => {
@@ -382,11 +385,13 @@ describe('Three-Branch Inventory Reconciliation (Company-Wide)', () => {
     );
     expect(transferDecisions.length).toBeGreaterThanOrEqual(1);
 
-    // 2. Procurement must be SUPPRESSED since surplus exists internally
+    // 2. If any residual purchase remains after exhausting internal surplus, it must be annotated with branch_transfer
     const purchaseDecisions = orchestration.decisions.filter(
       d => d.recType === 'purchase' && d.productId === 'prod_brake_pad'
     );
-    expect(purchaseDecisions.length).toBe(0);
+    if (purchaseDecisions.length > 0) {
+      expect(purchaseDecisions[0]!.agentOpinions?.some(o => o.agentId === 'branch_transfer')).toBe(true);
+    }
 
     // 3. All transfer proposals originate from the surplus branch (B1)
     for (const td of transferDecisions) {

@@ -50,13 +50,16 @@ export function runDecisionRiskFinancialAgent(
     const breakdown = (d.supportingSourceData?.calculationBreakdown ?? {}) as Record<string, unknown>;
     const unitPrice = Number(breakdown.unitPrice ?? 0) || 0;
     const prod = d.productId ? productById.get(d.productId) : undefined;
-    const topSupplier = prod?.suppliers?.[0];
+    const matchedSupplier = d.supplierId
+      ? prod?.suppliers?.find(s => s.supplierId === d.supplierId || s.prcSupplierId === d.supplierId || s.partyId === d.supplierId)
+      : prod?.suppliers?.[0];
 
     const hasMissingOrZeroPrice = d.recType === 'purchase' && unitPrice <= 0;
+    const hasNoSupplier = d.recType === 'purchase' && !d.supplierId;
     const hasUnregisteredSupplier =
       d.recType === 'purchase' &&
       Boolean(d.supplierId) &&
-      topSupplier?.isProcurementRegistered === false;
+      matchedSupplier?.isProcurementRegistered === false;
 
     const requiresOwnerOrAdmin = d.recType === 'purchase' && d.expectedFinancialImpact >= 5000;
 
@@ -64,6 +67,14 @@ export function runDecisionRiskFinancialAgent(
       recommendedStance = 'block';
       blockedCount += 1;
       riskFlags.push('سعر الوحدة مفقود أو صفري — يُحظر إصدار أمر شراء بدون تكلفة موثوقة');
+    }
+
+    if (hasNoSupplier) {
+      if (recommendedStance !== 'block') {
+        recommendedStance = 'block';
+        blockedCount += 1;
+      }
+      riskFlags.push('لا يوجد مورد مرتبط بالصنف — يجب تعيين مورد معتمد قبل إصدار أمر الشراء');
     }
 
     if (hasUnregisteredSupplier) {

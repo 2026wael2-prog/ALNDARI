@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { useThemeStore } from '../../lib/themeStore';
 import type { UiLayout } from '../../lib/themeStore';
-import { THEME_PRESETS, THEME_CATEGORIES } from './constants';
+import { THEME_PRESETS } from './constants';
 import ThemePresetCard from './components/ThemePresetCard';
 import ModeSelector from './components/ModeSelector';
 import type { AppearanceTab, ThemeMode } from './types';
@@ -26,23 +26,7 @@ import FontSelector from './components/FontSelector';
 import EffectsCustomizer from './components/EffectsCustomizer';
 import { cn } from '../../core/utils';
 
-type CategoryFilter =
-  | 'all'
-  | 'premium'
-  | 'automotive'
-  | 'glass'
-  | 'bento'
-  | 'royal'
-  | 'accounting'
-  | 'beige'
-  | 'classic'
-  | 'nature'
-  | 'bold'
-  | 'corporate'
-  | 'night'
-  | 'seasonal'
-  | 'artistic'
-  | 'industry';
+type ToneFilter = 'all' | 'light' | 'dark';
 
 const LAYOUT_OPTIONS: Array<{
   id: UiLayout;
@@ -76,7 +60,7 @@ const AppearancePage: React.FC = () => {
   } = useThemeStore();
 
   const [activeTab, setActiveTab] = useState<AppearanceTab>('premium');
-  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
+  const [toneFilter, setToneFilter] = useState<ToneFilter>('all');
   const { showToast } = useFeedbackStore();
 
   const hasUnsavedChanges = useMemo(
@@ -112,59 +96,12 @@ const AppearancePage: React.FC = () => {
     showToast(`تم التبديل إلى الوضع ${modeName}`, 'info');
   };
 
-  // فلترة الثيمات بناءً على الوضع والتصنيف
+  // فلترة الثيمات بناءً على الطابع (الكل / فاتح / داكن)
   const filteredPresets = useMemo(() => {
-    let presets = THEME_PRESETS;
-
-    // Filter by light/dark mode
-    if (mode !== 'system') {
-      presets = presets.filter(p => {
-        // الثيمات الاحترافية التي تدعم الوضعين معاً تظهر دائماً
-        if (p.light && p.dark) return true;
-        // الثيمات الكلاسيكية تظهر بناءً على وضعها المحدد
-        return p.isDark === (mode === 'dark');
-      });
-    }
-
-    // Filter by category
-    if (categoryFilter !== 'all') {
-      presets = presets.filter(p => p.category === categoryFilter);
-    }
-
-    return presets;
-  }, [mode, categoryFilter]);
-
-  // Group presets by category for display
-  const groupedPresets = useMemo(() => {
-    if (categoryFilter !== 'all') return null; // Don't group when a specific category is selected
-
-    const groups: Array<{ category: string; presets: typeof THEME_PRESETS }> = [];
-    const categories = [
-      'premium',
-      'automotive',
-      'glass',
-      'bento',
-      'royal',
-      'accounting',
-      'beige',
-      'classic',
-      'nature',
-      'bold',
-      'corporate',
-      'night',
-      'seasonal',
-      'artistic',
-      'industry',
-    ] as const;
-
-    for (const cat of categories) {
-      const catPresets = filteredPresets.filter(p => p.category === cat);
-      if (catPresets.length > 0) {
-        groups.push({ category: cat, presets: catPresets });
-      }
-    }
-    return groups;
-  }, [filteredPresets, categoryFilter]);
+    if (toneFilter === 'light') return THEME_PRESETS.filter(p => !p.isDark);
+    if (toneFilter === 'dark') return THEME_PRESETS.filter(p => p.isDark);
+    return THEME_PRESETS;
+  }, [toneFilter]);
 
   const TABS = [
     { id: 'premium', label: 'الأنماط الرسمية', icon: Crown },
@@ -173,23 +110,10 @@ const AppearancePage: React.FC = () => {
     { id: 'effects', label: 'التأثيرات', icon: Wand2 },
   ];
 
-  const CATEGORY_FILTERS: Array<{ id: CategoryFilter; label: string; emoji: string }> = [
-    { id: 'all', label: 'الكل', emoji: '🎨' },
-    { id: 'premium', label: 'باقات برو ✨', emoji: '✨' },
-    { id: 'automotive', label: 'قطع غيار 🏎️', emoji: '🏎️' },
-    { id: 'glass', label: 'زجاجي ✨', emoji: '🪟' },
-    { id: 'bento', label: 'بينتو 🍱', emoji: '🍱' },
-    { id: 'royal', label: 'ملكي فاخر', emoji: '👑' },
-    { id: 'accounting', label: 'محاسبي', emoji: '📊' },
-    { id: 'beige', label: 'بيج ودافئ', emoji: '🏜️' },
-    { id: 'classic', label: 'كلاسيكي', emoji: '🏛️' },
-    { id: 'nature', label: 'طبيعي', emoji: '🌿' },
-    { id: 'bold', label: 'جريء', emoji: '🔥' },
-    { id: 'corporate', label: 'شركة', emoji: '🏢' },
-    { id: 'night', label: 'ليلي', emoji: '🌙' },
-    { id: 'seasonal', label: 'موسمي', emoji: '🌸' },
-    { id: 'artistic', label: 'فني', emoji: '🎨' },
-    { id: 'industry', label: 'قطاعي', emoji: '🏭' },
+  const TONE_FILTERS: Array<{ id: ToneFilter; label: string; emoji: string }> = [
+    { id: 'all', label: `الكل (${THEME_PRESETS.length})`, emoji: '🎨' },
+    { id: 'light', label: 'فاتح', emoji: '☀️' },
+    { id: 'dark', label: 'داكن', emoji: '🌙' },
   ];
 
   const renderContent = () => {
@@ -197,81 +121,39 @@ const AppearancePage: React.FC = () => {
       case 'premium':
         return (
           <div className="animate-in fade-in space-y-6 duration-500">
-            {/* Category Filter Pills */}
+            {/* Clean Tone Filter Pills (الكل / فاتح / داكن) */}
             <div className="flex flex-wrap items-center gap-2">
               <Filter size={14} className="text-gray-400" />
-              {CATEGORY_FILTERS.map(cat => (
+              {TONE_FILTERS.map(item => (
                 <button
-                  key={cat.id}
+                  key={item.id}
                   onClick={() => {
-                    setCategoryFilter(cat.id);
+                    setToneFilter(item.id);
                   }}
                   className={cn(
-                    'flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide transition-all duration-300 md:px-4 md:py-2 md:text-xs',
-                    categoryFilter === cat.id
+                    'flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-[10px] font-bold tracking-wide transition-all duration-300 md:px-4 md:py-2 md:text-xs',
+                    toneFilter === item.id
                       ? 'border-blue-600 bg-blue-600 text-white shadow-lg shadow-blue-500/20'
                       : 'border-gray-100 bg-[var(--app-surface)] text-gray-500 hover:border-blue-200 dark:border-slate-800 dark:text-slate-400 dark:hover:border-blue-800'
                   )}
                 >
-                  <span>{cat.emoji}</span>
-                  <span>{cat.label}</span>
+                  <span>{item.emoji}</span>
+                  <span>{item.label}</span>
                 </button>
               ))}
             </div>
 
-            {/* Grouped or Flat Grid */}
-            {categoryFilter === 'all' && groupedPresets ? (
-              // Grouped by category
-              groupedPresets.map(group => {
-                const catInfo = THEME_CATEGORIES[group.category as keyof typeof THEME_CATEGORIES];
-                return (
-                  <div key={group.category} className="space-y-3">
-                    <div className="flex items-center gap-2 px-1">
-                      <span className="text-base md:text-lg">{catInfo.emoji}</span>
-                      <div>
-                        <h3 className="text-[11px] font-bold text-gray-700 dark:text-slate-200 md:text-sm">
-                          {catInfo.label}
-                        </h3>
-                        <p className="text-[10px] font-bold text-gray-400 dark:text-slate-500 md:text-[10px]">
-                          {catInfo.description}
-                        </p>
-                      </div>
-                      <div className="mr-2 flex-1 border-t border-gray-100 dark:border-slate-800" />
-                    </div>
-                    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-3">
-                      {group.presets.map(preset => (
-                        <ThemePresetCard
-                          key={preset.id}
-                          preset={preset}
-                          isActive={activePresetId === preset.id}
-                          onSelect={handlePresetSelect}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                );
-              })
-            ) : (
-              // Flat grid when filtered
-              <>
-                <div className="flex items-center gap-2 px-1">
-                  <Sparkles size={14} className="text-blue-500" />
-                  <h3 className="text-[11px] font-bold uppercase tracking-widest text-gray-400 dark:text-slate-500 md:text-sm">
-                    {filteredPresets.length} نمط متوفر
-                  </h3>
-                </div>
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-3">
-                  {filteredPresets.map(preset => (
-                    <ThemePresetCard
-                      key={preset.id}
-                      preset={preset}
-                      isActive={activePresetId === preset.id}
-                      onSelect={handlePresetSelect}
-                    />
-                  ))}
-                </div>
-              </>
-            )}
+            {/* Clean Unified Grid */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
+              {filteredPresets.map(preset => (
+                <ThemePresetCard
+                  key={preset.id}
+                  preset={preset}
+                  isActive={activePresetId === preset.id}
+                  onSelect={handlePresetSelect}
+                />
+              ))}
+            </div>
 
             {filteredPresets.length === 0 && (
               <div className="py-12 text-center">

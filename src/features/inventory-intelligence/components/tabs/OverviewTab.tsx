@@ -178,10 +178,10 @@ export const OverviewTab: React.FC<Props> = React.memo(({ data, history = [], or
             <Archive size={12} className="shrink-0 text-rose-500 sm:h-3.5 sm:w-3.5" />
             <span className="truncate">المخزون الراكد</span>
           </div>
-          <p dir="ltr" className="mt-2 font-mono text-xl font-bold text-rose-600 dark:text-rose-400">
+          <p dir="ltr" className="mt-1 truncate text-right font-mono text-[10.5px] font-bold text-rose-600 dark:text-rose-400 sm:mt-2 sm:text-xl">
             {formatCurrency(overviewKpis.totalExcessInventoryValue)}
           </p>
-          <p className="mt-1 text-[11px] text-[var(--app-text-secondary)]">
+          <p className="mt-1 hidden text-[11px] text-[var(--app-text-secondary)] sm:block">
             رأس مال مقيد في أصناف بطيئة أو راكدة أو فائضة عن حاجة الطلب
           </p>
         </div>

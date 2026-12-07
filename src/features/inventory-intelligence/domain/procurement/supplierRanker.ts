@@ -11,7 +11,8 @@ import type {
 export function rankSuppliersForProduct(
   rows: RawSupplierHistoryRow[],
   defaultLeadTimeDays: number,
-  constraints: RawSupplierConstraintRow[] = []
+  constraints: RawSupplierConstraintRow[] = [],
+  referenceDateMs: number = Date.now()
 ): RankedSupplier[] {
   if (!rows || rows.length === 0) return [];
 
@@ -22,7 +23,13 @@ export function rankSuppliersForProduct(
       constraintBySupplier.set(c.party_id, c);
     }
   }
-  const minPrice = Math.min(...rows.map(r => Number(r.last_unit_price) || Number(r.avg_unit_price) || Infinity));
+  const positivePrices = rows
+    .map(r => {
+      const p = Number(r.last_unit_price) || Number(r.avg_unit_price) || 0;
+      return p > 0 ? p : Infinity;
+    })
+    .filter(p => Number.isFinite(p));
+  const minPrice = positivePrices.length > 0 ? Math.min(...positivePrices) : Infinity;
   const maxTx = Math.max(...rows.map(r => Number(r.purchase_tx_count) || 1), 1);
 
   return rows
@@ -69,14 +76,18 @@ export function rankSuppliersForProduct(
       if (r.last_purchase_date) {
         const daysAgo = Math.max(
           0,
-          (Date.now() - new Date(r.last_purchase_date).getTime()) / (1000 * 60 * 60 * 24)
+          (referenceDateMs - new Date(r.last_purchase_date).getTime()) / (1000 * 60 * 60 * 24)
         );
         recencyScore = daysAgo <= 30 ? 20 : daysAgo <= 90 ? 15 : daysAgo <= 180 ? 10 : 5;
       }
 
       const leadScore = !isLeadTimeEstimated ? Math.max(0, 10 - leadTime * 0.25) : 5;
+      const fulfillmentBonus = fulfillmentRatePct !== null ? (Math.min(100, Math.max(0, fulfillmentRatePct)) / 100) * 8 : 0;
+      const preferredBonus = constraint?.preferred_supplier ? 5 : 0;
       const returnPenalty = Math.min(10, returnCount * 2.5);
-      const compositeScore = Number(Math.max(0, priceScore + freqScore + recencyScore + leadScore - returnPenalty).toFixed(1));
+      const compositeScore = Number(
+        Math.max(0, priceScore + freqScore + recencyScore + leadScore + fulfillmentBonus + preferredBonus - returnPenalty).toFixed(1)
+      );
 
       const reasons: string[] = [];
       if (lastPrice > 0 && lastPrice <= minPrice * 1.03) reasons.push('أفضل سعر شراء حديث');

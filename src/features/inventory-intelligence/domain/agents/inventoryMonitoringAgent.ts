@@ -13,14 +13,25 @@ export function runInventoryMonitoringAgent(
   const start = performance.now();
   const decisions: UnifiedDecision[] = [];
 
-  let totalDetected = 0;
-  for (const p of output.products) {
+  // Prioritize critical zero-stock and highest financial impact BEFORE applying the 100-item payload cap
+  const candidates = output.products
+    .filter(p => {
+      const cm = p.companyMetrics;
+      return (cm.availableStock <= 0 && cm.qty365d > 0) || p.movementClass === 'stockout_risk';
+    })
+    .sort((a, b) => {
+      const aZero = a.companyMetrics.availableStock <= 0 ? 1 : 0;
+      const bZero = b.companyMetrics.availableStock <= 0 ? 1 : 0;
+      if (aZero !== bZero) return bZero - aZero;
+      const aImpact = a.companyMetrics.avgMonthlyDemand * Math.max(0, a.identity.salePrice - a.identity.unitCost);
+      const bImpact = b.companyMetrics.avgMonthlyDemand * Math.max(0, b.identity.salePrice - b.identity.unitCost);
+      return bImpact - aImpact;
+    });
+
+  const totalDetected = candidates.length;
+  for (const p of candidates.slice(0, 100)) {
     const cm = p.companyMetrics;
     const isZeroActive = cm.availableStock <= 0 && cm.qty365d > 0;
-    const isRisk = p.movementClass === 'stockout_risk';
-    if (!isZeroActive && !isRisk) continue;
-    totalDetected += 1;
-    if (decisions.length >= 100) continue;
 
     const riskLevel = isZeroActive ? 'critical' : 'high';
     const expectedImpact = Number((cm.avgMonthlyDemand * Math.max(0, p.identity.salePrice - p.identity.unitCost)).toFixed(2));

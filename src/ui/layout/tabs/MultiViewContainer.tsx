@@ -113,7 +113,7 @@ const TabPanel = React.memo(function TabPanel({ tabId, isActive, children }: Tab
       id={`tabpanel-${tabId.replace(/[^a-zA-Z0-9_-]/g, '_')}`}
       role="tabpanel"
       aria-hidden={!isActive}
-      className={cn('h-full w-full flex-1 flex-col', isActive ? 'flex' : 'hidden')}
+      className={cn('h-full min-h-0 w-full flex-1 flex-col', isActive ? 'flex' : 'hidden')}
       style={{ display: isActive ? 'flex' : 'none' }}
     >
       <TabPanelContent tabKey={tabId}>{children}</TabPanelContent>

@@ -127,7 +127,7 @@ export async function getInventorySnapshot(
       fetchPaginated<Record<string, unknown>>((from, to) =>
         supabase
           .from('product_stock')
-          .select('product_id, warehouse_id, quantity, weighted_avg_cost')
+          .select('product_id, warehouse_id, quantity, reserved_quantity, damaged_quantity, weighted_avg_cost')
           .eq('company_id', companyId)
           .order('id', { ascending: true })
           .range(from, to)
@@ -136,11 +136,11 @@ export async function getInventorySnapshot(
         supabase
           .from('invoice_items')
           .select(
-            'product_id, quantity, unit_price, cost_price, total, invoice:invoices!inner(id, company_id, branch_id, type, status, issue_date, party_id, deleted_at)'
+            'product_id, quantity, unit_price, cost_price, total, invoice:invoices!inner(id, company_id, branch_id, type, status, issue_date, party_id, currency_code, exchange_rate, deleted_at)'
           )
           .eq('invoice.company_id', companyId)
           .is('invoice.deleted_at', null)
-          .in('invoice.status', ['posted', 'paid', 'partially_paid'])
+          .in('invoice.status', ['posted', 'paid', 'partial', 'approved', 'partially_paid'])
           .gte(
             'invoice.issue_date',
             new Date(Date.now() - lookbackDays * 86400000).toISOString().slice(0, 10)

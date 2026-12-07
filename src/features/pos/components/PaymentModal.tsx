@@ -9,6 +9,7 @@ import {
 import { useCurrencies } from '../../settings/hooks';
 import { formatCurrency, resolveAutoExchangeRate } from '../../../core/utils/currencyUtils';
 import { formatLocalDate } from '../../../core/utils/dateUtils';
+import { truncatePrintProductName } from '@/ui/print/printFormatters';
 import { resolveAlNadaryIdentity } from '../../../core/utils/alNadaryIdentity';
 import { resolveCashboxForCurrency } from '../../accounting/utils/currencyCashboxBinding';
 import { cn } from '../../../core/utils';
@@ -366,7 +367,11 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
               {validItems.map((item, idx) => (
                 <div key={item.id || idx} className="flex justify-between gap-2">
                   <span className="truncate font-bold">
-                    {item.name} × {item.quantity}
+                    {truncatePrintProductName(item.name, 3, {
+                      partNumber: item.partNumber,
+                      sku: item.sku,
+                    })}{' '}
+                    × {item.quantity}
                   </span>
                   <span dir="ltr">{formatCurrency(item.price * item.quantity, currency)}</span>
                 </div>

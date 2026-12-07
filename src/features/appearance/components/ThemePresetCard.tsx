@@ -43,22 +43,25 @@ const ThemePresetCard: React.FC<Props> = ({ preset, isActive, onSelect }) => {
         {/* Base Color */}
         <div className="absolute inset-0" style={{ backgroundColor: preset.previewColor }} />
 
-        {/* Color Strips — Diagonal */}
+        {/* Color Strips — Proportional 60 / 30 / 10 bar for 3-color curated themes */}
         <div className="absolute inset-0 flex">
-          {preset.colors.map((color, i) => (
-            <div
-              key={i}
-              className="flex-1 opacity-90 transition-opacity group-hover:opacity-100"
-              style={{
-                backgroundColor: color,
-                clipPath: i === 0
-                  ? 'polygon(0 0, 100% 0, 70% 100%, 0 100%)'
-                  : i === 1
-                    ? 'polygon(30% 0, 100% 0, 70% 100%, 0 100%)'
-                    : 'polygon(30% 0, 100% 0, 100% 100%, 0 100%)'
-              }}
-            />
-          ))}
+          {preset.colors.map((color, i) => {
+            const isThreeColor = preset.colors.length === 3;
+            const flexBasis = isThreeColor ? (i === 0 ? '60%' : i === 1 ? '30%' : '10%') : undefined;
+            return (
+              <div
+                key={i}
+                className={cn(
+                  'opacity-95 transition-opacity group-hover:opacity-100',
+                  !isThreeColor && 'flex-1'
+                )}
+                style={{
+                  backgroundColor: color,
+                  ...(flexBasis ? { flexBasis, flexShrink: 0 } : {}),
+                }}
+              />
+            );
+          })}
         </div>
 
         {/* Subtle Gradient Overlay */}

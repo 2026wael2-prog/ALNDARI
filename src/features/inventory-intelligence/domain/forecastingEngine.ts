@@ -52,7 +52,8 @@ export function predictCroston(series: number[], alpha = 0.2): number {
     }
   }
 
-  return intervalEstimate > 0 ? Math.max(0, demandEstimate / intervalEstimate) : 0;
+  const effectiveInterval = Math.max(intervalEstimate, periodsSinceDemand);
+  return effectiveInterval > 0 ? Math.max(0, demandEstimate / effectiveInterval) : 0;
 }
 
 /** Syntetos-Boylan Approximation (bias-corrected Croston) */
@@ -155,7 +156,14 @@ export function backtestModel(
 
   const mae = count > 0 ? absErrorSum / count : 0;
   const wape = actualSum > 0 ? (absErrorSum / actualSum) * 100 : absErrorSum > 0 ? 100 : 0;
-  const bias = actualSum > 0 ? (signedErrorSum / actualSum) * 100 : 0;
+  const bias =
+    actualSum > 0
+      ? (signedErrorSum / actualSum) * 100
+      : signedErrorSum > 0
+        ? 100
+        : signedErrorSum < 0
+          ? -100
+          : 0;
 
   return {
     mae: Number(mae.toFixed(3)),

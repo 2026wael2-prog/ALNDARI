@@ -10,6 +10,8 @@ interface FullscreenContainerProps {
   onToggleMaximize?: () => void;
   className?: string;
   isZenMode?: boolean;
+  /** Hide the default floating top-right exit button when the child toolbar provides its own exit control. */
+  hideFloatingExitButton?: boolean;
 }
 
 const FullscreenContainer: React.FC<FullscreenContainerProps> = ({
@@ -17,7 +19,8 @@ const FullscreenContainer: React.FC<FullscreenContainerProps> = ({
   isMaximized,
   onToggleMaximize,
   className,
-  isZenMode = false
+  isZenMode = false,
+  hideFloatingExitButton = false,
 }) => {
   useEffect(() => {
     if (!isMaximized) return;
@@ -49,7 +52,7 @@ const FullscreenContainer: React.FC<FullscreenContainerProps> = ({
       className
     )}>
       {/* Floating Controls */}
-      {onToggleMaximize && (
+      {onToggleMaximize && !hideFloatingExitButton && (
         <div className="absolute top-4 right-4 z-[10000] flex gap-2">
             <button
               onClick={onToggleMaximize}

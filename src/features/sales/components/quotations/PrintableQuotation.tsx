@@ -12,6 +12,7 @@ import { tafqeet } from '@/core/utils/tafqeet';
 import { useCompany } from '@/features/settings/hooks';
 import { useInvoiceSettings } from '@/features/settings/settingsStore';
 import { AlNadaryPrintShell } from '@/ui/print/AlNadaryPrintShell';
+import { truncatePrintProductName } from '@/ui/print/printFormatters';
 import type { QuotationDetailRow } from '../../api/quotationsApi';
 import {
   mapQuotationToPrintData,
@@ -62,7 +63,7 @@ const QuotationPrintItemsTable = ({
     <thead>
       <tr>
         <th style={{ width: '5%' }}>م</th>
-        <th style={{ width: '38%' }}>اسم المادة / رقم القطعة</th>
+        <th style={{ width: '38%' }}>اسم المادة</th>
         <th style={{ width: '11%' }}>الماركة</th>
         <th style={{ width: '8%' }}>الكمية</th>
         <th style={{ width: '13%' }}>سعر الوحدة</th>
@@ -82,12 +83,9 @@ const QuotationPrintItemsTable = ({
           <tr key={item.id || idx}>
             <td className="alnadary-td-center">{idx + 1}</td>
             <td className="alnadary-td-right">
-              <div style={{ fontWeight: 700 }}>{item.name}</div>
-              {item.code !== '' && (
-                <div style={{ fontSize: '10px', fontWeight: 600, color: '#333333' }} dir="ltr">
-                  {item.code}
-                </div>
-              )}
+              <div style={{ fontWeight: 700 }}>
+                {truncatePrintProductName(item.name, 3, { partNumber: item.code })}
+              </div>
             </td>
             <td className="alnadary-td-center">{item.brand || '—'}</td>
             <td className="alnadary-td-num">{formatNum(item.quantity)}</td>

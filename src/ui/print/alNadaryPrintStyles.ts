@@ -191,77 +191,86 @@ export const ALNADARY_PRINT_CSS = `
     margin: 3px 0 5px 0;
   }
 
-  /* ── 2. شريط عنوان المستند وبيانات الطرف (مضغوط) ── */
-  .alnadary-doc-title-wrap {
-    text-align: center;
-    margin: 0 0 3px 0;
-  }
-
-  .alnadary-doc-title {
-    display: inline-block;
-    text-align: center;
-    padding: 2px 18px;
-    border: 1.4px solid #0f172a;
-    border-radius: 5px;
-    background-color: #f1f5f9 !important;
-    font-size: 12.5px;
-    font-weight: 900;
-    color: #0f172a !important;
-    line-height: 1.25;
-    margin: 0;
+  /* ── 2. شريط بيانات الفاتورة والطرف الموحّد المضغوط (سطران احترافيان) ── */
+  .alnadary-doc-meta-box {
+    border: 1.4px solid #000000;
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 4px 0 6px 0;
+    background-color: #ffffff !important;
+    box-sizing: border-box;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
 
-  .alnadary-meta-grid {
+  .alnadary-doc-meta-top {
     display: table !important;
     width: 100% !important;
-    table-layout: fixed !important;
-    margin: 2px 0 3px 0;
-    padding: 4px 8px;
-    border: 1px solid #cbd5e1;
-    border-radius: 5px;
-    background-color: #fafafa !important;
-    font-size: 11px;
-    line-height: 1.3;
-    box-sizing: border-box;
-    border-collapse: separate;
+    border-collapse: collapse;
+    background-color: #e5e7eb !important;
+    border-bottom: 1px solid #000000;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
 
-  .alnadary-meta-col-right,
-  .alnadary-meta-grid > div:first-child {
+  .alnadary-doc-meta-title-cell {
     display: table-cell !important;
-    width: 48% !important;
     vertical-align: middle !important;
+    padding: 3.5px 10px;
+    font-size: 12.5px;
+    font-weight: 900;
+    color: #000000 !important;
+    white-space: nowrap;
     text-align: right;
-    padding-inline-end: 8px;
+    background-color: #dbe3ec !important;
+    border-inline-end: 1.2px solid #000000;
+    line-height: 1.25;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
-  .alnadary-meta-col-left,
-  .alnadary-meta-grid > div:last-child {
+  .alnadary-doc-meta-kv-cell {
     display: table-cell !important;
-    width: 52% !important;
     vertical-align: middle !important;
-    text-align: right;
-    padding-inline-start: 8px;
-    border-inline-start: 1px dashed #cbd5e1;
+    padding: 3px 8px;
+    font-size: 10.5px;
+    line-height: 1.25;
+    text-align: center;
+    white-space: nowrap;
+    border-inline-end: 1px solid #94a3b8;
   }
 
-  .alnadary-meta-inline-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 10px;
-    row-gap: 2px;
+  .alnadary-doc-meta-kv-cell:last-child {
+    border-inline-end: none;
   }
 
-  .alnadary-meta-item {
+  .alnadary-doc-meta-kv-cell .alnadary-meta-label {
+    margin-inline-end: 4px;
+    font-weight: 800;
+    color: #1e293b !important;
+  }
+
+  .alnadary-doc-meta-party-row {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 16px;
+    padding: 4px 10px;
+    background-color: #ffffff !important;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+
+  .alnadary-doc-meta-party-item {
+    display: inline-flex;
     align-items: baseline;
     gap: 5px;
-    flex-wrap: wrap;
     min-width: 0;
+  }
+
+  .alnadary-meta-num {
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
   }
 
   .alnadary-meta-label {
@@ -568,30 +577,34 @@ export const ALNADARY_PRINT_CSS = `
       padding: 2px 6px;
     }
 
-    .alnadary-doc-title {
-      font-size: 12px;
-      margin-bottom: 4px;
+    .alnadary-doc-meta-top {
+      display: flex !important;
+      flex-wrap: wrap;
+      align-items: center;
     }
 
-    .alnadary-meta-grid {
+    .alnadary-doc-meta-title-cell {
+      display: block !important;
+      flex: 1 0 100%;
+      font-size: 11.5px;
+      padding: 3px 8px;
+      border-inline-end: none;
+      border-bottom: 1px solid #94a3b8;
+    }
+
+    .alnadary-doc-meta-kv-cell {
+      display: inline-flex !important;
+      align-items: baseline;
+      flex: 1 1 auto;
       font-size: 10px;
-      margin: 4px 0 2px 0;
+      padding: 2.5px 6px;
+      border-inline-end: 1px solid #cbd5e1;
     }
 
-    .alnadary-meta-col-right,
-    .alnadary-meta-grid > div:first-child {
-      width: 54% !important;
-      padding-inline-end: 4px;
-    }
-
-    .alnadary-meta-col-left,
-    .alnadary-meta-grid > div:last-child {
-      width: 46% !important;
-      padding-inline-start: 4px;
-    }
-
-    .alnadary-meta-item {
-      gap: 4px;
+    .alnadary-doc-meta-party-row {
+      font-size: 10px;
+      padding: 3px 8px;
+      gap: 2px 10px;
     }
 
     .alnadary-table {
@@ -732,19 +745,25 @@ export const ALNADARY_PRINT_CSS = `
       height: 84px;
       max-width: 110px;
     }
-    .pdf-capture-host .alnadary-doc-title {
-      font-size: 14px;
+    .pdf-capture-host .alnadary-doc-meta-top {
+      display: table !important;
     }
-    .pdf-capture-host .alnadary-meta-grid {
-      font-size: 12px;
+    .pdf-capture-host .alnadary-doc-meta-title-cell {
+      display: table-cell !important;
+      font-size: 12.5px;
+      border-inline-end: 1.2px solid #000000;
+      border-bottom: none;
     }
-    .pdf-capture-host .alnadary-meta-col-right,
-    .pdf-capture-host .alnadary-meta-grid > div:first-child {
-      width: 58% !important;
+    .pdf-capture-host .alnadary-doc-meta-kv-cell {
+      display: table-cell !important;
+      font-size: 10.5px;
+      border-inline-end: 1px solid #94a3b8;
     }
-    .pdf-capture-host .alnadary-meta-col-left,
-    .pdf-capture-host .alnadary-meta-grid > div:last-child {
-      width: 42% !important;
+    .pdf-capture-host .alnadary-doc-meta-kv-cell:last-child {
+      border-inline-end: none;
+    }
+    .pdf-capture-host .alnadary-doc-meta-party-row {
+      font-size: 11px;
     }
     .pdf-capture-host .alnadary-table {
       table-layout: fixed;

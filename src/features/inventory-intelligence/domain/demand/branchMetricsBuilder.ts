@@ -26,24 +26,25 @@ export function buildBranchMetrics(
   config: EngineConfig,
   pendingIn = 0,
   pendingOut = 0,
-  movementRow?: RawStockMovementRow
+  movementRow?: RawStockMovementRow,
+  referenceDateMs: number = Date.now()
 ): BranchDemandMetrics {
   const branchStockRows = (product.stock_by_warehouse ?? []).filter(
     s => s.branch_id === branch.id || (isMainBranch && !s.branch_id)
   );
   const physicalStock = branchStockRows.reduce((s, r) => s + (Number(r.quantity) || 0), 0);
-  const reservedStock = branchStockRows.reduce((s, r) => s + (Number(r.reserved_quantity) || 0), 0);
-  const damagedStock = branchStockRows.reduce((s, r) => s + (Number(r.damaged_quantity) || 0), 0);
+  const reservedStock = branchStockRows.reduce((s, r) => s + Math.max(0, Number(r.reserved_quantity) || 0), 0);
+  const damagedStock = branchStockRows.reduce((s, r) => s + Math.max(0, Number(r.damaged_quantity) || 0), 0);
   const hasExplicitAllocation = branchStockRows.some(
     r => r.reserved_quantity !== undefined || r.damaged_quantity !== undefined
   );
   const availabilityDataLimited = branchStockRows.length > 0 && !hasExplicitAllocation;
-  const availableStock = Math.max(0, physicalStock - reservedStock - damagedStock);
+  const availableStock = Math.max(0, Math.min(Math.max(0, physicalStock), physicalStock - reservedStock - damagedStock));
   // Keep company-wide open POs at consolidated company level so Main Branch transfer surplus is not artificially inflated
   const incomingStock = 0;
   const projectedPosition = availableStock + incomingStock + pendingIn - pendingOut;
 
-  const nowMs = Date.now();
+  const nowMs = referenceDateMs;
   let stockAgeDays: number | null = null;
   let stockAgeEstimated = false;
   if (movementRow?.last_receipt_at) {
@@ -54,13 +55,27 @@ export function buildBranchMetrics(
   }
   const historicalStockoutLimited = !movementRow || movementRow.ledger_tx_count < 1;
 
+  // Quantity-weighted average cost across positive-stock warehouses in the branch
+  let wacNum = 0;
+  let wacDen = 0;
+  for (const r of branchStockRows) {
+    const q = Math.max(0, Number(r.quantity) || 0);
+    const c = Number(r.weighted_avg_cost) || 0;
+    if (q > 0 && c > 0) {
+      wacNum += q * c;
+      wacDen += q;
+    }
+  }
   const avgUnitCost =
-    branchStockRows.find(r => Number(r.weighted_avg_cost) > 0)?.weighted_avg_cost ??
-    (Number(product.cost_price) > 0
-      ? Number(product.cost_price)
-      : Number(product.purchase_price) || 0);
+    wacDen > 0
+      ? Number((wacNum / wacDen).toFixed(4))
+      : (branchStockRows.find(r => Number(r.weighted_avg_cost) > 0)?.weighted_avg_cost ??
+          (Number(product.cost_price) > 0
+            ? Number(product.cost_price)
+            : Number(product.purchase_price) || 0));
 
-  const stockValue = Math.max(0, physicalStock) * avgUnitCost;
+  const sellablePhysical = Math.max(0, physicalStock - damagedStock);
+  const stockValue = sellablePhysical * avgUnitCost;
   const qty7d = Math.max(0, Number(salesRow?.net_qty_7) || 0);
   const qty30d = Math.max(0, Number(salesRow?.net_qty_30) || 0);
   const qty90d = Math.max(0, Number(salesRow?.net_qty_90) || 0);
@@ -72,8 +87,10 @@ export function buildBranchMetrics(
   const revenue365d = Number(salesRow?.net_revenue_365) || 0;
   const rawCogs365d = Number(salesRow?.net_cogs_365) || 0;
   const cogs365d =
-    rawCogs365d <= 0 && revenue365d > 0 && avgUnitCost <= 0
-      ? Math.round(revenue365d * MISSING_COST_IMPLICIT_COST_RATIO * 100) / 100
+    rawCogs365d <= 0 && revenue365d > 0
+      ? avgUnitCost > 0 && qty365d > 0
+        ? Math.round(qty365d * avgUnitCost * 100) / 100
+        : Math.round(revenue365d * MISSING_COST_IMPLICIT_COST_RATIO * 100) / 100
       : rawCogs365d;
   const grossProfit365d = revenue365d - cogs365d;
   const grossMarginPct = revenue365d > 0 ? (grossProfit365d / revenue365d) * 100 : 0;

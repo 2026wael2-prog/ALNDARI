@@ -88,12 +88,10 @@ const InvoicePrintDocument = ({
               <tr key={item.id || idx}>
                 <td className="alnadary-td-center">{idx + 1}</td>
                 <td className="alnadary-td-right">
-                  <div>{truncatePrintProductName(item.name, 3)}</div>
-                  {item.partNumber && (
-                    <div style={{ fontSize: '10px', fontWeight: 600 }} dir="ltr">
-                      {item.partNumber}
-                    </div>
-                  )}
+                  {truncatePrintProductName(item.name, 3, {
+                    partNumber: item.partNumber,
+                    sku: item.sku,
+                  }) || 'صنف غير محدد'}
                 </td>
                 <td className="alnadary-td-num">{formatNum(item.quantity)}</td>
                 <td className="alnadary-td-num">{formatNum(item.unitPrice)}</td>

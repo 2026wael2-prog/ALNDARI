@@ -1,17 +1,14 @@
 // ═══════════════════════════════════════════════════════════════
 // 🎨 Theme Presets — Spark
 // ═══════════════════════════════════════════════════════════════
-// Modular presets exported from ./presets/
-// Preserves exact types, categories and runtime compatibility.
+// Official primary preset + 7 curated 60-30-10 dual-mode themes.
 // ═══════════════════════════════════════════════════════════════
 
 export {
   THEME_PRESETS,
   THEME_CATEGORIES,
   PREMIUM_PRESETS,
-  CLASSIC_PRESETS,
-  CORPORATE_PRESETS,
-  SPECIALTY_PRESETS,
+  CURATED_PRESETS,
   normalize,
 } from './presets';
 

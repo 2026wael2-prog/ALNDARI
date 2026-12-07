@@ -120,7 +120,7 @@ export const intelligenceService = {
     conflictBlocked?: boolean;
     conflictReasons?: string[];
   }) => {
-    await intelligenceApi.recordRecommendationDecision(params);
+    return intelligenceApi.recordRecommendationDecision(params);
   },
 
   reviewAlternative: (id: string, userId: string, status: 'approved' | 'rejected') =>

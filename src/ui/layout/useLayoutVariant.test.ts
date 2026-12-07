@@ -30,15 +30,8 @@ describe('resolveShellVariant', () => {
 });
 
 describe('اقتراح الشكل في الثيمات', () => {
-  it('ثيم الميزان الكلاسيكي يعلن الشكل الكلاسيكي', () => {
-    const preset = THEME_PRESETS.find(item => item.id === 'al-mizan-classic');
-    expect(preset?.layout).toBe('classic');
-  });
-
-  it('الثيمات الكلاسيكية المعلنة تقتصر على ثيمات الميزان والذهبي المحددة', () => {
-    const classicPresets = THEME_PRESETS.filter(item => item.layout === 'classic').map(
-      item => item.id
-    );
-    expect(classicPresets).toEqual(['classic-golden-erp', 'al-mizan-classic', 'al-mizan-pro']);
+  it('الثيم الرسمي الوحيد يعلن الشكل الحديث', () => {
+    const preset = THEME_PRESETS.find(item => item.id === 'espresso-cream-blue');
+    expect(preset?.layout).toBe('modern');
   });
 });

@@ -48,7 +48,7 @@ export function runIntelligenceEngine(
     constraintMap,
   } = buildSnapshotIndexes(snapshot, mainBranch);
 
-  const nowMs = Date.now();
+  const nowMs = referenceDate.getTime();
   const modelEvalAccum = new Map<ForecastModelName, ModelEvalAccumEntry>();
   const modelWins = new Map<ForecastModelName, number>();
 
@@ -76,7 +76,8 @@ export function runIntelligenceEngine(
         config,
         pIn,
         pOut,
-        mvRow
+        mvRow,
+        nowMs
       );
     });
 
@@ -143,7 +144,8 @@ export function runIntelligenceEngine(
     const suppliers = rankSuppliersForProduct(
       rawSuppliers,
       config.default_lead_time_days,
-      constraintMap.get(rawProd.id) ?? []
+      constraintMap.get(rawProd.id) ?? [],
+      nowMs
     );
     const latestSupplierRow = [...rawSuppliers].sort((a, b) =>
       (b.last_purchase_date ?? '').localeCompare(a.last_purchase_date ?? '')

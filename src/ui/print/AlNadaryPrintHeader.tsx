@@ -155,54 +155,56 @@ export const AlNadaryPrintHeader: React.FC<AlNadaryPrintHeaderProps> = ({
 
       <PrintTemplateEditorModal isOpen={editorOpen} onClose={() => setEditorOpen(false)} />
 
-      {/* عنوان المستند في المنتصف */}
-      <div className="alnadary-doc-title-wrap">
-        <div className="alnadary-doc-title">{documentTitle}</div>
-      </div>
+      {/* الشريط الموحد المضغوط: نوع الفاتورة + الرقم + التاريخ + الدفع/الفرع في سطر علوي، وبيانات العميل/المورد في سطر سفلي */}
+      <div className="alnadary-doc-meta-box">
+        <div className="alnadary-doc-meta-top">
+          <div className="alnadary-doc-meta-title-cell">{documentTitle}</div>
+          {documentNumber && (
+            <div className="alnadary-doc-meta-kv-cell">
+              <span className="alnadary-meta-label">{documentNumberLabel}:</span>
+              <span className="alnadary-meta-value alnadary-meta-num" dir="ltr">
+                {documentNumber}
+              </span>
+            </div>
+          )}
+          {formattedDate && (
+            <div className="alnadary-doc-meta-kv-cell">
+              <span className="alnadary-meta-label">التاريخ:</span>
+              <span className="alnadary-meta-value alnadary-meta-num" dir="ltr">
+                {formattedDate}
+              </span>
+            </div>
+          )}
+          {leftMeta.slice(0, 2).map((field, idx) => (
+            <div key={`top-meta-${idx}`} className="alnadary-doc-meta-kv-cell">
+              <span className="alnadary-meta-label">{field.label}:</span>
+              <span className="alnadary-meta-value" dir={field.dir}>
+                {field.value}
+              </span>
+            </div>
+          ))}
+        </div>
 
-      {/* بيانات العميل / المورد والرقم والتاريخ وطريقة الدفع (مضغوطة في شريط واحد منسّق) */}
-      <div className="alnadary-meta-grid">
-        <div className="alnadary-meta-col-right">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+        {(rightMeta.length > 0 || leftMeta.length > 2) && (
+          <div className="alnadary-doc-meta-party-row">
             {rightMeta.map((field, idx) => (
-              <div key={idx} className="alnadary-meta-item">
-                <span className="alnadary-meta-label">{field.label} :</span>
+              <div key={`party-${idx}`} className="alnadary-doc-meta-party-item">
+                <span className="alnadary-meta-label">{field.label}:</span>
+                <span className="alnadary-meta-value" dir={field.dir}>
+                  {field.value}
+                </span>
+              </div>
+            ))}
+            {leftMeta.slice(2).map((field, idx) => (
+              <div key={`extra-meta-${idx}`} className="alnadary-doc-meta-party-item">
+                <span className="alnadary-meta-label">{field.label}:</span>
                 <span className="alnadary-meta-value" dir={field.dir}>
                   {field.value}
                 </span>
               </div>
             ))}
           </div>
-        </div>
-
-        <div className="alnadary-meta-col-left">
-          <div className="alnadary-meta-inline-grid">
-            {documentNumber && (
-              <div className="alnadary-meta-item">
-                <span className="alnadary-meta-label">{documentNumberLabel} :</span>
-                <span className="alnadary-meta-value" dir="ltr">
-                  {documentNumber}
-                </span>
-              </div>
-            )}
-            {formattedDate && (
-              <div className="alnadary-meta-item">
-                <span className="alnadary-meta-label">التاريخ :</span>
-                <span className="alnadary-meta-value" dir="ltr">
-                  {formattedDate}
-                </span>
-              </div>
-            )}
-            {leftMeta.map((field, idx) => (
-              <div key={idx} className="alnadary-meta-item">
-                <span className="alnadary-meta-label">{field.label} :</span>
-                <span className="alnadary-meta-value" dir={field.dir}>
-                  {field.value}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
+        )}
       </div>
 
       <hr className="alnadary-dashed-divider" />

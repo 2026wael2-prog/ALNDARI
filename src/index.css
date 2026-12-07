@@ -1971,7 +1971,7 @@ html[data-preset='espresso-cream-blue'] .font-mono {
     font-weight: 600 !important;
   }
 
-  /* ب) الوضع الليلي: نصوص بيضاء وكريمية ناصعة ومشرقة عالية التباين */
+  /* ب) الوضع الليلي — الحيوي والعصري: 60% أزرق فاقع، 30% أبيض ناصع، 10% أصفر غامق */
   html.dark[data-preset='espresso-cream-blue'] {
     color: #ffffff !important;
   }
@@ -1998,7 +1998,7 @@ html[data-preset='espresso-cream-blue'] .font-mono {
     .text-muted-foreground,
     .text-\[var\(--app-text-secondary\)\]
   ) {
-    color: #fff1de !important;
+    color: #eef6ff !important;
     font-weight: 600 !important;
     opacity: 1 !important;
   }
@@ -2024,22 +2024,22 @@ html[data-preset='espresso-cream-blue'] .font-mono {
     .dark\:text-blue-300,
     .dark\:text-sky-400
   ) {
-    color: #7dd3fc !important;
+    color: #facc15 !important;
     font-weight: 700 !important;
   }
 
   html.dark[data-preset='espresso-cream-blue'] :is(.dark\:text-emerald-400, .text-emerald-400) {
-    color: #34d399 !important;
+    color: #6ee7b7 !important;
     font-weight: 700 !important;
   }
 
   html.dark[data-preset='espresso-cream-blue'] :is(.dark\:text-rose-400, .text-rose-400) {
-    color: #fb7185 !important;
+    color: #fda4af !important;
     font-weight: 700 !important;
   }
 
   html.dark[data-preset='espresso-cream-blue'] :is(.dark\:text-amber-400, .text-amber-400) {
-    color: #fbbf24 !important;
+    color: #facc15 !important;
     font-weight: 700 !important;
   }
 
@@ -2053,7 +2053,7 @@ html[data-preset='espresso-cream-blue'] .font-mono {
   }
 
   html.dark[data-preset='espresso-cream-blue'] :is(input, textarea)::placeholder {
-    color: #ebd4ba !important;
+    color: #dbeafe !important;
     opacity: 1 !important;
   }
 
@@ -2084,8 +2084,8 @@ html[data-preset='espresso-cream-blue'] aside {
 }
 
 html.dark[data-preset='espresso-cream-blue'] aside {
-  background-color: #1c120d !important;
-  border-color: #3d2a1f !important;
+  background-color: #072a66 !important;
+  border-color: #2e74e8 !important;
 }
 
 html[data-preset='espresso-cream-blue'] aside [data-sidebar-logo='true'] {
@@ -2094,8 +2094,8 @@ html[data-preset='espresso-cream-blue'] aside [data-sidebar-logo='true'] {
 }
 
 html.dark[data-preset='espresso-cream-blue'] aside [data-sidebar-logo='true'] {
-  background-color: #140c08 !important;
-  border-bottom-color: #3d2a1f !important;
+  background-color: #052052 !important;
+  border-bottom-color: #2e74e8 !important;
 }
 
 /* أولوية عالية تتغلب على قواعد الوضع النهاري والليلي لضمان وضوح 100% لجميع أسماء الصفحات */
@@ -2110,15 +2110,24 @@ html.dark[data-preset='espresso-cream-blue'] aside [data-sidebar-logo='true'] h1
   font-weight: 900 !important;
 }
 
-html[data-preset='espresso-cream-blue']:not(.dark) aside [data-sidebar-logo='true'] span,
-html.dark[data-preset='espresso-cream-blue'] aside [data-sidebar-logo='true'] span {
+html[data-preset='espresso-cream-blue']:not(.dark) aside [data-sidebar-logo='true'] span {
   color: #8cd0ff !important;
   font-weight: 700 !important;
 }
 
-html[data-preset='espresso-cream-blue']:not(.dark) aside nav > div > div:first-child,
-html.dark[data-preset='espresso-cream-blue'] aside nav > div > div:first-child {
+html.dark[data-preset='espresso-cream-blue'] aside [data-sidebar-logo='true'] span {
+  color: #facc15 !important;
+  font-weight: 700 !important;
+}
+
+html[data-preset='espresso-cream-blue']:not(.dark) aside nav > div > div:first-child {
   color: #ffe4c4 !important;
+  font-weight: 800 !important;
+  opacity: 1 !important;
+}
+
+html.dark[data-preset='espresso-cream-blue'] aside nav > div > div:first-child {
+  color: #facc15 !important;
   font-weight: 800 !important;
   opacity: 1 !important;
 }
@@ -2181,9 +2190,10 @@ html[data-preset='espresso-cream-blue'] aside nav button[aria-current='page'] {
 }
 
 html.dark[data-preset='espresso-cream-blue'] aside nav button[aria-current='page'] {
-  background: linear-gradient(135deg, #2b1a10 0%, #3a2316 100%) !important;
-  border: 1px solid #5a3720 !important;
-  border-right: 4px solid #f59e0b !important;
+  background: linear-gradient(135deg, #1251b5 0%, #1a63d6 100%) !important;
+  border: 1px solid #eab308 !important;
+  border-right: 4px solid #eab308 !important;
+  box-shadow: 0 4px 14px -2px rgba(4, 24, 64, 0.55) !important;
 }
 
 html[dir='ltr'][data-preset='espresso-cream-blue'] aside nav button[aria-current='page'] {
@@ -2211,23 +2221,38 @@ html.dark[data-preset='espresso-cream-blue'] aside nav button[aria-current='page
   stroke: #ffffff !important;
 }
 
-html[data-preset='espresso-cream-blue']:not(.dark) aside > button[title],
-html.dark[data-preset='espresso-cream-blue'] aside > button[title] {
+html[data-preset='espresso-cream-blue']:not(.dark) aside > button[title] {
   background-color: #3d261a !important;
   border-color: #6b452a !important;
   color: #ffffff !important;
 }
 
-html[data-preset='espresso-cream-blue']:not(.dark) aside > button[title]:hover,
-html.dark[data-preset='espresso-cream-blue'] aside > button[title]:hover {
+html.dark[data-preset='espresso-cream-blue'] aside > button[title] {
+  background-color: #1251b5 !important;
+  border-color: #eab308 !important;
+  color: #ffffff !important;
+}
+
+html[data-preset='espresso-cream-blue']:not(.dark) aside > button[title]:hover {
   background-color: #5c3a21 !important;
   border-color: #855331 !important;
   color: #ffffff !important;
 }
 
-html[data-preset='espresso-cream-blue'] aside .border-t,
-html[data-preset='espresso-cream-blue'] aside .border-b {
+html.dark[data-preset='espresso-cream-blue'] aside > button[title]:hover {
+  background-color: #d97706 !important;
+  border-color: #facc15 !important;
+  color: #071e47 !important;
+}
+
+html[data-preset='espresso-cream-blue']:not(.dark) aside .border-t,
+html[data-preset='espresso-cream-blue']:not(.dark) aside .border-b {
   border-color: #4a3020 !important;
+}
+
+html.dark[data-preset='espresso-cream-blue'] aside .border-t,
+html.dark[data-preset='espresso-cream-blue'] aside .border-b {
+  border-color: #2e74e8 !important;
 }
 
 /* ── 2. الهيدر الرئيسي — بني إسبريسو متزن بلمسة سفلية Baby Blue ── */
@@ -2239,9 +2264,9 @@ html[data-preset='espresso-cream-blue'] header[data-main-header='true'] {
 }
 
 html.dark[data-preset='espresso-cream-blue'] header[data-main-header='true'] {
-  background: linear-gradient(90deg, #211610 0%, #2e1f16 55%, #211610 100%) !important;
-  border-bottom: 2px solid #7dd3fc !important;
-  box-shadow: 0 2px 12px -2px rgba(0, 0, 0, 0.45) !important;
+  background: linear-gradient(90deg, #082f73 0%, #1356c4 55%, #0b3d91 100%) !important;
+  border-bottom: 2px solid #d97706 !important;
+  box-shadow: 0 2px 14px -2px rgba(4, 24, 64, 0.55) !important;
 }
 
 html[data-preset='espresso-cream-blue']:not(.dark) header[data-main-header='true'] h1,
@@ -2294,13 +2319,13 @@ html[data-preset='espresso-cream-blue'] header[data-main-header='true'] input[ty
 }
 
 html.dark[data-preset='espresso-cream-blue'] header[data-main-header='true'] input[type='text'] {
-  background-color: rgba(22, 16, 12, 0.88) !important;
-  border-color: rgba(154, 203, 235, 0.4) !important;
-  color: #fbf5ec !important;
+  background-color: rgba(7, 42, 102, 0.92) !important;
+  border-color: rgba(234, 179, 8, 0.55) !important;
+  color: #ffffff !important;
 }
 
 html.dark[data-preset='espresso-cream-blue'] header[data-main-header='true'] input[type='text']::placeholder {
-  color: #c2ae98 !important;
+  color: #dbeafe !important;
 }
 
 /* ── 3. الهيدر الثانوي للصفحات (MicroHeader) — تدرج Baby Blue هادئ ومنظم مع نص بني عميق ── */
@@ -2311,9 +2336,9 @@ html[data-preset='espresso-cream-blue'] [data-micro-header='true'] {
 }
 
 html.dark[data-preset='espresso-cream-blue'] [data-micro-header='true'] {
-  background: linear-gradient(90deg, #1d2d3a 0%, #243646 55%, #261c15 100%) !important;
-  border-bottom: 1px solid #3c5870 !important;
-  color: #fbf5ec !important;
+  background: linear-gradient(90deg, #0c43a3 0%, #1251b5 60%, #0b3d91 100%) !important;
+  border-bottom: 1px solid #2e74e8 !important;
+  color: #ffffff !important;
 }
 
 html[data-preset='espresso-cream-blue'] [data-micro-header='true'] h1 {
@@ -2321,7 +2346,7 @@ html[data-preset='espresso-cream-blue'] [data-micro-header='true'] h1 {
 }
 
 html.dark[data-preset='espresso-cream-blue'] [data-micro-header='true'] h1 {
-  color: #fbf5ec !important;
+  color: #ffffff !important;
 }
 
 html[data-preset='espresso-cream-blue'] [data-micro-header='true'] > div > div:first-child button[aria-label='Go back'],
@@ -2331,7 +2356,7 @@ html[data-preset='espresso-cream-blue'] [data-micro-header='true'] > div > div:f
 
 html.dark[data-preset='espresso-cream-blue'] [data-micro-header='true'] > div > div:first-child button[aria-label='Go back'],
 html.dark[data-preset='espresso-cream-blue'] [data-micro-header='true'] > div > div:first-child button[aria-label='Go back'] svg {
-  color: #cfe8fa !important;
+  color: #facc15 !important;
 }
 
 html[data-preset='espresso-cream-blue'] [data-micro-header='true'] > div > div:first-child .rounded-full {
@@ -2344,12 +2369,12 @@ html[data-preset='espresso-cream-blue'] [data-micro-header='true'] > div > div:f
 }
 
 html.dark[data-preset='espresso-cream-blue'] [data-micro-header='true'] > div > div:first-child .rounded-full {
-  background-color: rgba(154, 203, 235, 0.16) !important;
-  border-color: rgba(154, 203, 235, 0.4) !important;
+  background-color: rgba(234, 179, 8, 0.2) !important;
+  border-color: rgba(234, 179, 8, 0.55) !important;
 }
 
 html.dark[data-preset='espresso-cream-blue'] [data-micro-header='true'] > div > div:first-child .rounded-full svg {
-  color: #9acbeb !important;
+  color: #facc15 !important;
 }
 
 /* شريط التبويبات أسفل الهيدر الثانوي — وضوح فائق وتباين حاد لأسماء التبويبات */
@@ -2360,8 +2385,8 @@ html[data-preset='espresso-cream-blue'] [data-micro-header-tabs='true'] {
 }
 
 html.dark[data-preset='espresso-cream-blue'] [data-micro-header-tabs='true'] {
-  background-color: #1c140f !important;
-  border-top-color: #4a372a !important;
+  background-color: #093582 !important;
+  border-top-color: #2e74e8 !important;
   color: #ffffff !important;
 }
 
@@ -2398,35 +2423,35 @@ html[data-preset='espresso-cream-blue']:not(.dark) .advanced-tab--active :is(.ad
 }
 
 html.dark[data-preset='espresso-cream-blue'] .advanced-tab-bar__container {
-  background-color: #17100b !important;
-  border: 1px solid #4a372a !important;
+  background-color: #082f73 !important;
+  border: 1px solid #2e74e8 !important;
 }
 
 html.dark[data-preset='espresso-cream-blue'] .advanced-tab {
-  color: #fff5e6 !important;
+  color: #eef6ff !important;
   font-weight: 700 !important;
 }
 
 html.dark[data-preset='espresso-cream-blue'] .advanced-tab :is(.advanced-tab__label, .advanced-tab__icon) {
-  color: #fff5e6 !important;
+  color: #eef6ff !important;
   font-weight: 700 !important;
 }
 
 html.dark[data-preset='espresso-cream-blue'] .advanced-tab:hover:not(:disabled):not(.advanced-tab--active) {
-  background-color: #2b2017 !important;
+  background-color: #1a63d6 !important;
   color: #ffffff !important;
 }
 
 html.dark[data-preset='espresso-cream-blue'] .advanced-tab--active {
-  background: linear-gradient(135deg, #1b4d7a, #24639c) !important;
-  color: #ffffff !important;
-  border: 1px solid #7dd3fc !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4) !important;
+  background: linear-gradient(135deg, #ca8a04, #d97706) !important;
+  color: #071e47 !important;
+  border: 1px solid #facc15 !important;
+  box-shadow: 0 2px 10px rgba(4, 24, 64, 0.45) !important;
 }
 
 html.dark[data-preset='espresso-cream-blue'] .advanced-tab--active :is(.advanced-tab__label, .advanced-tab__icon, span, svg) {
-  color: #ffffff !important;
-  font-weight: 800 !important;
+  color: #071e47 !important;
+  font-weight: 900 !important;
 }
 
 /* ── 3B. هيدرات النوافذ المنبثقة والاستعلام (Modals & Inspectors) ── */
@@ -2437,8 +2462,8 @@ html[data-preset='espresso-cream-blue'] [data-modal-header='true'] {
 }
 
 html.dark[data-preset='espresso-cream-blue'] [data-modal-header='true'] {
-  background: linear-gradient(90deg, #211610 0%, #2f2017 60%, #211610 100%) !important;
-  border-bottom: 2px solid #7dd3fc !important;
+  background: linear-gradient(90deg, #082f73 0%, #1356c4 60%, #0b3d91 100%) !important;
+  border-bottom: 2px solid #d97706 !important;
   color: #ffffff !important;
 }
 
@@ -2476,9 +2501,9 @@ html[data-preset='espresso-cream-blue'] [data-inspector-subheader='true'] {
 }
 
 html.dark[data-preset='espresso-cream-blue'] [data-inspector-subheader='true'] {
-  background: linear-gradient(90deg, #1f303d 0%, #233340 65%, #211812 100%) !important;
-  border-bottom: 1px solid #3c5870 !important;
-  color: #dceefb !important;
+  background: linear-gradient(90deg, #0c43a3 0%, #1251b5 65%, #0b3d91 100%) !important;
+  border-bottom: 1px solid #2e74e8 !important;
+  color: #ffffff !important;
 }
 
 /* ── 4. الجداول المحاسبية (شاشة فقط — لا تؤثر على الطباعة) ── */
@@ -2515,30 +2540,171 @@ html.dark[data-preset='espresso-cream-blue'] [data-inspector-subheader='true'] {
   :where(html.dark[data-preset='espresso-cream-blue']) table thead,
   :where(html.dark[data-preset='espresso-cream-blue']) table thead tr,
   :where(html.dark[data-preset='espresso-cream-blue']) table thead tr th {
-    background-color: #1b354a !important;
+    background-color: #082f73 !important;
     color: #ffffff !important;
-    border-color: #365670 !important;
+    border-color: #2e74e8 !important;
     font-weight: 800 !important;
   }
 
   :where(html.dark[data-preset='espresso-cream-blue']) table thead tr {
-    border-bottom: 2px solid #7dd3fc !important;
+    border-bottom: 2px solid #d97706 !important;
   }
 
   :where(html.dark[data-preset='espresso-cream-blue']) table thead tr th:hover {
-    background-color: #254157 !important;
+    background-color: #0f439e !important;
   }
 
   :where(html.dark[data-preset='espresso-cream-blue']) table thead tr th svg {
-    color: #8cd0ff;
+    color: #facc15;
   }
 
   html.dark[data-preset='espresso-cream-blue'] table tbody tr:nth-child(even) {
-    background-color: #1c140f;
+    background-color: #0f47a3;
   }
 
   html.dark[data-preset='espresso-cream-blue'] table tbody tr:hover {
-    background-color: #243340;
+    background-color: #1a63d6;
+  }
+}
+
+/* ============================================================
+   محرك القشرة الموحّد للثيمات المنسّقة 60-30-10 (Unified Token Shell)
+   يقرأ المتغيرات مباشرة من الثيم النشط بدون تكرار أو تضارب أو تسرّب
+   ============================================================ */
+@media screen {
+  html[data-preset]:not([data-preset='espresso-cream-blue']) {
+    color: var(--app-text);
+  }
+
+  /* 1. الشريط الجانبي (Sidebar) */
+  html[data-preset]:not([data-preset='espresso-cream-blue']) aside {
+    background-color: var(--shell-sidebar-bg, var(--app-surface)) !important;
+    border-color: var(--shell-sidebar-border, var(--app-border)) !important;
+    color: var(--shell-sidebar-text, #ffffff) !important;
+  }
+
+  html[data-preset]:not([data-preset='espresso-cream-blue']) aside [data-sidebar-logo='true'] {
+    background-color: var(--shell-sidebar-logo-bg, var(--shell-sidebar-bg, var(--app-bg))) !important;
+    border-bottom-color: var(--shell-sidebar-border, var(--app-border)) !important;
+  }
+
+  html[data-preset]:not([data-preset='espresso-cream-blue']) aside :is(h1, h2, h3, p, span, a, div, button) {
+    color: var(--shell-sidebar-text, #ffffff) !important;
+  }
+
+  html[data-preset]:not([data-preset='espresso-cream-blue']) aside [data-sidebar-logo='true'] span {
+    color: var(--shell-sidebar-accent, var(--brand-500, var(--accent))) !important;
+    font-weight: 700 !important;
+  }
+
+  html[data-preset]:not([data-preset='espresso-cream-blue']) aside nav > div > div:first-child {
+    color: var(--shell-sidebar-accent, var(--brand-500, var(--accent))) !important;
+    font-weight: 800 !important;
+    opacity: 0.95 !important;
+  }
+
+  html[data-preset]:not([data-preset='espresso-cream-blue']) aside nav button:not([aria-current='page']) {
+    background-color: transparent !important;
+    border-color: transparent !important;
+  }
+
+  html[data-preset]:not([data-preset='espresso-cream-blue']) aside nav button:not([aria-current='page']):hover {
+    background-color: rgba(255, 255, 255, 0.09) !important;
+    border-color: rgba(255, 255, 255, 0.16) !important;
+  }
+
+  html[data-preset]:not([data-preset='espresso-cream-blue']) aside nav button[aria-current='page'] {
+    background: var(--shell-sidebar-active-bg, var(--brand-600, var(--accent))) !important;
+    border: 1px solid var(--shell-sidebar-active-border, var(--brand-500, var(--accent))) !important;
+    border-right: 4px solid var(--brand-500, var(--accent)) !important;
+    color: var(--shell-sidebar-text, #ffffff) !important;
+  }
+
+  html[data-preset]:not([data-preset='espresso-cream-blue']) aside nav button[aria-current='page'] > div {
+    background: var(--brand-500, var(--accent)) !important;
+    border-color: var(--brand-500, var(--accent)) !important;
+    color: var(--brand-ink, #ffffff) !important;
+  }
+
+  html[data-preset]:not([data-preset='espresso-cream-blue']) aside nav button[aria-current='page'] > div svg {
+    color: var(--brand-ink, #ffffff) !important;
+    stroke: var(--brand-ink, #ffffff) !important;
+  }
+
+  /* 2. الهيدر الرئيسي وهيدرات النوافذ المنبثقة */
+  html[data-preset]:not([data-preset='espresso-cream-blue']) header[data-main-header='true'],
+  html[data-preset]:not([data-preset='espresso-cream-blue']) [data-modal-header='true'] {
+    background: var(--shell-header-bg, var(--shell-sidebar-bg, var(--app-surface))) !important;
+    border-bottom: 2px solid var(--shell-header-border, var(--brand-500, var(--accent))) !important;
+    color: var(--shell-header-text, #ffffff) !important;
+  }
+
+  html[data-preset]:not([data-preset='espresso-cream-blue']) header[data-main-header='true'] :is(h1, h2),
+  html[data-preset]:not([data-preset='espresso-cream-blue']) [data-modal-header='true'] :is(h2, button) {
+    color: var(--shell-header-text, #ffffff) !important;
+  }
+
+  /* 3. الهيدر الثانوي وشريط التبويبات */
+  html[data-preset]:not([data-preset='espresso-cream-blue']) [data-micro-header='true'],
+  html[data-preset]:not([data-preset='espresso-cream-blue']) [data-inspector-subheader='true'] {
+    background: var(--shell-micro-bg, var(--app-surface)) !important;
+    border-bottom: 1px solid var(--shell-micro-border, var(--app-border)) !important;
+    color: var(--shell-micro-text, var(--app-text)) !important;
+  }
+
+  html[data-preset]:not([data-preset='espresso-cream-blue']) [data-micro-header='true'] h1 {
+    color: var(--shell-micro-text, var(--app-text)) !important;
+  }
+
+  html[data-preset]:not([data-preset='espresso-cream-blue']) .advanced-tab-bar__container {
+    background-color: var(--shell-tab-bar-bg, var(--app-bg)) !important;
+    border: 1px solid var(--app-border) !important;
+  }
+
+  html[data-preset]:not([data-preset='espresso-cream-blue']) .advanced-tab--active {
+    background: var(--shell-tab-active-bg, var(--brand-500, var(--accent))) !important;
+    color: var(--shell-tab-active-fg, var(--brand-ink, #ffffff)) !important;
+    border: 1px solid var(--brand-500, var(--accent)) !important;
+  }
+
+  html[data-preset]:not([data-preset='espresso-cream-blue']) .advanced-tab--active :is(.advanced-tab__label, .advanced-tab__icon, span, svg) {
+    color: var(--shell-tab-active-fg, var(--brand-ink, #ffffff)) !important;
+    font-weight: 800 !important;
+  }
+
+  /* 4. الجداول المحاسبية (شاشة فقط) */
+  :where(html[data-preset]:not([data-preset='espresso-cream-blue'])) table thead,
+  :where(html[data-preset]:not([data-preset='espresso-cream-blue'])) table thead tr,
+  :where(html[data-preset]:not([data-preset='espresso-cream-blue'])) table thead tr th {
+    background-color: var(--table-header-bg, var(--app-surface-hover)) !important;
+    color: var(--table-header-fg, var(--app-text)) !important;
+    border-color: var(--app-border) !important;
+    font-weight: 800 !important;
+  }
+
+  :where(html[data-preset]:not([data-preset='espresso-cream-blue'])) table thead tr {
+    border-bottom: 2px solid var(--table-header-border, var(--brand-500, var(--accent))) !important;
+  }
+
+  html[data-preset]:not([data-preset='espresso-cream-blue']) table tbody tr:nth-child(even) {
+    background-color: var(--app-zebra, var(--app-bg));
+  }
+
+  html[data-preset]:not([data-preset='espresso-cream-blue']) table tbody tr:hover {
+    background-color: var(--app-surface-hover);
+  }
+
+  /* حماية معاينة أوراق الطباعة لتبقى سوداء نقية على خلفية بيضاء دائماً */
+  html[data-preset]:not([data-preset='espresso-cream-blue']) :is(
+    .alnadary-print-sheet,
+    .pdf-capture-host,
+    .printable-invoice-container,
+    .quotation-print-root,
+    #bond-printable-voucher,
+    #bond-printable-voucher-isolated,
+    #supplier-quotation-printable
+  ) :is(h1, h2, h3, h4, h5, h6, strong, b, p, span, td, th) {
+    color: #000000 !important;
   }
 }
 

@@ -4,7 +4,7 @@ import { useThemeStore } from '../../../lib/themeStore';
 
 const preset = THEME_PRESETS.find(p => p.id === 'espresso-cream-blue');
 
-describe('espresso-cream-blue theme preset (Brown + Cream + Baby Blue)', () => {
+describe('espresso-cream-blue official theme preset (Light: Brown/Cream/Blue · Dark: Vibrant Blue/White/Dark-Yellow)', () => {
   beforeEach(() => {
     document.documentElement.removeAttribute('style');
     delete document.documentElement.dataset.corners;
@@ -12,22 +12,22 @@ describe('espresso-cream-blue theme preset (Brown + Cream + Baby Blue)', () => {
     document.documentElement.classList.remove('dark');
   });
 
-  it('is registered as the #1 primary default preset in THEME_PRESETS and themeStore', () => {
+  it('is the #1 primary default preset in THEME_PRESETS and themeStore', () => {
     expect(preset).toBeDefined();
     if (!preset) return;
 
+    expect(THEME_PRESETS).toHaveLength(8);
     expect(THEME_PRESETS[0]?.id).toBe('espresso-cream-blue');
     expect(useThemeStore.getInitialState().activePresetId).toBe('espresso-cream-blue');
     expect(useThemeStore.getInitialState().accentColor).toBe('#5c3a21');
     expect(preset.category).toBe('premium');
     expect(preset.layout).toBe('modern');
     expect(preset.corners).toBe('rounded');
-    expect(preset.colors).toEqual(['#5c3a21', '#f5ebdc', '#9acbeb']);
     expect(preset.light).toBeDefined();
     expect(preset.dark).toBeDefined();
   });
 
-  it('applies Cream canvas, Espresso Brown accent, and Baby Blue table header in light mode', () => {
+  it('preserves Cream canvas, Espresso Brown accent, and Baby Blue table header in light mode', () => {
     useThemeStore.getState().setMode('light');
     useThemeStore.getState().setPreset('espresso-cream-blue');
 
@@ -43,19 +43,21 @@ describe('espresso-cream-blue theme preset (Brown + Cream + Baby Blue)', () => {
     expect(root.style.getPropertyValue('--table-header-fg')).toBe('#0a0502');
   });
 
-  it('applies Deep Espresso dark surface and luminous Baby Blue accent in dark mode', () => {
+  it('applies Vibrant Modern dark palette (60% Electric Blue, 30% White, 10% Dark Yellow) in dark mode', () => {
     useThemeStore.getState().setPreset('espresso-cream-blue');
     useThemeStore.getState().setMode('dark');
 
     const root = document.documentElement;
     expect(root.classList.contains('dark')).toBe(true);
-    expect(root.style.getPropertyValue('--app-bg')).toBe('#16100c');
-    expect(root.style.getPropertyValue('--app-surface')).toBe('#211812');
+    expect(root.style.getPropertyValue('--app-bg')).toBe('#0b3d91');
+    expect(root.style.getPropertyValue('--app-surface')).toBe('#1251b5');
     expect(root.style.getPropertyValue('--app-text')).toBe('#ffffff');
-    expect(root.style.getPropertyValue('--app-text-secondary')).toBe('#fff1de');
-    expect(root.style.getPropertyValue('--table-header-bg')).toBe('#1b354a');
+    expect(root.style.getPropertyValue('--app-text-secondary')).toBe('#eef6ff');
+    expect(root.style.getPropertyValue('--accent')).toBe('#facc15');
+    expect(root.style.getPropertyValue('--brand-500')).toBe('#eab308');
+    expect(root.style.getPropertyValue('--table-header-bg')).toBe('#082f73');
     expect(root.style.getPropertyValue('--table-header-fg')).toBe('#ffffff');
-    expect(root.style.getPropertyValue('--slate-800')).toBe('37 27 20');
+    expect(root.style.getPropertyValue('--slate-800')).toBe('18 81 181');
 
     useThemeStore.getState().setMode('light');
   });

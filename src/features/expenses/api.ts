@@ -13,7 +13,13 @@ import type { ExpenseFormData } from './types';
 interface CategoryInsert {
   company_id: string;
   name: string;
-  [key: string]: unknown;
+  branch_id?: string | null;
+  category_group?: string;
+  account_id?: string | null;
+  default_amount?: number | null;
+  default_currency?: string | null;
+  description?: string | null;
+  is_system?: boolean;
 }
 
 const hasNonEmptyString = (value?: string | null): value is string =>
@@ -75,13 +81,21 @@ const fetchDirectExpensesFallback = async (
 };
 
 export const expensesApi = {
-  getExpenseCategories: async (companyId: string) => {
-    const { data, error } = await supabase
+  getExpenseCategories: async (companyId: string, branchId?: string | null) => {
+    let query = supabase
       .from('expense_categories')
-      .select('id, company_id, name, description, color, account_id, is_system, created_at, updated_at, deleted_at')
+      .select(
+        'id, company_id, name, description, color, account_id, branch_id, category_group, default_amount, default_currency, is_archived, is_system, created_at, updated_at, deleted_at'
+      )
       .eq('company_id', companyId)
       .is('deleted_at', null)
-      .limit(500);
+      .eq('is_archived', false);
+
+    if (hasNonEmptyString(branchId)) {
+      query = query.or(`branch_id.is.null,branch_id.eq.${branchId}`);
+    }
+
+    const { data, error } = await query.order('name', { ascending: true }).limit(500);
     if (error !== null) throw parseError(error);
     return { data, error: null };
   },
@@ -154,6 +168,16 @@ export const expensesApi = {
       .insert({
         company_id: categoryData.company_id,
         name: categoryData.name,
+        ...(categoryData.branch_id !== undefined ? { branch_id: categoryData.branch_id } : {}),
+        ...(categoryData.category_group ? { category_group: categoryData.category_group } : {}),
+        ...(categoryData.account_id ? { account_id: categoryData.account_id } : {}),
+        ...(categoryData.default_amount !== undefined
+          ? { default_amount: categoryData.default_amount }
+          : {}),
+        ...(categoryData.default_currency
+          ? { default_currency: categoryData.default_currency }
+          : {}),
+        ...(categoryData.description ? { description: categoryData.description } : {}),
       })
       .select()
       .single();

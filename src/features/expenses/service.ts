@@ -47,8 +47,8 @@ export const expensesService = {
     })) as Expense[];
   },
 
-  getExpenseCategories: async (companyId: string) => {
-    const { data, error } = await expensesApi.getExpenseCategories(companyId);
+  getExpenseCategories: async (companyId: string, branchId?: string | null) => {
+    const { data, error } = await expensesApi.getExpenseCategories(companyId, branchId);
     if (error) throw error;
     return data || [];
   },
@@ -69,10 +69,40 @@ export const expensesService = {
     return data;
   },
 
-  createCategory: async (companyId: string, name: string) => {
+  createCategory: async (
+    companyId: string,
+    name: string,
+    options?: {
+      branchId?: string | null;
+      categoryGroup?: 'rent' | 'payroll' | 'operating' | 'freight' | 'owner_draw';
+      defaultAmount?: number | null;
+      defaultCurrency?: string | null;
+    }
+  ) => {
+    let accountId: string | null = null;
+    if (options?.categoryGroup === 'rent') {
+      // ربط أي مؤجر إيجار جديد تلقائياً بحساب مصروف الإيجارات (3211020003) لضمان دخوله في قائمة الدخل
+      const { data: rentAcc } = await supabase
+        .from('accounts')
+        .select('id')
+        .eq('company_id', companyId)
+        .in('code', ['3211020003', '3211020011'])
+        .eq('type', 'expense')
+        .is('deleted_at', null)
+        .order('code', { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      accountId = rentAcc?.id ?? null;
+    }
+
     const { data, error } = await expensesApi.createExpenseCategory({
       company_id: companyId,
-      name,
+      name: name.trim(),
+      branch_id: options?.categoryGroup === 'rent' ? (options.branchId ?? null) : null,
+      category_group: options?.categoryGroup ?? 'operating',
+      account_id: accountId,
+      default_amount: options?.defaultAmount ?? null,
+      default_currency: options?.defaultCurrency ?? null,
       is_system: false,
     });
     if (error) throw error;
@@ -144,6 +174,7 @@ export const expensesService = {
       totalExpenses?: number;
       paidExpenses?: number;
       pendingExpenses?: number;
+      ownerDrawings?: number;
       categoriesCount?: number;
       totalExpensesYER?: number;
       totalExpensesSAR?: number;
@@ -152,6 +183,7 @@ export const expensesService = {
       totalExpenses: result?.totalExpenses || 0,
       paidExpenses: result?.paidExpenses || 0,
       pendingExpenses: result?.pendingExpenses || 0,
+      ownerDrawings: result?.ownerDrawings || 0,
       categoriesCount: result?.categoriesCount || 0,
       totalExpensesYER: result?.totalExpensesYER || 0,
       totalExpensesSAR: result?.totalExpensesSAR || 0,
@@ -163,20 +195,24 @@ export const expensesService = {
     // Exclude voided expenses from all stats — they are accounting reversals and
     // should not inflate totals, paid amounts, or category counts.
     const active = expenses.filter(e => e.status !== 'void');
-    const totalExpenses = active.reduce((sum, e) => sum + safeToBase(e), 0);
-    const paidExpenses = active
+    const operating = active.filter(e => e.category_group !== 'owner_draw');
+    const drawings = active.filter(e => e.category_group === 'owner_draw');
+
+    const totalExpenses = operating.reduce((sum, e) => sum + safeToBase(e), 0);
+    const paidExpenses = operating
       .filter(e => e.status === 'paid' || e.status === 'posted')
       .reduce((sum, e) => sum + safeToBase(e), 0);
-    const pendingExpenses = active
+    const pendingExpenses = operating
       .filter(e => e.status === 'draft')
       .reduce((sum, e) => sum + safeToBase(e), 0);
-    const categoriesCount = new Set(active.map(e => e.category_id)).size;
+    const ownerDrawings = drawings.reduce((sum, e) => sum + safeToBase(e), 0);
+    const categoriesCount = new Set(operating.map(e => e.category_id)).size;
 
-    const totalExpensesYER = active
+    const totalExpensesYER = operating
       .filter(e => (e.currency_code || '').toUpperCase() === 'YER')
       .reduce((sum, e) => sum + (e.amount || 0), 0);
 
-    const totalExpensesSAR = active
+    const totalExpensesSAR = operating
       .filter(e => (e.currency_code || '').toUpperCase() === 'SAR')
       .reduce((sum, e) => sum + (e.amount || 0), 0);
 
@@ -184,6 +220,7 @@ export const expensesService = {
       totalExpenses,
       paidExpenses,
       pendingExpenses,
+      ownerDrawings,
       categoriesCount,
       totalExpensesYER,
       totalExpensesSAR,

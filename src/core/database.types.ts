@@ -2685,12 +2685,17 @@ export type Database = {
       expense_categories: {
         Row: {
           account_id: string | null
+          branch_id: string | null
+          category_group: string
           color: string | null
           company_id: string
           created_at: string
+          default_amount: number | null
+          default_currency: string | null
           deleted_at: string | null
           description: string | null
           id: string
+          is_archived: boolean
           is_system: boolean
           name: string
           updated_at: string
@@ -2698,24 +2703,34 @@ export type Database = {
         ComputedFields: never
         Insert: {
           account_id?: string | null
+          branch_id?: string | null
+          category_group?: string
           color?: string | null
           company_id: string
           created_at?: string
+          default_amount?: number | null
+          default_currency?: string | null
           deleted_at?: string | null
           description?: string | null
           id?: string
+          is_archived?: boolean
           is_system?: boolean
           name: string
           updated_at?: string
         }
         Update: {
           account_id?: string | null
+          branch_id?: string | null
+          category_group?: string
           color?: string | null
           company_id?: string
           created_at?: string
+          default_amount?: number | null
+          default_currency?: string | null
           deleted_at?: string | null
           description?: string | null
           id?: string
+          is_archived?: boolean
           is_system?: boolean
           name?: string
           updated_at?: string
@@ -17667,6 +17682,7 @@ export type Database = {
         Returns: {
           amount: number
           branch_id: string
+          category_group: string
           category_id: string
           category_name: string
           created_at: string

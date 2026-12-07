@@ -53,12 +53,19 @@ let partyCurrenciesBranchRpcUnavailable = false;
  * واجهة التفاعل مع جدول العملاء والموردين
  * تتبع هيكلية قاعدة البيانات v2.0
  */
-async function fetchPartyCurrencies(
+interface PartyCurrencyFetchResult {
+  currencyMap: Map<string, Array<{ currency: string; balance: number; transaction_count?: number }>>;
+  derivedBalancesMap: Map<string, Record<string, unknown>> | null;
+}
+
+async function fetchPartyCurrenciesAndBalances(
   companyId: string,
   branchId?: string | null
-): Promise<Map<string, Array<{ currency: string; balance: number; transaction_count?: number }>>> {
-  // Single-call JSONB RPC bypasses PostgREST's 1,000-row cap (1 round-trip instead of 4 sequential scans).
+): Promise<PartyCurrencyFetchResult> {
+  // Single-call JSONB RPC returns BOTH currency breakdown AND base_balance (Wave 80),
+  // cutting party-load DB CPU & network calls in HALF (1 RPC instead of 2 parallel 2.25GB scans).
   let rows: Array<Record<string, unknown>> | null = null;
+  let hasBaseBalance = false;
 
   if (!partyCurrenciesBranchRpcUnavailable) {
     const { data: branchData, error: branchError } = await supabase.rpc(
@@ -70,6 +77,9 @@ async function fetchPartyCurrencies(
     );
     if (!branchError && Array.isArray(branchData)) {
       rows = branchData as Array<Record<string, unknown>>;
+      hasBaseBalance =
+        rows.length === 0 ||
+        (rows[0] !== undefined && Object.prototype.hasOwnProperty.call(rows[0], 'base_balance'));
     } else if (branchError?.code === 'PGRST202' || branchError?.code === '42883') {
       partyCurrenciesBranchRpcUnavailable = true;
     } else if (branchError && branchId) {
@@ -82,7 +92,9 @@ async function fetchPartyCurrencies(
       party_id: string;
       currency_code: string;
       currency_balance: number;
+      base_balance?: number;
       transaction_count: number;
+      last_activity_date?: string | null;
     }>(
       supabase,
       'fn_canonical_party_currency_balances',
@@ -94,11 +106,14 @@ async function fetchPartyCurrencies(
     );
 
     if (!canonError) {
+      hasBaseBalance = true;
       rows = canonRows.map(r => ({
         party_id: r.party_id,
         currency_code: r.currency_code,
         balance: r.currency_balance,
+        base_balance: r.base_balance ?? 0,
         transaction_count: r.transaction_count,
+        last_activity_date: r.last_activity_date ?? null,
       }));
     } else if (branchId) {
       throw new Error(canonError.message);
@@ -129,17 +144,23 @@ async function fetchPartyCurrencies(
     party_id?: string;
     currency_code?: string;
     balance?: number;
+    base_balance?: number;
     transaction_count?: number;
+    last_activity_date?: string | null;
   };
 
-  const map = new Map<
+  const currencyMap = new Map<
     string,
     Array<{ currency: string; balance: number; transaction_count?: number }>
   >();
+  const derivedBalancesMap = hasBaseBalance
+    ? new Map<string, Record<string, unknown>>()
+    : null;
+
   if (rows !== null && Array.isArray(rows)) {
     (rows as CurrencyRow[]).forEach(c => {
       if (typeof c.party_id === 'string' && typeof c.currency_code === 'string') {
-        const list = map.get(c.party_id) ?? [];
+        const list = currencyMap.get(c.party_id) ?? [];
         const item: { currency: string; balance: number; transaction_count?: number } = {
           currency: c.currency_code,
           balance: Number(c.balance) || 0,
@@ -148,11 +169,27 @@ async function fetchPartyCurrencies(
           item.transaction_count = c.transaction_count;
         }
         list.push(item);
-        map.set(c.party_id, list);
+        currencyMap.set(c.party_id, list);
+
+        if (derivedBalancesMap !== null) {
+          const prev = derivedBalancesMap.get(c.party_id);
+          const nextBal = Math.round(((Number(prev?.balance) || 0) + (Number(c.base_balance) || 0)) * 100) / 100;
+          const nextTx = (Number(prev?.transaction_count) || 0) + (Number(c.transaction_count) || 0);
+          const prevDate = typeof prev?.last_activity_date === 'string' ? prev.last_activity_date : null;
+          const curDate = typeof c.last_activity_date === 'string' ? c.last_activity_date : null;
+          const maxDate =
+            prevDate && curDate ? (curDate > prevDate ? curDate : prevDate) : (curDate ?? prevDate);
+          derivedBalancesMap.set(c.party_id, {
+            party_id: c.party_id,
+            balance: nextBal,
+            transaction_count: nextTx,
+            last_activity_date: maxDate,
+          });
+        }
       }
     });
   }
-  return map;
+  return { currencyMap, derivedBalancesMap };
 }
 
 const PARTIES_PAGE_SIZE = 1000;
@@ -283,23 +320,25 @@ export const partiesApi = {
       }
     };
 
-    const fetchCurrencies = async (): Promise<
-      Map<string, Array<{ currency: string; balance: number; transaction_count?: number }>>
-    > => {
+    const fetchCurrenciesSafe = async (): Promise<PartyCurrencyFetchResult> => {
       try {
-        return await fetchPartyCurrencies(companyId, branchId);
+        return await fetchPartyCurrenciesAndBalances(companyId, branchId);
       } catch {
-        return new Map<
-          string,
-          Array<{ currency: string; balance: number; transaction_count?: number }>
-        >();
+        return {
+          currencyMap: new Map<
+            string,
+            Array<{ currency: string; balance: number; transaction_count?: number }>
+          >(),
+          derivedBalancesMap: null,
+        };
       }
     };
 
-    const [partiesRes, balancesRes, currencyMap] = await Promise.all([
+    // ⚡ Wave 80: Single RPC call returns BOTH currency breakdown & base balances
+    // (fallback to fetchBalances() ONLY if legacy backend doesn't include base_balance).
+    const [partiesRes, currencyResult] = await Promise.all([
       fetchAllParties(companyId, typeFilter, branchId, type),
-      fetchBalances(),
-      fetchCurrencies(),
+      fetchCurrenciesSafe(),
     ]);
 
     if (partiesRes.error !== null) {
@@ -312,13 +351,19 @@ export const partiesApi = {
     const partiesData = partiesRes.data || [];
     if (partiesData.length === 0) return { data: [], error: null };
 
-    const balancesMap = new Map<string, Record<string, unknown>>();
-    if (balancesRes && !balancesRes.error && Array.isArray(balancesRes.data)) {
-      balancesRes.data.forEach(b => {
-        if (typeof b.party_id === 'string' && b.party_id.length > 0) {
-          balancesMap.set(b.party_id, b);
-        }
-      });
+    const { currencyMap } = currencyResult;
+    let balancesMap = currencyResult.derivedBalancesMap;
+
+    if (balancesMap === null) {
+      balancesMap = new Map<string, Record<string, unknown>>();
+      const balancesRes = await fetchBalances();
+      if (balancesRes && !balancesRes.error && Array.isArray(balancesRes.data)) {
+        balancesRes.data.forEach(b => {
+          if (typeof b.party_id === 'string' && b.party_id.length > 0) {
+            balancesMap!.set(b.party_id, b);
+          }
+        });
+      }
     }
 
     const mergedData = partiesData.map(p => {

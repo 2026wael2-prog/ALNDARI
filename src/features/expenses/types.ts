@@ -1,18 +1,26 @@
 export type ExpenseStatus = 'draft' | 'posted' | 'paid' | 'void';
 
+export type ExpenseCategoryGroup = 'rent' | 'payroll' | 'operating' | 'freight' | 'owner_draw';
+
 export interface ExpenseCategory {
   id: string;
   name: string;
   description?: string | null;
   is_system: boolean;
-  color?: string;
+  color?: string | null;
   account_id?: string | null;
+  branch_id?: string | null;
+  category_group?: ExpenseCategoryGroup | string;
+  default_amount?: number | null;
+  default_currency?: string | null;
+  is_archived?: boolean;
 }
 
 export interface Expense {
   id: string;
   category_id: string;
   category_name?: string;
+  category_group?: ExpenseCategoryGroup | string;
   voucher_number?: string | null;
   description: string;
   amount: number;
@@ -60,6 +68,7 @@ export interface ExpenseStats {
   totalExpenses: number;
   paidExpenses: number;
   pendingExpenses: number;
+  ownerDrawings?: number;
   categoriesCount: number;
   totalExpensesYER?: number;
   totalExpensesSAR?: number;

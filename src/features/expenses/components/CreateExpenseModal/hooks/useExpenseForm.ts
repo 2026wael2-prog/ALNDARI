@@ -37,6 +37,7 @@ export const useExpenseForm = (isOpen: boolean) => {
 
   const [newCatMode, setNewCatMode] = useState(false);
   const [newCatName, setNewCatName] = useState('');
+  const [newCatGroup, setNewCatGroup] = useState<'operating' | 'rent'>('operating');
   const [isManualRate, setIsManualRate] = useState(false);
 
   const initialCurrency = getInitialExpenseCurrency();
@@ -55,8 +56,25 @@ export const useExpenseForm = (isOpen: boolean) => {
 
   const { watch, setValue } = form;
   const selectedCurrency = watch('currency_code');
+  const selectedCategoryId = watch('category_id');
   const paymentMethod = watch('payment_method');
   const selectedPaymentAccountId = watch('payment_account_id');
+
+  // تعبئة المبلغ والعملة الافتراضيين تلقائياً عند اختيار فئة إيجار لها قيمة شهرية محددة (مثل إيجار غمدان 2000 ر.س)
+  useEffect(() => {
+    if (!isOpen || !selectedCategoryId || !Array.isArray(categories)) return;
+    const cat = categories.find(c => c.id === selectedCategoryId);
+    if (!cat) return;
+    if (cat.default_currency && cat.default_currency !== form.getValues('currency_code')) {
+      setValue('currency_code', cat.default_currency, { shouldValidate: true });
+    }
+    if (cat.default_amount && Number(cat.default_amount) > 0 && !form.getValues('amount')) {
+      setValue('amount', Number(cat.default_amount), { shouldValidate: true });
+    }
+    if (cat.category_group === 'rent' && !form.getValues('description')?.trim()) {
+      setValue('description', cat.name, { shouldValidate: false });
+    }
+  }, [isOpen, selectedCategoryId, categories, form, setValue]);
 
   // حفظ آخر عملة اختارها المستخدم تلقائياً
   useEffect(() => {
@@ -149,12 +167,16 @@ export const useExpenseForm = (isOpen: boolean) => {
 
   const handleAddCategory = () => {
     if (!newCatName.trim()) return;
-    addCategory(newCatName, {
-      onSuccess: () => {
-        setNewCatMode(false);
-        setNewCatName('');
-      },
-    });
+    addCategory(
+      { name: newCatName.trim(), categoryGroup: newCatGroup },
+      {
+        onSuccess: () => {
+          setNewCatMode(false);
+          setNewCatName('');
+          setNewCatGroup('operating');
+        },
+      }
+    );
   };
 
   return {
@@ -165,6 +187,8 @@ export const useExpenseForm = (isOpen: boolean) => {
     setNewCatMode,
     newCatName,
     setNewCatName,
+    newCatGroup,
+    setNewCatGroup,
     handleAddCategory,
     isAddingCategory,
     isManualRate,

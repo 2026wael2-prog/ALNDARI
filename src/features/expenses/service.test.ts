@@ -23,11 +23,24 @@ describe('expensesService.calculateStats', () => {
       totalExpenses: 0,
       paidExpenses: 0,
       pendingExpenses: 0,
+      ownerDrawings: 0,
       categoriesCount: 0,
       // تفصيل العملات الذي تُرجعه الدالة لدعم معيار تعدد العملات
       totalExpensesYER: 0,
       totalExpensesSAR: 0,
     });
+  });
+
+  it('isolates owner_draw entries from operating expenses', () => {
+    const expenses = [
+      makeExpense({ id: '1', category_id: 'cat-rent', category_group: 'rent', amount: 2000 }),
+      makeExpense({ id: '2', category_id: 'cat-draw', category_group: 'owner_draw', amount: 5000 }),
+    ];
+    const stats = expensesService.calculateStats(expenses);
+    expect(stats.totalExpenses).toBe(2000);
+    expect(stats.paidExpenses).toBe(2000);
+    expect(stats.ownerDrawings).toBe(5000);
+    expect(stats.categoriesCount).toBe(1);
   });
 
   it('counts posted + paid as paid and draft as pending', () => {

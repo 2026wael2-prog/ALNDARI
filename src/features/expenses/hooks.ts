@@ -27,29 +27,46 @@ export const useNextExpenseNumber = () => {
 export const useExpenseCategories = () => {
   const { user } = useAuthStore();
   const companyId = user?.company_id;
+  const { branchId } = useBranchFilter();
 
   return useQuery({
-    queryKey: ['expense_categories', companyId],
-    meta: buildQueryScopeMeta(companyId, null),
+    queryKey: ['expense_categories', companyId, branchId],
+    meta: buildQueryScopeMeta(companyId, branchId),
     queryFn: () =>
-      companyId ? expensesService.getExpenseCategories(companyId) : Promise.resolve([]),
+      companyId ? expensesService.getExpenseCategories(companyId, branchId) : Promise.resolve([]),
     enabled: !!companyId,
     staleTime: 5 * 60 * 1000,
     gcTime: 15 * 60 * 1000,
-    placeholderData: keepPreviousDataIfSameScope(companyId, null),
+    placeholderData: keepPreviousDataIfSameScope(companyId, branchId),
     select: data => (Array.isArray(data) ? data : []),
   });
 };
+
+export interface CreateExpenseCategoryInput {
+  name: string;
+  categoryGroup?: 'rent' | 'payroll' | 'operating' | 'freight' | 'owner_draw';
+  defaultAmount?: number | null;
+  defaultCurrency?: string | null;
+}
 
 export const useExpenseCategoryMutation = () => {
   const queryClient = useQueryClient();
   const { user } = useAuthStore();
   const { showToast } = useFeedbackStore();
+  const { branchId } = useBranchFilter();
 
   return useMutation({
-    mutationFn: async (name: string) => {
+    mutationFn: async (input: string | CreateExpenseCategoryInput) => {
       if (!user?.company_id) throw new Error('Authentication required');
-      return expensesService.createCategory(user.company_id, name);
+      if (typeof input === 'string') {
+        return expensesService.createCategory(user.company_id, input);
+      }
+      return expensesService.createCategory(user.company_id, input.name, {
+        branchId,
+        ...(input.categoryGroup !== undefined ? { categoryGroup: input.categoryGroup } : {}),
+        ...(input.defaultAmount !== undefined ? { defaultAmount: input.defaultAmount } : {}),
+        ...(input.defaultCurrency !== undefined ? { defaultCurrency: input.defaultCurrency } : {}),
+      });
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['expense_categories'] });

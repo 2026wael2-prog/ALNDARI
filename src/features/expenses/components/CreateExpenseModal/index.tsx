@@ -27,6 +27,8 @@ const CreateExpenseModal: React.FC<Props> = ({ isOpen, onClose, onSubmit, isSubm
     setNewCatMode,
     newCatName,
     setNewCatName,
+    newCatGroup,
+    setNewCatGroup,
     handleAddCategory,
     isAddingCategory,
     isManualRate,
@@ -139,11 +141,14 @@ const CreateExpenseModal: React.FC<Props> = ({ isOpen, onClose, onSubmit, isSubm
 
         <ExpenseCategorySection
           register={register}
-          categories={categories as any[]}
+          categories={categories || []}
+          selectedCategoryId={watch('category_id')}
           newCatMode={newCatMode}
           setNewCatMode={setNewCatMode}
           newCatName={newCatName}
           setNewCatName={setNewCatName}
+          newCatGroup={newCatGroup}
+          setNewCatGroup={setNewCatGroup}
           handleAddCategory={handleAddCategory}
           isAddingCategory={isAddingCategory}
         />

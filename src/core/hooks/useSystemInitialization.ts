@@ -104,10 +104,10 @@ export const useSystemInitialization = () => {
     };
   }, [user?.company_id, user?.branch_id]);
 
-  // 3. Global Keyboard Shortcuts
+  // 3. Global Keyboard Shortcuts (Ctrl+Shift+K for Command Palette so Ctrl+K / Ctrl+ك opens Customer Statement)
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         openPalette();
       }

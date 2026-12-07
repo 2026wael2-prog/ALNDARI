@@ -8,8 +8,9 @@ import { STORAGE_KEYS } from '../core/constants';
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
 
-// Feature flags
-export const AI_FEATURES_ENABLED = import.meta.env.VITE_ENABLE_AI_FEATURES === 'true';
+// Feature flags — enabled by default unless explicitly set to 'false' at build time;
+// runtime control is still enforced via system_platform_configs.feature_flags.ai_assistance.
+export const AI_FEATURES_ENABLED = import.meta.env.VITE_ENABLE_AI_FEATURES !== 'false';
 
 // ── Password-recovery intent ───────────────────────────────────────────────────
 // A recovery link arrives as "#access_token=…&type=recovery". supabase-js parses

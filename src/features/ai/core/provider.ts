@@ -149,6 +149,7 @@ export async function generateAIContent(
         temperature: options?.temperature ?? 0.1,
         maxTokens: options?.maxTokens ?? 1500,
         jsonMode: isJson,
+        taskType,
       },
     });
 
@@ -305,6 +306,7 @@ export async function generateMultimodalAIContent(
         temperature: options?.temperature ?? 0.05,
         maxTokens: options?.maxTokens ?? 8192,
         jsonMode: isJson,
+        taskType,
       },
     });
 

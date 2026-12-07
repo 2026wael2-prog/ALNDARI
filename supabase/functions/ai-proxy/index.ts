@@ -3,10 +3,6 @@ import { OpenAI } from 'https://esm.sh/openai@4.26.0';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
 import { buildCorsHeaders } from '../_shared/cors.ts';
 
-// CORS is resolved centrally (production allow-list + loopback dev origins).
-// Historically this file fell back to `ALLOWED_ORIGINS[0]` — a foreign project
-// URL — whenever the request came from an origin that was not listed (e.g.
-// http://localhost:8081), so the browser blocked every AI call in local dev.
 const corsHeaders = (origin: string | null) => buildCorsHeaders(origin);
 
 const ALLOWED_MODELS_BY_PROVIDER: Record<string, ReadonlySet<string>> = {
@@ -20,7 +16,6 @@ const ALLOWED_MODELS_BY_PROVIDER: Record<string, ReadonlySet<string>> = {
   ]),
 };
 
-// Validate required fields
 function validateRequest(body: any) {
   const { prompt, messages } = body;
   if (!prompt && (!messages || messages.length === 0)) {
@@ -35,30 +30,45 @@ function validateRequest(body: any) {
   return { valid: true };
 }
 
-// ── Rate limiting (DB-backed, atomic) ───────────────────────────────────────
-// Limits AI proxy usage per authenticated user so a compromised/abusive token
-// cannot drain the company's OpenRouter/DeepSeek balance.
-//
-// Implementation: single atomic RPC `check_rate_limit` (SECURITY DEFINER,
-// baseline_functions.sql) over api_rate_limits, which carries a UNIQUE index
-// on (company_id, endpoint). Concurrency-safe: two simultaneous requests can
-// never both pass — a race on the first insert violates the unique constraint
-// and surfaces here as an error, i.e. it fails CLOSED by construction.
-//
-// Per-user bucketing: the endpoint key encodes the user id, so each user gets
-// an isolated counter under their company row.
-const RATE_LIMIT = { maxRequests: 10, windowSeconds: 60 }; // 10 req / user / minute
+function hasMultimodalImages(messages: unknown[]): boolean {
+  return messages.some(m => {
+    if (!m || typeof m !== 'object') return false;
+    const content = (m as { content?: unknown }).content;
+    return (
+      Array.isArray(content) &&
+      content.some(
+        part =>
+          part &&
+          typeof part === 'object' &&
+          (part as { type?: unknown }).type === 'image_url'
+      )
+    );
+  });
+}
+
+function estimateCostUsd(model: string, promptTokens: number, completionTokens: number): number {
+  const m = model.toLowerCase();
+  if (m.includes('gemini-2.5-pro')) {
+    return Number(((promptTokens * 1.25 + completionTokens * 10) / 1_000_000).toFixed(6));
+  }
+  if (m.includes('gemini-2.5-flash') || m.includes('gemini-2.0-flash')) {
+    return Number(((promptTokens * 0.15 + completionTokens * 0.6) / 1_000_000).toFixed(6));
+  }
+  if (m.includes('deepseek')) {
+    return Number(((promptTokens * 0.14 + completionTokens * 0.28) / 1_000_000).toFixed(6));
+  }
+  return Number(((promptTokens * 2.5 + completionTokens * 10) / 1_000_000).toFixed(6));
+}
+
+const RATE_LIMIT = { maxRequests: 10, windowSeconds: 60 };
 
 type UserScopedClient = ReturnType<typeof createClient>;
 
-async function checkRateLimit(
+async function resolveCompanyAndRateLimit(
   userId: string,
   supabase: UserScopedClient
-): Promise<{ allowed: boolean; retryAfterSec?: number }> {
+): Promise<{ allowed: boolean; companyId?: string; retryAfterSec?: number }> {
   try {
-    // Resolve the caller's company deterministically (RLS: users only see
-    // their own memberships). Ordered so multi-company users always hit the
-    // same bucket.
     const { data: roles, error: rolesError } = await supabase
       .from('user_company_roles')
       .select('company_id')
@@ -69,11 +79,9 @@ async function checkRateLimit(
 
     const companyId: string | undefined = roles?.[0]?.company_id;
     if (!companyId) {
-      // No company membership → nothing to bill against → deny (fail-closed).
       return { allowed: false, retryAfterSec: RATE_LIMIT.windowSeconds };
     }
 
-    // Atomic allow/deny + increment in one round-trip.
     const { data: allowed, error: rpcError } = await supabase.rpc('check_rate_limit', {
       p_company_id: companyId,
       p_endpoint: `ai_proxy:user:${userId}`,
@@ -83,14 +91,40 @@ async function checkRateLimit(
     if (rpcError) throw rpcError;
 
     if (allowed !== true) {
-      return { allowed: false, retryAfterSec: RATE_LIMIT.windowSeconds };
+      return { allowed: false, companyId, retryAfterSec: RATE_LIMIT.windowSeconds };
     }
-    return { allowed: true };
+    return { allowed: true, companyId };
   } catch (e) {
-    // Any infra failure (RPC missing, DB down, RLS change) must NOT silently
-    // drain the AI balance — fail CLOSED and log for observability.
     console.error('[RateLimit] atomic check failed (fail-CLOSED)', e);
     return { allowed: false, retryAfterSec: RATE_LIMIT.windowSeconds };
+  }
+}
+
+async function logUsageBestEffort(
+  supabaseUrl: string,
+  userClient: UserScopedClient,
+  payload: {
+    company_id: string;
+    user_id: string;
+    model: string;
+    task_type: string;
+    prompt_tokens?: number;
+    completion_tokens?: number;
+    total_tokens?: number;
+    latency_ms: number;
+    cost_estimate?: number;
+    is_success: boolean;
+    error_type?: string | null;
+  }
+): Promise<void> {
+  try {
+    const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    const dbClient = serviceKey
+      ? createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } })
+      : userClient;
+    await dbClient.from('ai_usage_logs').insert(payload);
+  } catch (err) {
+    console.warn('[ai-proxy] Failed to persist ai_usage_logs row:', err);
   }
 }
 
@@ -98,13 +132,13 @@ serve(async req => {
   const origin = req.headers.get('Origin');
   const headers = corsHeaders(origin);
 
-  // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers });
   }
 
+  const reqStart = Date.now();
+
   try {
-    // 1. Verify Authentication using Supabase Auth
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
       return new Response(
@@ -112,26 +146,19 @@ serve(async req => {
           error: 'Unauthorized: Missing Authorization header',
           code: 'AUTH_MISSING',
         }),
-        {
-          status: 401,
-          headers: { ...headers, 'Content-Type': 'application/json' },
-        }
+        { status: 401, headers: { ...headers, 'Content-Type': 'application/json' } }
       );
     }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
     const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY');
-
     if (!supabaseUrl || !supabaseAnonKey) {
       return new Response(
         JSON.stringify({
           error: 'Server Error: Supabase configuration missing',
           code: 'CONFIG_ERROR',
         }),
-        {
-          status: 500,
-          headers: { ...headers, 'Content-Type': 'application/json' },
-        }
+        { status: 500, headers: { ...headers, 'Content-Type': 'application/json' } }
       );
     }
 
@@ -147,62 +174,39 @@ serve(async req => {
 
     if (authError || !user) {
       return new Response(
-        JSON.stringify({
-          error: 'Unauthorized: Invalid token',
-          code: 'AUTH_INVALID',
-        }),
-        {
-          status: 401,
-          headers: { ...headers, 'Content-Type': 'application/json' },
-        }
+        JSON.stringify({ error: 'Unauthorized: Invalid token', code: 'AUTH_INVALID' }),
+        { status: 401, headers: { ...headers, 'Content-Type': 'application/json' } }
       );
     }
 
-    // 1b. Rate limit per user (atomic, DB-backed, fail-closed)
-    const rate = await checkRateLimit(user.id, supabase);
-    if (!rate.allowed) {
+    const rate = await resolveCompanyAndRateLimit(user.id, supabase);
+    if (!rate.allowed || !rate.companyId) {
       return new Response(
         JSON.stringify({
           error: 'Rate limit exceeded. Please wait and try again.',
           code: 'RATE_LIMIT',
           retry_after_sec: rate.retryAfterSec,
         }),
-        {
-          status: 429,
-          headers: { ...headers, 'Content-Type': 'application/json' },
-        }
+        { status: 429, headers: { ...headers, 'Content-Type': 'application/json' } }
       );
     }
+    const companyId = rate.companyId;
 
-    // 2. Parse Request Body
-    let body;
+    let body: any;
     try {
       body = await req.json();
-    } catch (e) {
+    } catch {
       return new Response(
-        JSON.stringify({
-          error: 'Invalid JSON in request body',
-          code: 'INVALID_BODY',
-        }),
-        {
-          status: 400,
-          headers: { ...headers, 'Content-Type': 'application/json' },
-        }
+        JSON.stringify({ error: 'Invalid JSON in request body', code: 'INVALID_BODY' }),
+        { status: 400, headers: { ...headers, 'Content-Type': 'application/json' } }
       );
     }
 
-    // 3. Validate Request
     const validation = validateRequest(body);
     if (!validation.valid) {
       return new Response(
-        JSON.stringify({
-          error: validation.error,
-          code: 'VALIDATION_ERROR',
-        }),
-        {
-          status: 400,
-          headers: { ...headers, 'Content-Type': 'application/json' },
-        }
+        JSON.stringify({ error: validation.error, code: 'VALIDATION_ERROR' }),
+        { status: 400, headers: { ...headers, 'Content-Type': 'application/json' } }
       );
     }
 
@@ -215,8 +219,23 @@ serve(async req => {
       maxTokens,
       jsonMode,
       provider,
+      taskType,
     } = body;
-    const selectedProvider = typeof provider === 'string' && provider.trim() ? provider.trim() : 'openrouter';
+
+    const safeTaskType =
+      typeof taskType === 'string' && taskType.trim() ? taskType.trim().slice(0, 80) : 'general';
+
+    const finalMessages: any[] = Array.isArray(messages) ? [...messages] : [];
+    if (prompt) {
+      if (systemInstruction) {
+        finalMessages.push({ role: 'system', content: systemInstruction });
+      }
+      finalMessages.push({ role: 'user', content: prompt });
+    }
+    const isMultimodal = hasMultimodalImages(finalMessages);
+
+    let selectedProvider =
+      typeof provider === 'string' && provider.trim() ? provider.trim() : 'openrouter';
     if (!Object.hasOwn(ALLOWED_MODELS_BY_PROVIDER, selectedProvider)) {
       return new Response(
         JSON.stringify({ error: 'Unsupported AI provider', code: 'PROVIDER_NOT_ALLOWED' }),
@@ -224,62 +243,53 @@ serve(async req => {
       );
     }
 
-    // 4. Setup AI Client based on provider
-    let apiKey: string | undefined;
-    let baseURL: string;
-    let defaultHeaders: Record<string, string> = {};
+    const deepseekKey = Deno.env.get('DEEPSEEK_API_KEY');
+    const openrouterKey = Deno.env.get('OPENROUTER_API_KEY');
 
-    if (selectedProvider === 'deepseek') {
-      apiKey = Deno.env.get('DEEPSEEK_API_KEY');
-      if (!apiKey) {
-        return new Response(
-          JSON.stringify({
-            error: 'Server Error: DEEPSEEK_API_KEY not configured',
-            code: 'CONFIG_ERROR',
-          }),
-          { status: 500, headers: { ...headers, 'Content-Type': 'application/json' } }
-        );
-      }
-      baseURL = 'https://api.deepseek.com/v1';
-    } else {
-      // Default: OpenRouter
-      apiKey = Deno.env.get('OPENROUTER_API_KEY');
-      if (!apiKey) {
-        return new Response(
-          JSON.stringify({
-            error: 'Server Error: OPENROUTER_API_KEY not configured',
-            code: 'CONFIG_ERROR',
-          }),
-          { status: 500, headers: { ...headers, 'Content-Type': 'application/json' } }
-        );
-      }
-      baseURL = 'https://openrouter.ai/api/v1';
-      defaultHeaders = {
-        'HTTP-Referer': 'https://alzhra-erp.vercel.app',
-        'X-Title': 'Al Zhra ERP Secure Proxy',
-      };
+    // Automatic Provider Fallback when one provider key is missing (never downgrade multimodal to text-only deepseek)
+    let requestedModel = typeof model === 'string' ? model.trim() : '';
+    if (selectedProvider === 'deepseek' && !deepseekKey && openrouterKey) {
+      selectedProvider = 'openrouter';
+      requestedModel = 'google/gemini-2.5-flash';
+    } else if (selectedProvider === 'openrouter' && !openrouterKey && deepseekKey && !isMultimodal) {
+      selectedProvider = 'deepseek';
+      requestedModel = 'deepseek-chat';
     }
 
-    const openai = new OpenAI({
-      apiKey: apiKey,
-      baseURL,
-      defaultHeaders,
-    });
-
-    // 5. Construct Messages
-    const finalMessages = messages || [];
-    if (prompt) {
-      if (systemInstruction) {
-        finalMessages.push({ role: 'system', content: systemInstruction });
-      }
-      finalMessages.push({ role: 'user', content: prompt });
+    const apiKey = selectedProvider === 'deepseek' ? deepseekKey : openrouterKey;
+    if (!apiKey) {
+      await logUsageBestEffort(supabaseUrl, supabase, {
+        company_id: companyId,
+        user_id: user.id,
+        model: requestedModel || selectedProvider,
+        task_type: safeTaskType,
+        latency_ms: Date.now() - reqStart,
+        is_success: false,
+        error_type: 'CONFIG_ERROR',
+      });
+      return new Response(
+        JSON.stringify({
+          error: `Server Error: ${selectedProvider.toUpperCase()}_API_KEY not configured`,
+          code: 'CONFIG_ERROR',
+        }),
+        { status: 500, headers: { ...headers, 'Content-Type': 'application/json' } }
+      );
     }
 
-    const allowedSet = Object.hasOwn(ALLOWED_MODELS_BY_PROVIDER, selectedProvider)
-      ? ALLOWED_MODELS_BY_PROVIDER[selectedProvider]!
-      : ALLOWED_MODELS_BY_PROVIDER.openrouter!;
+    const baseURL =
+      selectedProvider === 'deepseek'
+        ? 'https://api.deepseek.com/v1'
+        : 'https://openrouter.ai/api/v1';
+    const defaultHeaders: Record<string, string> =
+      selectedProvider === 'openrouter'
+        ? {
+            'HTTP-Referer': 'https://alzhra-erp.vercel.app',
+            'X-Title': 'Al Zhra ERP Secure Proxy',
+          }
+        : {};
+
+    const allowedSet = ALLOWED_MODELS_BY_PROVIDER[selectedProvider]!;
     const defaultModel = selectedProvider === 'deepseek' ? 'deepseek-chat' : 'google/gemini-2.5-flash';
-    const requestedModel = typeof model === 'string' ? model.trim() : '';
     if (requestedModel && !allowedSet.has(requestedModel)) {
       return new Response(
         JSON.stringify({ error: 'Model is not permitted', code: 'MODEL_NOT_ALLOWED' }),
@@ -288,12 +298,10 @@ serve(async req => {
     }
     const safeModel = requestedModel || defaultModel;
 
-    // 6. Execute AI Generation with timeout
+    const openai = new OpenAI({ apiKey, baseURL, defaultHeaders });
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 60000);
 
-    // [AUDIT FIX 20] Enforce server-side token & temperature bounds to prevent budget abuse
-    // Allow up to 8192 tokens for large structured multimodal invoice extractions (50+ line items)
     const safeMaxTokens = Math.min(Math.max(Math.floor(Number(maxTokens) || 1500), 64), 8192);
     const safeTemperature = Math.min(Math.max(Number(temperature ?? 0.1), 0), 1.5);
 
@@ -311,6 +319,25 @@ serve(async req => {
 
       clearTimeout(timeoutId);
 
+      const usage = response?.usage;
+      const promptTokens = usage?.prompt_tokens ?? 0;
+      const completionTokens = usage?.completion_tokens ?? 0;
+      const totalTokens = usage?.total_tokens ?? promptTokens + completionTokens;
+
+      await logUsageBestEffort(supabaseUrl, supabase, {
+        company_id: companyId,
+        user_id: user.id,
+        model: safeModel,
+        task_type: safeTaskType,
+        prompt_tokens: promptTokens,
+        completion_tokens: completionTokens,
+        total_tokens: totalTokens,
+        latency_ms: Date.now() - reqStart,
+        cost_estimate: estimateCostUsd(safeModel, promptTokens, completionTokens),
+        is_success: true,
+        error_type: null,
+      });
+
       return new Response(JSON.stringify(response), {
         status: 200,
         headers: { ...headers, 'Content-Type': 'application/json' },
@@ -318,7 +345,23 @@ serve(async req => {
     } catch (error: any) {
       clearTimeout(timeoutId);
 
-      // Handle specific OpenRouter errors
+      const errCode =
+        error.status === 402
+          ? 'INSUFFICIENT_FUNDS'
+          : error.status === 429
+            ? 'RATE_LIMIT'
+            : 'UPSTREAM_ERROR';
+
+      await logUsageBestEffort(supabaseUrl, supabase, {
+        company_id: companyId,
+        user_id: user.id,
+        model: safeModel,
+        task_type: safeTaskType,
+        latency_ms: Date.now() - reqStart,
+        is_success: false,
+        error_type: errCode,
+      });
+
       if (error.status === 402) {
         return new Response(
           JSON.stringify({
@@ -326,10 +369,7 @@ serve(async req => {
             code: 'INSUFFICIENT_FUNDS',
             details: error.message,
           }),
-          {
-            status: 402,
-            headers: { ...headers, 'Content-Type': 'application/json' },
-          }
+          { status: 402, headers: { ...headers, 'Content-Type': 'application/json' } }
         );
       }
 
@@ -340,10 +380,7 @@ serve(async req => {
             code: 'RATE_LIMIT',
             details: error.message,
           }),
-          {
-            status: 429,
-            headers: { ...headers, 'Content-Type': 'application/json' },
-          }
+          { status: 429, headers: { ...headers, 'Content-Type': 'application/json' } }
         );
       }
 
@@ -357,10 +394,7 @@ serve(async req => {
         code: 'INTERNAL_ERROR',
         timestamp: new Date().toISOString(),
       }),
-      {
-        status: 500,
-        headers: { ...headers, 'Content-Type': 'application/json' },
-      }
+      { status: 500, headers: { ...headers, 'Content-Type': 'application/json' } }
     );
   }
 });

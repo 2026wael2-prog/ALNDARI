@@ -10,6 +10,7 @@
 
 import { logger } from '../../core/utils/logger';
 import { generateAIContent } from './core/provider';
+import { useFeedbackStore } from '../feedback/store';
 
 /** System role that forces the model to reply with JSON only. */
 const SYSTEM_ROLE =
@@ -52,9 +53,17 @@ function parseAiJson<T>(content: string): T | null {
 
 import { getLocalCrossSellSuggestions } from './automotiveCrossSell';
 
+let lastAiErrorMessage: string | null = null;
+let lastAiToastAt = 0;
+
+export function getLastAiError(): string | null {
+  return lastAiErrorMessage;
+}
+
 /**
- * Invoke the AI proxy and parse the JSON result. Any failure (disabled flag,
- * missing key, malformed JSON, network) returns null — the caller falls back.
+ * Invoke the AI proxy and parse the JSON result. Surfaces actionable configuration/credit/auth
+ * errors once via toast (debounced) so failures are never silently hidden, while returning
+ * null so call sites gracefully apply safe defaults.
  */
 async function callAI<T>(taskType: string, prompt: string): Promise<T | null> {
   try {
@@ -62,9 +71,23 @@ async function callAI<T>(taskType: string, prompt: string): Promise<T | null> {
       jsonMode: true,
       taskType,
     });
+    lastAiErrorMessage = null;
     return parseAiJson<T>(content);
   } catch (err) {
-    logger.info('aiService', `AI ${taskType} unavailable, applying safe fallback`, err);
+    const msg = err instanceof Error ? err.message : String(err);
+    lastAiErrorMessage = msg;
+    logger.warn('aiService', `AI ${taskType} unavailable, applying safe fallback`, err);
+
+    const isActionable =
+      msg.includes('معطلة') ||
+      msg.includes('رصيد') ||
+      msg.includes('غير مُكوّن') ||
+      msg.includes('الحد المسموح');
+    const now = Date.now();
+    if (isActionable && now - lastAiToastAt > 15_000) {
+      lastAiToastAt = now;
+      useFeedbackStore.getState().showToast(msg, 'warning');
+    }
     return null;
   }
 }

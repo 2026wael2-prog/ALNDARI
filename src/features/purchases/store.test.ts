@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { usePurchaseStore } from './store';
+import { distributePurchaseInvoiceDiscount, usePurchaseStore } from './store';
 import { useDiscountStore } from '../settings/taxDiscountStore';
 
 describe('Purchases Store Logic', () => {
@@ -264,5 +264,52 @@ describe('Purchases Store Logic', () => {
     // Attempting to set exchangeRate while in SAR must be forced to 1
     usePurchaseStore.getState().setMetadata('exchangeRate', 500);
     expect(usePurchaseStore.getState().exchangeRate).toBe(1);
+  });
+
+  it('applies invoice-level discount immediately and distributes it cleanly across items', () => {
+    usePurchaseStore.setState({
+      items: [
+        {
+          id: '1',
+          productId: 'p1',
+          sku: 'S1',
+          partNumber: '',
+          brand: '',
+          name: 'صنف 1',
+          quantity: 2,
+          costPrice: 100,
+          discount: 0,
+        },
+        {
+          id: '2',
+          productId: 'p2',
+          sku: 'S2',
+          partNumber: '',
+          brand: '',
+          name: 'صنف 2',
+          quantity: 1,
+          costPrice: 100,
+          discount: 0,
+        },
+      ],
+    });
+    usePurchaseStore.getState().setMetadata('invoiceDiscount', 30);
+    const { totals, items, invoiceDiscount } = usePurchaseStore.getState();
+    expect(invoiceDiscount).toBe(30);
+    expect(totals.subTotal).toBe(300);
+    expect(totals.totalDiscount).toBe(30);
+    expect(totals.grandTotal).toBe(270);
+
+    const distributed = distributePurchaseInvoiceDiscount(items, invoiceDiscount, false);
+    expect(distributed[0]?.effectiveDiscount).toBe(20);
+    expect(distributed[1]?.effectiveDiscount).toBe(10);
+
+    // Clamps invoice discount if larger than subtotal
+    usePurchaseStore.getState().setMetadata('invoiceDiscount', 500);
+    expect(usePurchaseStore.getState().totals.totalDiscount).toBe(300);
+    expect(usePurchaseStore.getState().totals.grandTotal).toBe(0);
+
+    usePurchaseStore.getState().resetCart();
+    expect(usePurchaseStore.getState().invoiceDiscount).toBe(0);
   });
 });

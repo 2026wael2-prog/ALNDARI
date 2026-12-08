@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, ArrowRightLeft, HandCoins, Wallet } from 'lucide-react';
+import { AlertTriangle, ArrowRightLeft, HandCoins, Tag, Wallet, X } from 'lucide-react';
 import { cn, formatCurrency, toBaseCurrency } from '../../../../core/utils';
 import type { PurchaseStoreState } from './purchaseValidation';
 import { CalculatorInput } from '@/ui/common/CalculatorInput';
@@ -8,11 +8,13 @@ interface PurchaseTotalsSectionProps {
   totals: PurchaseStoreState['totals'];
   invoiceType: 'cash' | 'credit';
   paidAmount: number;
+  invoiceDiscount?: number | undefined;
   currency: string;
   exchangeRate?: number | undefined;
   notes?: string | undefined;
   onNotesChange?: ((value: string) => void) | undefined;
   onPaidAmountChange: (value: number) => void;
+  onInvoiceDiscountChange?: ((value: number) => void) | undefined;
   onSwitchToYER?: (() => void) | undefined;
 }
 
@@ -23,11 +25,13 @@ export const PurchaseTotalsSection: React.FC<PurchaseTotalsSectionProps> = ({
   totals,
   invoiceType,
   paidAmount,
+  invoiceDiscount = 0,
   currency,
   exchangeRate = 1,
   notes = '',
   onNotesChange,
   onPaidAmountChange,
+  onInvoiceDiscountChange,
   onSwitchToYER,
 }) => {
   const isForeign = currency !== 'SAR';
@@ -185,12 +189,51 @@ export const PurchaseTotalsSection: React.FC<PurchaseTotalsSectionProps> = ({
               </span>
             </div>
             <div className="border-b p-2.5 text-right dark:border-slate-800 sm:p-3.5">
-              <span className="block text-[11px] font-bold uppercase tracking-widest text-gray-400">
-                إجمالي الخصم
-              </span>
-              <span dir="ltr" className="font-mono text-sm font-extrabold text-rose-500 sm:text-base">
-                {formatCurrency(totals.totalDiscount, currency)}
-              </span>
+              <div className="flex items-center justify-between gap-1">
+                <span className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-widest text-rose-600 dark:text-rose-400">
+                  <Tag size={11} />
+                  خصم الفاتورة
+                </span>
+                {invoiceDiscount > 0 && onInvoiceDiscountChange && (
+                  <button
+                    type="button"
+                    onClick={() => onInvoiceDiscountChange(0)}
+                    title="إلغاء الخصم"
+                    className="inline-flex items-center gap-0.5 rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 transition-colors hover:bg-rose-200 dark:bg-rose-950/60 dark:text-rose-300"
+                  >
+                    <X size={10} />
+                    مسح
+                  </button>
+                )}
+              </div>
+              {onInvoiceDiscountChange ? (
+                <div className="relative mt-1">
+                  <CalculatorInput
+                    value={invoiceDiscount || 0}
+                    onValueChange={val => {
+                      const clamped = Math.min(Math.max(0, val), Math.max(0, totals.subTotal));
+                      onInvoiceDiscountChange(clamped);
+                    }}
+                    showKeypadToggle={true}
+                    compact={true}
+                    allowNegative={false}
+                    placeholder="0.00"
+                    className="w-full rounded-lg border border-rose-300/80 bg-rose-50/40 py-1 pl-8 pr-11 font-mono text-sm font-extrabold text-rose-600 outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 dark:border-rose-800/70 dark:bg-rose-950/20 dark:text-rose-300"
+                  />
+                  <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-rose-400">
+                    {currency}
+                  </span>
+                </div>
+              ) : (
+                <span dir="ltr" className="font-mono text-sm font-extrabold text-rose-500 sm:text-base">
+                  {formatCurrency(totals.totalDiscount, currency)}
+                </span>
+              )}
+              {totals.totalDiscount > invoiceDiscount + 0.005 && (
+                <span className="mt-0.5 block font-mono text-[10px] font-bold text-rose-500/90">
+                  الإجمالي مع خصم الأصناف: {formatCurrency(totals.totalDiscount, currency)}
+                </span>
+              )}
             </div>
           </div>
           <div className="group relative flex flex-1 flex-col justify-between overflow-hidden bg-slate-950 p-4 text-white sm:p-6">

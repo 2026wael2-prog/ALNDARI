@@ -6,7 +6,8 @@ import { purchasesService } from '../service';
 import { useAuthStore } from '../../auth/store';
 import { useBranchFilter } from '../../branches/hooks/useBranchFilter';
 import { formatCurrency } from '@/core/utils';
-import { usePurchaseStore } from '../store';
+import { distributePurchaseInvoiceDiscount, usePurchaseStore } from '../store';
+import { useDiscountStore } from '../../settings/taxDiscountStore';
 import { useCreatePurchase, usePurchaseDetails } from '../hooks';
 import { useCompany } from '../../settings/hooks';
 import { useSettingsStore } from '../../settings/settingsStore';
@@ -50,12 +51,15 @@ const CreatePurchaseModal: React.FC<Props> = ({ onSuccess }) => {
     invoiceType,
     cashboxId,
     paidAmount,
+    invoiceDiscount,
+    showDiscount,
     warehouseId,
     notes,
     currency,
     exchangeRate,
     setMetadata,
   } = usePurchaseStore();
+  const { discountEnabled } = useDiscountStore();
   const { mutate: createPurchase, isPending } = useCreatePurchase();
   const { invoice: invoiceSettings } = useSettingsStore();
   const { showToast } = useFeedbackStore();
@@ -193,7 +197,11 @@ const CreatePurchaseModal: React.FC<Props> = ({ onSuccess }) => {
 
   const executeConfirm = useCallback((): void => {
     if (!supplier || isPending) return;
-    const validItems = filterValidPurchaseItems(items);
+    const validItems = distributePurchaseInvoiceDiscount(
+      filterValidPurchaseItems(items),
+      invoiceDiscount,
+      discountEnabled && showDiscount
+    );
     const primaryWh =
       (rawWarehouses ?? []).find(w => w.is_primary) ?? (rawWarehouses ?? [])[0];
     const effectiveWarehouseId =
@@ -214,9 +222,9 @@ const CreatePurchaseModal: React.FC<Props> = ({ onSuccess }) => {
           brand: item.brand,
           quantity: item.quantity,
           costPrice: item.costPrice,
-          discount: item.discount,
+          discount: item.effectiveDiscount,
           warehouseId: effectiveWarehouseId,
-          total: Math.max(0, item.quantity * item.costPrice - item.discount),
+          total: Math.max(0, item.quantity * item.costPrice - item.effectiveDiscount),
         })),
         status: 'posted',
         notes: hasText(notes.trim()) ? notes.trim() : undefined,
@@ -238,7 +246,9 @@ const CreatePurchaseModal: React.FC<Props> = ({ onSuccess }) => {
     cashboxId,
     createPurchase,
     currency,
+    discountEnabled,
     exchangeRate,
+    invoiceDiscount,
     invoiceNumber,
     invoiceType,
     isPending,
@@ -249,6 +259,7 @@ const CreatePurchaseModal: React.FC<Props> = ({ onSuccess }) => {
     paidAmount,
     rawWarehouses,
     resetCart,
+    showDiscount,
     supplier,
     warehouseId,
   ]);
@@ -262,15 +273,21 @@ const CreatePurchaseModal: React.FC<Props> = ({ onSuccess }) => {
     rawWarehouses as Array<{ id: string; name_ar: string }> | undefined
   )?.find(w => w.id === warehouseId);
 
-  const confirmationItems = filterValidPurchaseItems(items).map(item => ({
+  const distributedItems = distributePurchaseInvoiceDiscount(
+    filterValidPurchaseItems(items),
+    invoiceDiscount,
+    discountEnabled && showDiscount
+  );
+
+  const confirmationItems = distributedItems.map(item => ({
     name: item.name,
     sku: item.sku,
     partNumber: item.partNumber,
     brand: item.brand,
     quantity: item.quantity,
     price: item.costPrice,
-    discount: item.discount,
-    total: Math.max(0, item.quantity * item.costPrice - item.discount),
+    discount: item.effectiveDiscount,
+    total: Math.max(0, item.quantity * item.costPrice - item.effectiveDiscount),
   }));
 
   const draftPrintInvoice: PurchasePrintInvoice = {
@@ -279,12 +296,12 @@ const CreatePurchaseModal: React.FC<Props> = ({ onSuccess }) => {
     due_date: null,
     type: 'purchase',
     party: supplier ? { name: supplier.name, phone: null, address: null } : null,
-    invoice_items: filterValidPurchaseItems(items).map((item, idx) => ({
+    invoice_items: distributedItems.map((item, idx) => ({
       id: item.productId || String(idx + 1),
       description: item.name,
       quantity: item.quantity,
       unit_price: item.costPrice,
-      total: Math.max(0, item.quantity * item.costPrice - item.discount),
+      total: Math.max(0, item.quantity * item.costPrice - item.effectiveDiscount),
       product: {
         name_ar: item.name,
         sku: item.sku || null,
@@ -439,6 +456,7 @@ const CreatePurchaseModal: React.FC<Props> = ({ onSuccess }) => {
               totals={totals}
               invoiceType={invoiceType}
               paidAmount={paidAmount}
+              invoiceDiscount={invoiceDiscount}
               currency={currency}
               exchangeRate={exchangeRate}
               notes={notes}
@@ -447,6 +465,9 @@ const CreatePurchaseModal: React.FC<Props> = ({ onSuccess }) => {
               }}
               onPaidAmountChange={val => {
                 setMetadata('paidAmount', val);
+              }}
+              onInvoiceDiscountChange={val => {
+                setMetadata('invoiceDiscount', val);
               }}
               onSwitchToYER={() => {
                 setMetadata('currency', 'YER');

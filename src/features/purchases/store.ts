@@ -36,6 +36,7 @@ interface PurchaseState {
   invoiceType: 'cash' | 'credit';
   cashboxId: string;
   paidAmount: number;
+  invoiceDiscount: number;
   notes: string;
   showDiscount: boolean;
   initializeItems: (count: number) => void;
@@ -256,15 +257,20 @@ const createCalculationActions = (set: PurchaseStoreSet): PurchaseCalculationAct
     const { discountEnabled } = useDiscountStore.getState();
     set(state => {
       let subTotal = 0;
-      let totalDiscount = 0;
-      let rawGrandTotal = 0;
+      let lineDiscountTotal = 0;
       state.items.forEach(item => {
         const sub = item.quantity * item.costPrice;
-        const discount = discountEnabled && state.showDiscount ? item.discount : 0;
+        const discount = discountEnabled && state.showDiscount ? Math.max(0, item.discount || 0) : 0;
         subTotal += sub;
-        totalDiscount += discount;
-        rawGrandTotal += sub - discount;
+        lineDiscountTotal += Math.min(sub, discount);
       });
+      const remainingAfterLineDiscount = Math.max(0, subTotal - lineDiscountTotal);
+      const effectiveInvoiceDiscount = Math.min(
+        Math.max(0, state.invoiceDiscount || 0),
+        remainingAfterLineDiscount
+      );
+      const totalDiscount = lineDiscountTotal + effectiveInvoiceDiscount;
+      const rawGrandTotal = Math.max(0, subTotal - totalDiscount);
       // تقريب مالي صارم لمنع كسور الفاصلة العائمة
       const grandTotal = Math.round(rawGrandTotal * 100) / 100;
       const roundedSubTotal = Math.round(subTotal * 100) / 100;
@@ -273,6 +279,54 @@ const createCalculationActions = (set: PurchaseStoreSet): PurchaseCalculationAct
     });
   },
 });
+
+/**
+ * Distributes an invoice-level purchase discount proportionally across valid items
+ * so that SUM(item.discount) matches (lineDiscounts + invoiceDiscount) to the exact cent.
+ */
+export const distributePurchaseInvoiceDiscount = (
+  items: PurchaseInvoiceItem[],
+  invoiceDiscount: number,
+  includeLineDiscounts: boolean
+): Array<PurchaseInvoiceItem & { effectiveDiscount: number }> => {
+  const baseRows = items.map(item => {
+    const gross = Math.max(0, (item.quantity || 0) * (item.costPrice || 0));
+    const lineDisc = includeLineDiscounts ? Math.min(gross, Math.max(0, item.discount || 0)) : 0;
+    const netBeforeInv = Math.max(0, gross - lineDisc);
+    return { item, lineDisc, netBeforeInv };
+  });
+
+  const totalNet = baseRows.reduce((sum, r) => sum + r.netBeforeInv, 0);
+  const clampedInvDiscount = Math.min(Math.max(0, Number(invoiceDiscount) || 0), totalNet);
+
+  if (clampedInvDiscount <= 0 || totalNet <= 0) {
+    return baseRows.map(r => ({
+      ...r.item,
+      effectiveDiscount: Math.round(r.lineDisc * 100) / 100,
+    }));
+  }
+
+  let allocated = 0;
+  const lastPositiveIdx = baseRows.reduce(
+    (last, r, idx) => (r.netBeforeInv > 0 ? idx : last),
+    -1
+  );
+
+  return baseRows.map((r, idx) => {
+    if (r.netBeforeInv <= 0) {
+      return { ...r.item, effectiveDiscount: Math.round(r.lineDisc * 100) / 100 };
+    }
+    let extra = 0;
+    if (idx === lastPositiveIdx) {
+      extra = Math.round((clampedInvDiscount - allocated) * 100) / 100;
+    } else {
+      extra = Math.round(((r.netBeforeInv / totalNet) * clampedInvDiscount) * 100) / 100;
+      allocated = Math.round((allocated + extra) * 100) / 100;
+    }
+    const effectiveDiscount = Math.round((r.lineDisc + Math.max(0, extra)) * 100) / 100;
+    return { ...r.item, effectiveDiscount };
+  });
+};
 
 const STRING_METADATA_FIELDS = new Set([
   'invoiceNumber',
@@ -303,6 +357,9 @@ const buildMetadataPatch = (
   if (field === 'paidAmount') {
     return { paidAmount: Math.max(0, readNumber(value)) };
   }
+  if (field === 'invoiceDiscount') {
+    return { invoiceDiscount: Math.max(0, readNumber(value)) };
+  }
   return null;
 };
 
@@ -315,7 +372,12 @@ const createMetadataActions = (
   },
   setMetadata: (field, value) => {
     const patch = buildMetadataPatch(field, value, get().currency);
-    if (patch !== null) set(patch);
+    if (patch !== null) {
+      set(patch);
+      if (field === 'invoiceDiscount') {
+        get().calculateTotals();
+      }
+    }
   },
   toggleColumn: _field => {
     set(state => ({ showDiscount: !state.showDiscount }));
@@ -332,6 +394,7 @@ const createMetadataActions = (
       invoiceType: 'cash',
       cashboxId: '',
       paidAmount: 0,
+      invoiceDiscount: 0,
       notes: '',
       showDiscount: false,
       invoiceNumber: '',
@@ -354,6 +417,7 @@ export const usePurchaseStore = create<PurchaseState>()(
       invoiceType: 'cash',
       cashboxId: '',
       paidAmount: 0,
+      invoiceDiscount: 0,
       notes: '',
       showDiscount: false,
       ...createItemActions(set, get),
@@ -372,6 +436,7 @@ export const usePurchaseStore = create<PurchaseState>()(
         currency: state.currency,
         exchangeRate: state.exchangeRate,
         paidAmount: state.paidAmount,
+        invoiceDiscount: state.invoiceDiscount,
         invoiceType: state.invoiceType,
         cashboxId: state.cashboxId,
         warehouseId: state.warehouseId,

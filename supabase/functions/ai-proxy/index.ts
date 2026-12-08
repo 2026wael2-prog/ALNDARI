@@ -7,6 +7,7 @@ const corsHeaders = (origin: string | null) => buildCorsHeaders(origin);
 
 const ALLOWED_MODELS_BY_PROVIDER: Record<string, ReadonlySet<string>> = {
   deepseek: new Set(['deepseek-chat', 'deepseek-reasoner']),
+  gemini: new Set(['gemini-2.5-flash', 'gemini-2.5-pro']),
   openrouter: new Set([
     'google/gemini-2.5-flash',
     'google/gemini-2.5-pro',
@@ -251,19 +252,38 @@ serve(async req => {
     }
 
     const deepseekKey = Deno.env.get('DEEPSEEK_API_KEY');
+    const geminiKey = Deno.env.get('GEMINI_API_KEY');
     const openrouterKey = Deno.env.get('OPENROUTER_API_KEY');
 
     // Automatic Provider Fallback when one provider key is missing (never downgrade multimodal to text-only deepseek)
     let requestedModel = typeof model === 'string' ? model.trim() : '';
-    if (selectedProvider === 'deepseek' && !deepseekKey && openrouterKey) {
+    if (selectedProvider === 'deepseek' && !deepseekKey) {
+      if (geminiKey) {
+        selectedProvider = 'gemini';
+        requestedModel = 'gemini-2.5-flash';
+      } else if (openrouterKey) {
+        selectedProvider = 'openrouter';
+        requestedModel = 'google/gemini-2.5-flash';
+      }
+    } else if (selectedProvider === 'gemini' && !geminiKey && openrouterKey) {
       selectedProvider = 'openrouter';
       requestedModel = 'google/gemini-2.5-flash';
-    } else if (selectedProvider === 'openrouter' && !openrouterKey && deepseekKey && !isMultimodal) {
-      selectedProvider = 'deepseek';
-      requestedModel = 'deepseek-chat';
+    } else if (selectedProvider === 'openrouter' && !openrouterKey) {
+      if (geminiKey) {
+        selectedProvider = 'gemini';
+        requestedModel = 'gemini-2.5-flash';
+      } else if (deepseekKey && !isMultimodal) {
+        selectedProvider = 'deepseek';
+        requestedModel = 'deepseek-chat';
+      }
     }
 
-    const apiKey = selectedProvider === 'deepseek' ? deepseekKey : openrouterKey;
+    const apiKey =
+      selectedProvider === 'deepseek'
+        ? deepseekKey
+        : selectedProvider === 'gemini'
+          ? geminiKey
+          : openrouterKey;
     if (!apiKey) {
       await logUsageBestEffort(supabaseUrl, supabase, {
         company_id: companyId,
@@ -286,7 +306,9 @@ serve(async req => {
     const baseURL =
       selectedProvider === 'deepseek'
         ? 'https://api.deepseek.com/v1'
-        : 'https://openrouter.ai/api/v1';
+        : selectedProvider === 'gemini'
+          ? 'https://generativelanguage.googleapis.com/v1beta/openai/'
+          : 'https://openrouter.ai/api/v1';
     const defaultHeaders: Record<string, string> =
       selectedProvider === 'openrouter'
         ? {
@@ -296,7 +318,12 @@ serve(async req => {
         : {};
 
     const allowedSet = ALLOWED_MODELS_BY_PROVIDER[selectedProvider]!;
-    const defaultModel = selectedProvider === 'deepseek' ? 'deepseek-chat' : 'google/gemini-2.5-flash';
+    const defaultModel =
+      selectedProvider === 'deepseek'
+        ? 'deepseek-chat'
+        : selectedProvider === 'gemini'
+          ? 'gemini-2.5-flash'
+          : 'google/gemini-2.5-flash';
     if (requestedModel && !allowedSet.has(requestedModel)) {
       return new Response(
         JSON.stringify({ error: 'Model is not permitted', code: 'MODEL_NOT_ALLOWED' }),
@@ -310,7 +337,12 @@ serve(async req => {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), isReasoner ? 90000 : 60000);
 
-    const safeMaxTokens = Math.min(Math.max(Math.floor(Number(maxTokens) || 1500), 64), 8192);
+    // deepseek-reasoner counts chain-of-thought inside max_tokens; cap at 32768 so content isn't truncated to ""
+    const maxAllowedTokens = isReasoner ? 32768 : 8192;
+    const requestedMaxTokens = isReasoner
+      ? Math.max(Math.floor(Number(maxTokens) || 16384), 16384)
+      : Math.floor(Number(maxTokens) || 1500);
+    const safeMaxTokens = Math.min(Math.max(requestedMaxTokens, 64), maxAllowedTokens);
     const safeTemperature = Math.min(Math.max(Number(temperature ?? 0.1), 0), 1.5);
 
     try {

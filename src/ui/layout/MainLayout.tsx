@@ -64,11 +64,18 @@ const MainLayout: React.FC = () => {
   const [mountSecondaryOverlays, setMountSecondaryOverlays] = useState(false);
 
   useEffect(() => {
-    const t = setTimeout(() => {
-      setMountSecondaryOverlays(true);
+    // Prefetch core ERP route chunks during early idle (1.5s) so tab/page clicks feel instant,
+    // while deferring secondary floating overlays (chat/info) to keep initial paint light.
+    const prefetchTimer = setTimeout(() => {
       prefetchCriticalRoutes();
-    }, 8000);
-    return () => clearTimeout(t);
+    }, 1500);
+    const overlaysTimer = setTimeout(() => {
+      setMountSecondaryOverlays(true);
+    }, 4500);
+    return () => {
+      clearTimeout(prefetchTimer);
+      clearTimeout(overlaysTimer);
+    };
   }, []);
   const { isOnline } = useNetworkStatus();
   const { isHelpOpen, closeHelp, shortcuts } = useGlobalShortcuts();

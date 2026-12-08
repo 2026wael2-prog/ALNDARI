@@ -23,6 +23,7 @@ import { documentAiService } from '../../ai/documentService';
 import ExcelTable from '../../../ui/common/ExcelTable';
 import { InlineDateInput } from '../../../ui/common/InlineDateInput';
 import { useFeedbackStore } from '../../feedback/store';
+import { useAuthStore } from '../../auth/store';
 import { useCurrencies } from '../../settings/hooks';
 import { useWarehouses } from '../../inventory/hooks/useInventoryManagement';
 import { useProducts } from '../../inventory/hooks/useProducts';
@@ -30,7 +31,7 @@ import { useParties } from '../../parties/hooks';
 import { formatLocalDate } from '../../../core/utils/dateUtils';
 import { verifyExtractedInvoiceMath } from '../services/invoiceMathVerifier';
 import {
-  matchExtractedItemsToCatalog,
+  matchExtractedItemsOnServer,
   matchSupplierFromCatalog,
   type CatalogProductLite,
   type CatalogSupplierLite,
@@ -74,6 +75,7 @@ interface Props {
 
 const SmartImportView: React.FC<Props> = ({ mode, onConfirm }) => {
   const { showToast } = useFeedbackStore();
+  const { user } = useAuthStore();
   const { currencies } = useCurrencies();
   const { data: warehouses } = useWarehouses();
   const { data: rawProducts } = useProducts();
@@ -139,7 +141,12 @@ const SmartImportView: React.FC<Props> = ({ mode, onConfirm }) => {
         }
 
         setProgressStage('matching');
-        const matchedItems = matchExtractedItemsToCatalog(result.items, catalogProducts, 25);
+        const matchedItems = await matchExtractedItemsOnServer(
+          user?.company_id,
+          result.items,
+          catalogProducts,
+          25
+        );
         const supMatch = matchSupplierFromCatalog(
           result.supplierName,
           result.supplierPhone,
@@ -174,7 +181,7 @@ const SmartImportView: React.FC<Props> = ({ mode, onConfirm }) => {
         setProgressStage('idle');
       }
     },
-    [catalogProducts, catalogSuppliers, mode, showToast]
+    [catalogProducts, catalogSuppliers, mode, showToast, user?.company_id]
   );
 
   const liveMath = useMemo(

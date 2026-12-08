@@ -1,3 +1,5 @@
+import { supabase } from '../../../lib/supabaseClient';
+import type { Json } from '../../../core/database.types';
 import type {
   ExtractedInvoiceItem,
   ProductMatchCandidate,
@@ -275,4 +277,91 @@ export const matchExtractedItemsToCatalog = (
       candidates: [],
     };
   });
+};
+
+interface ServerMatchEntry {
+  itemIndex: number;
+  candidates: ProductMatchCandidate[];
+}
+
+/**
+ * Full-catalog server-side matcher (searches ALL 43k+ active products via pg_trgm +
+ * product_search_numbers in a single RPC). Falls back to local client matching if
+ * companyId is absent or the RPC is unreachable.
+ */
+export const matchExtractedItemsOnServer = async (
+  companyId: string | undefined,
+  items: ExtractedInvoiceItem[],
+  fallbackCatalog: CatalogProductLite[],
+  defaultMarginPercent = 25
+): Promise<ExtractedInvoiceItem[]> => {
+  if (!companyId || items.length === 0) {
+    return matchExtractedItemsToCatalog(items, fallbackCatalog, defaultMarginPercent);
+  }
+
+  try {
+    const payload = items.map(it => ({
+      name: it.name || '',
+      partNumber: it.partNumber || '',
+      brand: it.brand || '',
+    }));
+
+    const { data, error } = await supabase.rpc('match_smart_import_products', {
+      p_company_id: companyId,
+      p_items: payload as unknown as Json,
+    });
+
+    if (error || !Array.isArray(data)) {
+      return matchExtractedItemsToCatalog(items, fallbackCatalog, defaultMarginPercent);
+    }
+
+    const byIndex = new Map<number, ProductMatchCandidate[]>();
+    for (const row of data as unknown as ServerMatchEntry[]) {
+      if (typeof row?.itemIndex === 'number' && Array.isArray(row.candidates)) {
+        byIndex.set(row.itemIndex, row.candidates);
+      }
+    }
+
+    return items.map((item, idx) => {
+      const candidates = byIndex.get(idx) ?? [];
+      const top = candidates[0];
+      const suggestedSellingPrice =
+        item.unitPrice > 0
+          ? Math.round(item.unitPrice * (1 + defaultMarginPercent / 100) * 100) / 100
+          : 0;
+
+      if (top && top.score >= 0.7) {
+        return {
+          ...item,
+          matchStatus: 'matched',
+          matchedProductId: top.id,
+          matchedProductName: top.name,
+          matchedSku: top.sku,
+          suggestedSellingPrice: top.sellingPrice || suggestedSellingPrice,
+          candidates: candidates.slice(0, 3),
+        };
+      }
+
+      if (top && top.score >= 0.32) {
+        return {
+          ...item,
+          matchStatus: 'suggested',
+          matchedProductId: top.id,
+          matchedProductName: top.name,
+          matchedSku: top.sku,
+          suggestedSellingPrice: top.sellingPrice || suggestedSellingPrice,
+          candidates: candidates.slice(0, 3),
+        };
+      }
+
+      return {
+        ...item,
+        matchStatus: 'new',
+        suggestedSellingPrice,
+        candidates: [],
+      };
+    });
+  } catch {
+    return matchExtractedItemsToCatalog(items, fallbackCatalog, defaultMarginPercent);
+  }
 };

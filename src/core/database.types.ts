@@ -15816,6 +15816,13 @@ export type Database = {
         }
         Returns: Json
       }
+      match_smart_import_products: {
+        Args: {
+          p_company_id: string
+          p_items: Json
+        }
+        Returns: Json
+      }
       commit_purchase_return: {
         Args: {
           p_branch_id?: string

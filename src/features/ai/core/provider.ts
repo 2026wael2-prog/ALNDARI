@@ -19,8 +19,8 @@ export interface AIMultimodalMessage {
 
 export const SMART_IMPORT_FAST_MODEL = 'deepseek-chat';
 export const SMART_IMPORT_PRO_MODEL = 'deepseek-reasoner';
-export const VISION_FAST_MODEL = 'gemini-2.5-flash';
-export const VISION_PRO_MODEL = 'gemini-2.5-pro';
+export const VISION_FAST_MODEL = 'gemini-3.5-flash-lite';
+export const VISION_PRO_MODEL = 'gemini-3.8-flash';
 
 // ── AI Response Types ─────────────────────────────────
 interface AIResponseChoice {

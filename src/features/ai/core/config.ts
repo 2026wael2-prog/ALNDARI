@@ -6,8 +6,10 @@
 export const AI_MODELS = [
     { id: 'deepseek-chat', name: 'DeepSeek Chat (سريع - ذكي)', provider: 'deepseek' as const },
     { id: 'deepseek-reasoner', name: 'DeepSeek Reasoner (تحليل عميق)', provider: 'deepseek' as const },
-    { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash Vision (قراءة صور سريعة)', provider: 'gemini' as const },
-    { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro Vision (قراءة صور عالية الدقة)', provider: 'gemini' as const },
+    { id: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash Lite Vision (قراءة صور سريعة)', provider: 'gemini' as const },
+    { id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash Vision (قراءة صور عالية الدقة)', provider: 'gemini' as const },
+    { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash Vision (توافقي)', provider: 'gemini' as const },
+    { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro Vision (توافقي)', provider: 'gemini' as const },
     { id: 'google/gemini-2.5-pro', name: 'Gemini 2.5 Pro (OpenRouter)', provider: 'openrouter' as const },
     { id: 'google/gemini-2.5-flash', name: 'Gemini 2.5 Flash (OpenRouter)', provider: 'openrouter' as const },
     { id: 'google/gemini-2.0-flash-001', name: 'Gemini 2.0 Flash (اقتصادي)', provider: 'openrouter' as const },

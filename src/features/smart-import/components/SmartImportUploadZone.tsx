@@ -140,8 +140,8 @@ export const SmartImportUploadZone: React.FC<SmartImportUploadZoneProps> = ({
               </h3>
               <p className="mt-1 text-[11px] font-bold text-slate-500">
                 {qualityMode === 'high_accuracy'
-                  ? 'يعمل بوضع الدقة القصوى (Gemini 2.5 Pro للصور / DeepSeek R1 للجداول)'
-                  : 'يعمل بالوضع السريع (Gemini 2.5 Flash للصور / DeepSeek V3 للجداول)'}
+                  ? 'يعمل بوضع الدقة القصوى (Gemini 3.8 Flash للصور / DeepSeek R1 للجداول)'
+                  : 'يعمل بالوضع السريع (Gemini 3.5 Flash Lite للصور / DeepSeek V3 للجداول)'}
               </p>
             </div>
 

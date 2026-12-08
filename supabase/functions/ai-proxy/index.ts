@@ -7,7 +7,12 @@ const corsHeaders = (origin: string | null) => buildCorsHeaders(origin);
 
 const ALLOWED_MODELS_BY_PROVIDER: Record<string, ReadonlySet<string>> = {
   deepseek: new Set(['deepseek-chat', 'deepseek-reasoner']),
-  gemini: new Set(['gemini-2.5-flash', 'gemini-2.5-pro']),
+  gemini: new Set([
+    'gemini-3.5-flash-lite',
+    'gemini-3.8-flash',
+    'gemini-2.5-flash',
+    'gemini-2.5-pro',
+  ]),
   openrouter: new Set([
     'google/gemini-2.5-flash',
     'google/gemini-2.5-pro',
@@ -16,6 +21,59 @@ const ALLOWED_MODELS_BY_PROVIDER: Record<string, ReadonlySet<string>> = {
     'anthropic/claude-3.5-sonnet',
   ]),
 };
+
+/** Maps retired Gemini 2.5 aliases to active current Gemini models. */
+const GEMINI_MODEL_ALIAS: Record<string, string> = {
+  'gemini-2.5-flash': 'gemini-3.5-flash-lite',
+  'gemini-2.5-pro': 'gemini-3.8-flash',
+};
+
+/** Dynamically discovers the best active generateContent Gemini model if a model returns 404. */
+async function discoverActiveGeminiModel(
+  apiKey: string,
+  preferPro: boolean,
+  signal: AbortSignal
+): Promise<string | null> {
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
+      { signal }
+    );
+    if (!res.ok) return null;
+    const data = await res.json().catch(() => ({}));
+    const models: Array<{ name?: string; supportedGenerationMethods?: string[] }> = Array.isArray(
+      data?.models
+    )
+      ? data.models
+      : [];
+    const candidates = models
+      .filter(
+        m =>
+          typeof m.name === 'string' &&
+          m.name.startsWith('models/gemini-') &&
+          !m.name.includes('embedding') &&
+          !m.name.includes('tts') &&
+          !m.name.includes('imagen') &&
+          Array.isArray(m.supportedGenerationMethods) &&
+          m.supportedGenerationMethods.includes('generateContent')
+      )
+      .map(m => m.name!.replace(/^models\//, ''));
+
+    if (candidates.length === 0) return null;
+
+    const preferredOrder = preferPro
+      ? ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-pro', 'gemini-2.5-flash']
+      : ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-2.5-flash'];
+    for (const pref of preferredOrder) {
+      if (candidates.includes(pref)) return pref;
+    }
+    // Otherwise pick the highest-versioned flash/pro model available
+    const sorted = [...candidates].sort((a, b) => b.localeCompare(a));
+    return sorted[0] ?? null;
+  } catch {
+    return null;
+  }
+}
 
 function validateRequest(body: any) {
   const { prompt, messages } = body;
@@ -322,7 +380,7 @@ serve(async req => {
       selectedProvider === 'deepseek'
         ? 'deepseek-chat'
         : selectedProvider === 'gemini'
-          ? 'gemini-2.5-flash'
+          ? 'gemini-3.5-flash-lite'
           : 'google/gemini-2.5-flash';
     if (requestedModel && !allowedSet.has(requestedModel)) {
       return new Response(
@@ -330,7 +388,11 @@ serve(async req => {
         { status: 400, headers: { ...headers, 'Content-Type': 'application/json' } }
       );
     }
-    const safeModel = requestedModel || defaultModel;
+    const rawSafeModel = requestedModel || defaultModel;
+    let safeModel =
+      selectedProvider === 'gemini'
+        ? (GEMINI_MODEL_ALIAS[rawSafeModel] ?? rawSafeModel)
+        : rawSafeModel;
 
     const openai = new OpenAI({ apiKey, baseURL, defaultHeaders });
     const isReasoner = safeModel === 'deepseek-reasoner';
@@ -402,17 +464,32 @@ serve(async req => {
           geminiBody.systemInstruction = { parts: [{ text: systemTexts.join('\n\n') }] };
         }
 
-        const geminiRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(safeModel)}:generateContent?key=${encodeURIComponent(apiKey)}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(geminiBody),
-            signal: controller.signal,
-          }
-        );
+        const callGeminiNative = async (targetModel: string) => {
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(targetModel)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(geminiBody),
+              signal: controller.signal,
+            }
+          );
+          const data = await res.json().catch(() => ({}));
+          return { res, data };
+        };
 
-        const geminiData = await geminiRes.json().catch(() => ({}));
+        let { res: geminiRes, data: geminiData } = await callGeminiNative(safeModel);
+
+        // Auto-discover an active model if the requested model is retired/404 for this API key
+        if (geminiRes.status === 404) {
+          const preferPro = rawSafeModel.includes('pro') || rawSafeModel.includes('3.8');
+          const discovered = await discoverActiveGeminiModel(apiKey, preferPro, controller.signal);
+          if (discovered && discovered !== safeModel) {
+            safeModel = discovered;
+            ({ res: geminiRes, data: geminiData } = await callGeminiNative(safeModel));
+          }
+        }
+
         if (!geminiRes.ok) {
           const errMsg = geminiData?.error?.message || `Gemini HTTP ${geminiRes.status}`;
           const err: any = new Error(errMsg);

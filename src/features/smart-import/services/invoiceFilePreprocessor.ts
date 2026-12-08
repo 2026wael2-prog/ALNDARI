@@ -119,15 +119,23 @@ const readFileAsText = (file: File): Promise<string> =>
  */
 const extractTextFromImageOcr = async (dataUrl: string): Promise<string> => {
   if (typeof window === 'undefined') return '';
-  const { createWorker } = await import('tesseract.js');
-  const worker = await createWorker(['ara', 'eng']);
+  let worker: Awaited<ReturnType<(typeof import('tesseract.js'))['createWorker']>> | null = null;
   try {
+    const { createWorker } = await import('tesseract.js');
+    worker = await createWorker(['ara', 'eng']);
     const {
       data: { text },
     } = await worker.recognize(dataUrl);
     return (text || '').trim();
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err ?? '');
+    throw new Error(
+      `تعذر قراءة النص من الصورة عبر محرك OCR${detail ? ` (${detail})` : ''}. تأكد من اتصال الإنترنت ثم أعد المحاولة.`
+    );
   } finally {
-    await worker.terminate();
+    if (worker) {
+      await worker.terminate().catch(() => undefined);
+    }
   }
 };
 

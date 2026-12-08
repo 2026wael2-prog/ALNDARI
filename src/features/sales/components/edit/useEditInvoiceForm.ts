@@ -5,6 +5,7 @@ import { usePaymentAccounts } from '../../../accounting/hooks';
 import { useCurrencies } from '../../../settings/hooks';
 import { useAuthStore } from '../../../auth/store';
 import { useFeedbackStore } from '../../../feedback/store';
+import { findBelowCostSaleItem, formatBelowCostError } from '../../utils/salePriceGuard';
 import { resolveCashboxForCurrency } from '../../../accounting/utils/currencyCashboxBinding';
 import type { ProductSearchResult } from '../../hooks/useProductSearch';
 
@@ -20,6 +21,7 @@ export interface EditItemRow {
   unitPrice: number;
   discount: number;
   taxRate: number;
+  costPrice?: number | undefined;
   warehouseId?: string;
 }
 
@@ -27,11 +29,19 @@ interface RawInvoiceLine {
   id?: string;
   product_id?: string;
   productId?: string;
-  product?: { id?: string; name_ar?: string; sku?: string; part_number?: string } | null;
+  product?: {
+    id?: string;
+    name_ar?: string;
+    sku?: string;
+    part_number?: string;
+    cost_price?: number | string | null;
+    purchase_price?: number | string | null;
+  } | null;
   product_name?: string;
   name?: string;
   sku?: string;
   part_number?: string;
+  cost_price?: number | string | null;
   quantity?: number | string;
   unit_price?: number | string;
   unitPrice?: number | string;
@@ -167,6 +177,7 @@ export function useEditInvoiceForm(params: {
               ? Math.round((taxAmt / lineNet) * 100 * 100) / 100
               : 0;
       const partNum = ii.product?.part_number || ii.part_number;
+      const itemCostPrice = Number(ii.product?.cost_price || ii.product?.purchase_price || ii.cost_price || 0);
       return {
         rowKey: ii.id || `init-${idx}-${ii.product_id || ii.productId || 'row'}`,
         productId: ii.product_id || ii.product?.id || ii.productId || '',
@@ -177,6 +188,7 @@ export function useEditInvoiceForm(params: {
         unitPrice: price,
         discount: disc,
         taxRate: derivedTaxRate,
+        ...(itemCostPrice > 0 ? { costPrice: itemCostPrice } : {}),
         ...(ii.warehouse_id ? { warehouseId: ii.warehouse_id } : {}),
       };
     });
@@ -318,6 +330,7 @@ export function useEditInvoiceForm(params: {
       currencyCode === 'YER' ? Math.round(baseUnitPrice * effectiveRate) : baseUnitPrice;
     const partNum = product.part_number || undefined;
     const prodName = product.name_ar || product.name || 'صنف';
+    const itemCostPrice = Number(product.cost_price || product.purchase_price || 0);
 
     setItems(prev => {
       if (index < 0 || index >= prev.length) {
@@ -333,6 +346,7 @@ export function useEditInvoiceForm(params: {
             unitPrice: convertedPrice,
             discount: 0,
             taxRate: 0,
+            ...(itemCostPrice > 0 ? { costPrice: itemCostPrice } : {}),
           },
         ];
       }
@@ -347,6 +361,7 @@ export function useEditInvoiceForm(params: {
               quantity: row.quantity > 0 ? row.quantity : 1,
               unitPrice: convertedPrice,
               discount: 0,
+              costPrice: itemCostPrice > 0 ? itemCostPrice : undefined,
             }
           : row
       );
@@ -418,6 +433,29 @@ export function useEditInvoiceForm(params: {
     if (validItems.some(i => !i.quantity || i.quantity <= 0)) {
       showToast('يجب أن تكون كمية كل صنف أكبر من صفر.', 'error');
       return;
+    }
+    if (!isPurchase) {
+      const effectiveRate =
+        currencyCode === 'SAR'
+          ? 1
+          : exchangeRateDisplay > 1
+            ? exchangeRateDisplay
+            : defaultYerRate;
+      const belowCostViolation = findBelowCostSaleItem(
+        validItems.map(i => ({
+          name: i.name,
+          quantity: i.quantity,
+          unitPrice: i.unitPrice,
+          discountAmount: showDiscount ? i.discount : 0,
+          costPrice: i.costPrice,
+        })),
+        currencyCode,
+        effectiveRate
+      );
+      if (belowCostViolation) {
+        showToast(formatBelowCostError(belowCostViolation), 'error');
+        return;
+      }
     }
     if (paymentMethod === 'credit' && !partyId) {
       showToast(

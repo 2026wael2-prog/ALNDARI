@@ -22,6 +22,7 @@ import { useBranchFilter } from '@/features/branches/hooks/useBranchFilter';
 import { useCustomerBranchScope } from '@/features/branches/hooks/useCustomerBranchScope';
 import { useOpenInvoicesStore } from '../store/openInvoicesStore';
 import type { CustomerCreditAlertData } from './useCustomerCreditAlert';
+import { findBelowCostSaleItem, formatBelowCostError } from '../utils/salePriceGuard';
 
 interface PaymentAccountOption {
   id: string;
@@ -259,6 +260,22 @@ export const useCreateInvoiceController = (onSuccess: () => void) => {
     );
     if (validItems.length === 0) {
       showToast('يرجى إضافة صنف واحد على الأقل بكمية وسعر صحيحين', 'error');
+      return;
+    }
+
+    const belowCostViolation = findBelowCostSaleItem(
+      validItems.map(item => ({
+        name: item.name,
+        quantity: item.quantity,
+        unitPrice: item.price,
+        discountAmount: item.discount,
+        costPrice: item.costPrice,
+      })),
+      currency,
+      exchangeRate
+    );
+    if (belowCostViolation) {
+      showToast(formatBelowCostError(belowCostViolation), 'error');
       return;
     }
 

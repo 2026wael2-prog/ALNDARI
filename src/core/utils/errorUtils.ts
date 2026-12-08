@@ -132,8 +132,10 @@ export const parseError = (error: unknown): AppError => {
     combinedContext.includes('duplicate key') ||
     combinedContext.includes('23505')
   ) {
-    let customMsg = 'هذا السجل (رقم SKU أو الاسم) موجود مسبقاً في النظام.';
-    if (combinedContext.includes('barcode') || combinedContext.includes('بار كود')) {
+    let customMsg = 'هذا السجل موجود مسبقاً في النظام.';
+    if (combinedContext.includes('uq_journal_entry_per_document_reference') || combinedContext.includes('journal_entr')) {
+      customMsg = 'يوجد قيد محاسبي مرحّل مسبقاً لهذا المستند؛ يرجى تحديث الصفحة والمحاولة مرة أخرى.';
+    } else if (combinedContext.includes('barcode') || combinedContext.includes('بار كود')) {
       customMsg = 'الباركود المدخل مسجل مسبقاً لصنف آخر في نفس المنشأة.';
     } else if (combinedContext.includes('sku')) {
       customMsg = 'رمز الصنف (SKU) مسجل مسبقاً في قائمة المنتجات.';

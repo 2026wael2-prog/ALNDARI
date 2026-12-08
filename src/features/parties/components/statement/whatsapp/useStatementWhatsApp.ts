@@ -200,6 +200,7 @@ export const useStatementWhatsApp = ({
     companyNameAr,
     phone,
     isValidPhone,
+    whatsappGatewayEnabled,
     whatsappMessage,
     gridImageRef,
     setCopiedType,

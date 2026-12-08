@@ -98,7 +98,7 @@ describe('shareSpreadsheet', () => {
     expect(options.onDownloadFallback).toHaveBeenCalledTimes(1);
     expect(openSpy).toHaveBeenCalledTimes(1);
     const url = openSpy.mock.calls[0][0] as string;
-    expect(url.startsWith('https://wa.me/967771234567?text=')).toBe(true);
+    expect(url.startsWith('https://web.whatsapp.com/send?phone=967771234567&text=')).toBe(true);
   });
 
   it('falls back to download + WhatsApp when canShare is unavailable', async () => {
@@ -257,7 +257,7 @@ describe('sharePdfViaWhatsApp & shareExcelViaWhatsApp', () => {
     expect(openSpy).not.toHaveBeenCalled();
   });
 
-  it('skips navigator.share on Windows Desktop even when canShare=true and opens wa.me/<phone>?text=...', async () => {
+  it('skips navigator.share on Windows Desktop even when canShare=true and opens web.whatsapp.com/send?phone=<phone>&text=...', async () => {
     setUserAgent(DESKTOP_UA);
     const canShare = vi.fn().mockReturnValue(true);
     const share = vi.fn().mockResolvedValue(undefined);
@@ -278,10 +278,10 @@ describe('sharePdfViaWhatsApp & shareExcelViaWhatsApp', () => {
     expect(result).toBe('download_and_wa');
     expect(clickSpy).toHaveBeenCalledTimes(1);
     const url = openSpy.mock.calls[0][0] as string;
-    expect(url.startsWith('https://wa.me/967771234567?text=')).toBe(true);
+    expect(url.startsWith('https://web.whatsapp.com/send?phone=967771234567&text=')).toBe(true);
   });
 
-  it('downloads Excel and navigates preOpenedWindow to customer WhatsApp chat on Desktop', async () => {
+  it('downloads Excel and navigates preOpenedWindow to customer WhatsApp Web chat on Desktop', async () => {
     setUserAgent(DESKTOP_UA);
     const preOpenedWindow = { closed: false, location: { href: '' }, close: vi.fn() } as unknown as Window;
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
@@ -297,6 +297,10 @@ describe('sharePdfViaWhatsApp & shareExcelViaWhatsApp', () => {
 
     expect(result).toBe('download_and_wa');
     expect(clickSpy).toHaveBeenCalledTimes(1);
-    expect(preOpenedWindow.location.href.startsWith('https://wa.me/967777700861?text=')).toBe(true);
+    expect(
+      preOpenedWindow.location.href.startsWith(
+        'https://web.whatsapp.com/send?phone=967777700861&text='
+      )
+    ).toBe(true);
   });
 });

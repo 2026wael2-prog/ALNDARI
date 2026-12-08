@@ -25,9 +25,14 @@ export const normalizeWhatsAppPhone = (phone?: string | null, fallbackText?: str
 const buildWaLink = (text: string, phone?: string): string => {
   const cleanPhone = normalizeWhatsAppPhone(phone);
   const encoded = encodeURIComponent(text);
-  return cleanPhone.length >= 9
-    ? `https://wa.me/${cleanPhone}?text=${encoded}`
-    : `https://wa.me/?text=${encoded}`;
+  if (cleanPhone.length >= 9) {
+    return isMobileShareDevice()
+      ? `https://wa.me/${cleanPhone}?text=${encoded}`
+      : `https://web.whatsapp.com/send?phone=${cleanPhone}&text=${encoded}`;
+  }
+  return isMobileShareDevice()
+    ? `https://wa.me/?text=${encoded}`
+    : `https://web.whatsapp.com/send?text=${encoded}`;
 };
 
 const navigateToWhatsApp = (waUrl: string, preOpenedWindow?: Window | null): void => {
@@ -195,10 +200,15 @@ export const sanitizePdfFileName = (fileName: string): string =>
 export const sanitizeExcelFileName = (fileName: string): string =>
   sanitizeWithExtension(fileName, '.xlsx', 'document');
 
-/** Builds a clean WhatsApp chat URL with NO prefilled text. */
+/** Builds a clean WhatsApp chat URL with NO prefilled text (direct WhatsApp Web chat on desktop, wa.me on mobile). */
 export const buildCleanWhatsAppChatLink = (phone?: string): string => {
   const cleanPhone = normalizeWhatsAppPhone(phone);
-  return cleanPhone.length >= 9 ? `https://wa.me/${cleanPhone}` : 'https://wa.me/';
+  if (cleanPhone.length >= 9) {
+    return isMobileShareDevice()
+      ? `https://wa.me/${cleanPhone}`
+      : `https://web.whatsapp.com/send?phone=${cleanPhone}`;
+  }
+  return isMobileShareDevice() ? 'https://wa.me/' : 'https://web.whatsapp.com/';
 };
 
 /** Opens a clean WhatsApp chat window without prefilled text. */

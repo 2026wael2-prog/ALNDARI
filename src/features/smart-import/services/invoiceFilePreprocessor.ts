@@ -1,9 +1,11 @@
 import { loadXLSX } from '../../../core/utils/excelExporterBase';
 import type { PreparedDocumentAsset } from '../types';
 
-const MAX_IMAGE_DIMENSION = 2048;
+const MAX_IMAGE_DIMENSION = 1600;
 const JPEG_QUALITY = 0.85;
 const MAX_SPREADSHEET_ROWS = 250;
+const TESSERACT_FAST_LANG_PATH = 'https://tessdata.projectnaptha.com/4.0.0_fast';
+const OCR_TIMEOUT_MS = 35_000;
 
 const readFileAsDataUrl = (file: File): Promise<string> =>
   new Promise((resolve, reject) => {
@@ -117,25 +119,49 @@ const readFileAsText = (file: File): Promise<string> =>
  * via lazy-loaded Tesseract.js so DeepSeek (text/reasoning models) can parse it
  * with zero external vision API dependencies.
  */
+type TesseractWorker = Awaited<ReturnType<(typeof import('tesseract.js'))['createWorker']>>;
+let cachedOcrWorkerPromise: Promise<TesseractWorker> | null = null;
+
+const getOcrWorker = async (): Promise<TesseractWorker> => {
+  if (!cachedOcrWorkerPromise) {
+    cachedOcrWorkerPromise = (async () => {
+      const { createWorker } = await import('tesseract.js');
+      // Use lightweight 4.0.0_fast (~2.5MB vs ~25MB best_int) for 5x-10x faster mobile/browser OCR
+      return await createWorker(['ara', 'eng'], 1, {
+        langPath: TESSERACT_FAST_LANG_PATH,
+      });
+    })().catch(err => {
+      cachedOcrWorkerPromise = null;
+      throw err;
+    });
+  }
+  return cachedOcrWorkerPromise;
+};
+
 const extractTextFromImageOcr = async (dataUrl: string): Promise<string> => {
   if (typeof window === 'undefined') return '';
-  let worker: Awaited<ReturnType<(typeof import('tesseract.js'))['createWorker']>> | null = null;
   try {
-    const { createWorker } = await import('tesseract.js');
-    worker = await createWorker(['ara', 'eng']);
+    const worker = await Promise.race([
+      getOcrWorker(),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('انتهت مهلة تحميل محرك قراءة الصور (OCR)')), OCR_TIMEOUT_MS)
+      ),
+    ]);
     const {
       data: { text },
-    } = await worker.recognize(dataUrl);
+    } = await Promise.race([
+      worker.recognize(dataUrl),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('استغرقت قراءة الصورة وقتاً طويلاً')), OCR_TIMEOUT_MS)
+      ),
+    ]);
     return (text || '').trim();
   } catch (err) {
+    cachedOcrWorkerPromise = null;
     const detail = err instanceof Error ? err.message : String(err ?? '');
     throw new Error(
       `تعذر قراءة النص من الصورة عبر محرك OCR${detail ? ` (${detail})` : ''}. تأكد من اتصال الإنترنت ثم أعد المحاولة.`
     );
-  } finally {
-    if (worker) {
-      await worker.terminate().catch(() => undefined);
-    }
   }
 };
 

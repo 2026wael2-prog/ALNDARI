@@ -17,6 +17,7 @@ import {
   Scale,
   Headphones,
   BrainCircuit,
+  RotateCcw,
 } from 'lucide-react';
 import type { MenuItem } from './types';
 import { ROUTES } from './routes/paths';
@@ -138,6 +139,13 @@ export const MENU_ITEMS: MenuItem[] = [
     icon: ShoppingCart,
     path: ROUTES.DASHBOARD.PURCHASES,
     color: 'teal',
+  },
+  {
+    id: 'returns',
+    labelKey: 'returns_log',
+    icon: RotateCcw,
+    path: ROUTES.DASHBOARD.RETURNS,
+    color: 'red',
   },
   {
     id: 'reports',

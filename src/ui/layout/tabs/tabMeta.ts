@@ -29,6 +29,7 @@ import {
   Palette,
   Layers,
   Headphones,
+  RotateCcw,
   type LucideIcon,
 } from 'lucide-react';
 import { ROUTES } from '../../../core/routes/paths';
@@ -63,6 +64,7 @@ export const ICON_MAP: Record<string, LucideIcon> = {
   Palette,
   Layers,
   Headphones,
+  RotateCcw,
 };
 
 type Translator = (key: string) => string;
@@ -117,6 +119,15 @@ export function getTabMeta(pathname: string, translate?: Translator): TabMetaInf
       labelKey: 'purchases',
       iconKey: 'ShoppingCart',
       IconComponent: ShoppingCart,
+    };
+  }
+
+  if (cleanPath === ROUTES.DASHBOARD.RETURNS) {
+    return {
+      title: resolveTabTitle(translate, 'returns_log', 'سجل المرتجعات'),
+      labelKey: 'returns_log',
+      iconKey: 'RotateCcw',
+      IconComponent: RotateCcw,
     };
   }
 
@@ -310,6 +321,7 @@ export function getTabMeta(pathname: string, translate?: Translator): TabMetaInf
 export const QUICK_LAUNCH_ITEMS = [
   { path: ROUTES.DASHBOARD.SALES, labelKey: 'invoices', title: 'المبيعات', iconKey: 'ShoppingBag' },
   { path: ROUTES.DASHBOARD.PURCHASES, labelKey: 'purchases', title: 'المشتريات', iconKey: 'ShoppingCart' },
+  { path: ROUTES.DASHBOARD.RETURNS, labelKey: 'returns_log', title: 'سجل المرتجعات', iconKey: 'RotateCcw' },
   { path: ROUTES.DASHBOARD.POS, labelKey: 'pos', title: 'نقطة البيع', iconKey: 'Store' },
   { path: ROUTES.DASHBOARD.BONDS, labelKey: 'receipts', title: 'السندات المالية', iconKey: 'FileText' },
   { path: ROUTES.DASHBOARD.CLIENTS, labelKey: 'customers', title: 'العملاء', iconKey: 'Users' },

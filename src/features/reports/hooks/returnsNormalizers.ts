@@ -52,6 +52,9 @@ export const normalizeSalesReturn = (row: SalesReturn): ReturnReportRow => ({
   exchange_rate: row.exchange_rate ?? null,
   party: row.party === null || row.party === undefined ? null : { name: row.party.name },
   reference_invoice_id: row.reference_invoice_id ?? null,
+  reference_invoice: row.reference_invoice
+    ? { invoice_number: row.reference_invoice.invoice_number ?? null }
+    : null,
   // ⚡ كان مُثبَّتاً على null: السبب موجود في القاعدة لكل مرتجع (يُرسَل عند
   // الإنشاء عبر p_return_reason) لكنه لم يكن يُقرأ، فتعرض الشاشة «-» دائماً.
   return_reason: row.return_reason ?? null,

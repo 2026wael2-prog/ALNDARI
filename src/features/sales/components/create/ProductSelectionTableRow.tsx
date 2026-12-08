@@ -109,12 +109,60 @@ export const ProductSelectionTableRow: React.FC<ProductSelectionTableRowProps> =
           </span>
         );
       }
-      case 'price':
+      case 'price': {
+        const formatPrice = (val: number) =>
+          Number.isInteger(val) ? String(val) : val.toFixed(2);
+        const costPrice = Number(product.cost_price) || 0;
+        const salePrice = Number(product.selling_price || product.sale_price) || 0;
+
+        if (mode === 'purchase') {
+          return (
+            <span
+              dir="ltr"
+              className="font-mono text-[15px] font-black text-violet-800 dark:text-violet-300"
+            >
+              {formatPrice(costPrice)}
+            </span>
+          );
+        }
+
+        if (salePrice <= 0 && costPrice > 0) {
+          return (
+            <span
+              className="inline-flex items-center rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-black text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+              title={`لم يُحدد سعر بيع بعد — سعر الشراء: ${formatPrice(costPrice)}`}
+            >
+              غير مسعّر
+            </span>
+          );
+        }
+
+        const isAtOrBelowCost = salePrice > 0 && costPrice > 0 && salePrice <= costPrice;
         return (
-          <span className="font-mono text-[15px] font-black text-emerald-800 dark:text-emerald-400">
-            {mode === 'purchase' ? product.cost_price : product.selling_price || product.sale_price}
-          </span>
+          <div className="inline-flex items-center gap-1">
+            <span
+              dir="ltr"
+              className={`font-mono text-[15px] font-black ${
+                isAtOrBelowCost
+                  ? 'text-rose-700 dark:text-rose-400'
+                  : 'text-emerald-800 dark:text-emerald-400'
+              }`}
+              title={
+                isAtOrBelowCost
+                  ? `تنبيه: سعر البيع (${formatPrice(salePrice)}) ${salePrice === costPrice ? 'يساوي' : 'أقل من'} سعر الشراء (${formatPrice(costPrice)})`
+                  : undefined
+              }
+            >
+              {formatPrice(salePrice)}
+            </span>
+            {isAtOrBelowCost && (
+              <span className="rounded bg-rose-100 px-1 py-0.5 text-[10px] font-black text-rose-700 dark:bg-rose-900/50 dark:text-rose-300">
+                {salePrice === costPrice ? '= شراء' : '< شراء'}
+              </span>
+            )}
+          </div>
         );
+      }
       case 'size':
         return (
           <span className="block truncate font-extrabold text-black dark:text-slate-100">

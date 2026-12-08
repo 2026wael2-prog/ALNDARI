@@ -326,7 +326,11 @@ const ProductSelectionModal: React.FC<Props> = ({
                         } ${isSortable ? 'cursor-pointer hover:bg-gray-200 dark:hover:bg-slate-700' : ''}`}
                       >
                         <span className="inline-flex items-center gap-1 max-md:gap-1">
-                          {col.label}
+                          {col.id === 'price'
+                            ? mode === 'purchase'
+                              ? 'سعر الشراء'
+                              : 'سعر البيع'
+                            : col.label}
                           {isSorted && (
                             <span className="text-blue-500">
                               {sortConfig.direction === 'asc' ? '▲' : '▼'}

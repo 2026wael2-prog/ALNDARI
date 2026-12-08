@@ -138,6 +138,59 @@ const toCandidate = (
   reason,
 });
 
+const applyMatchedCandidate = (
+  item: ExtractedInvoiceItem,
+  top: ProductMatchCandidate,
+  candidates: ProductMatchCandidate[],
+  status: 'matched' | 'suggested',
+  defaultMarginPercent: number
+): ExtractedInvoiceItem => {
+  const effectiveUnitPrice = item.unitPrice > 0 ? item.unitPrice : top.costPrice || 0;
+  const effectiveLineTotal =
+    item.lineTotal > 0
+      ? item.lineTotal
+      : Math.round(Math.max(0, (item.quantity || 1) * effectiveUnitPrice - (item.discount || 0)) * 100) / 100;
+  const suggestedSellingPrice =
+    effectiveUnitPrice > 0
+      ? Math.round(effectiveUnitPrice * (1 + defaultMarginPercent / 100) * 100) / 100
+      : 0;
+
+  if (status === 'matched') {
+    return {
+      ...item,
+      name: top.name || item.name,
+      partNumber: top.partNumber || item.partNumber,
+      brand: top.brand || item.brand,
+      unitPrice: effectiveUnitPrice,
+      cost_price: effectiveUnitPrice,
+      lineTotal: effectiveLineTotal,
+      matchStatus: 'matched',
+      matchedProductId: top.id,
+      matchedProductName: top.name,
+      matchedSku: top.sku,
+      catalogCostPrice: top.costPrice,
+      suggestedSellingPrice: top.sellingPrice || suggestedSellingPrice,
+      candidates: candidates.slice(0, 3),
+    };
+  }
+
+  return {
+    ...item,
+    partNumber: item.partNumber || top.partNumber,
+    brand: item.brand || top.brand,
+    unitPrice: effectiveUnitPrice,
+    cost_price: effectiveUnitPrice,
+    lineTotal: effectiveLineTotal,
+    matchStatus: 'suggested',
+    matchedProductId: top.id,
+    matchedProductName: top.name,
+    matchedSku: top.sku,
+    catalogCostPrice: top.costPrice,
+    suggestedSellingPrice: top.sellingPrice || suggestedSellingPrice,
+    candidates: candidates.slice(0, 3),
+  };
+};
+
 /**
  * 3-Tier Catalog Matcher:
  * - Tier 1 (Exact): part_number + brand / part_number / sku / alternative_numbers -> 'matched'
@@ -247,27 +300,11 @@ export const matchExtractedItemsToCatalog = (
         : 0;
 
     if (top && top.score >= 0.92) {
-      return {
-        ...item,
-        matchStatus: 'matched',
-        matchedProductId: top.id,
-        matchedProductName: top.name,
-        matchedSku: top.sku,
-        suggestedSellingPrice: top.sellingPrice || suggestedSellingPrice,
-        candidates: candidates.slice(0, 3),
-      };
+      return applyMatchedCandidate(item, top, candidates, 'matched', defaultMarginPercent);
     }
 
     if (top && top.score >= 0.55) {
-      return {
-        ...item,
-        matchStatus: 'suggested',
-        matchedProductId: top.id,
-        matchedProductName: top.name,
-        matchedSku: top.sku,
-        suggestedSellingPrice: top.sellingPrice || suggestedSellingPrice,
-        candidates: candidates.slice(0, 3),
-      };
+      return applyMatchedCandidate(item, top, candidates, 'suggested', defaultMarginPercent);
     }
 
     return {
@@ -331,27 +368,11 @@ export const matchExtractedItemsOnServer = async (
           : 0;
 
       if (top && top.score >= 0.7) {
-        return {
-          ...item,
-          matchStatus: 'matched',
-          matchedProductId: top.id,
-          matchedProductName: top.name,
-          matchedSku: top.sku,
-          suggestedSellingPrice: top.sellingPrice || suggestedSellingPrice,
-          candidates: candidates.slice(0, 3),
-        };
+        return applyMatchedCandidate(item, top, candidates, 'matched', defaultMarginPercent);
       }
 
       if (top && top.score >= 0.32) {
-        return {
-          ...item,
-          matchStatus: 'suggested',
-          matchedProductId: top.id,
-          matchedProductName: top.name,
-          matchedSku: top.sku,
-          suggestedSellingPrice: top.sellingPrice || suggestedSellingPrice,
-          candidates: candidates.slice(0, 3),
-        };
+        return applyMatchedCandidate(item, top, candidates, 'suggested', defaultMarginPercent);
       }
 
       return {

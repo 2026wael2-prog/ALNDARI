@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useCallback, lazy, Suspense } from 'react';
 import {
   Sparkles,
   X,
@@ -17,7 +17,13 @@ import {
   Calendar,
   Link2,
   Sparkle,
+  Search,
 } from 'lucide-react';
+import type { Product } from '../../inventory/types';
+
+const ProductSelectionModal = lazy(
+  () => import('../../sales/components/create/ProductSelectionModal')
+);
 import Button from '../../../ui/base/Button';
 import { documentAiService } from '../../ai/documentService';
 import ExcelTable from '../../../ui/common/ExcelTable';
@@ -103,6 +109,7 @@ const SmartImportView: React.FC<Props> = ({ mode, onConfirm }) => {
   const [invoiceTax, setInvoiceTax] = useState<number>(0);
   const [modelUsed, setModelUsed] = useState<string>('');
   const [processingMs, setProcessingMs] = useState<number>(0);
+  const [explorerRowIndex, setExplorerRowIndex] = useState<number | null>(null);
 
   const catalogProducts = useMemo(
     () => (Array.isArray(rawProducts) ? (rawProducts as unknown as CatalogProductLite[]) : []),
@@ -213,7 +220,17 @@ const SmartImportView: React.FC<Props> = ({ mode, onConfirm }) => {
       if (!item) return prev;
 
       if (item.matchStatus === 'suggested' && item.matchedProductId) {
-        next[rowIndex] = { ...item, matchStatus: 'matched' };
+        const top = item.candidates?.[0];
+        const nextPrice = item.unitPrice > 0 ? item.unitPrice : (top?.costPrice ?? 0);
+        next[rowIndex] = {
+          ...item,
+          matchStatus: 'matched',
+          name: top?.name || item.matchedProductName || item.name,
+          partNumber: top?.partNumber || item.partNumber,
+          brand: top?.brand || item.brand,
+          unitPrice: nextPrice,
+          cost_price: nextPrice,
+        };
       } else if (item.matchStatus === 'matched') {
         const updated: ExtractedInvoiceItem = { ...item, matchStatus: 'new' };
         delete updated.matchedProductId;
@@ -222,17 +239,60 @@ const SmartImportView: React.FC<Props> = ({ mode, onConfirm }) => {
         next[rowIndex] = updated;
       } else if (item.candidates && item.candidates[0]) {
         const top = item.candidates[0];
+        const nextPrice = item.unitPrice > 0 ? item.unitPrice : top.costPrice || 0;
         next[rowIndex] = {
           ...item,
           matchStatus: 'matched',
           matchedProductId: top.id,
           matchedProductName: top.name,
           matchedSku: top.sku,
+          name: top.name || item.name,
+          partNumber: top.partNumber || item.partNumber,
+          brand: top.brand || item.brand,
+          unitPrice: nextPrice,
+          cost_price: nextPrice,
         };
+      } else {
+        setExplorerRowIndex(rowIndex);
       }
       return next;
     });
   };
+
+  const handleSelectProductFromExplorer = useCallback((product: Product) => {
+    setExtractedItems(prev => {
+      if (explorerRowIndex === null || explorerRowIndex < 0 || explorerRowIndex >= prev.length) {
+        return prev;
+      }
+      const next = [...prev];
+      const row = next[explorerRowIndex];
+      if (!row) return prev;
+
+      const catalogName = (product.name_ar || product.name || row.name).trim();
+      const catalogCost = Number(product.cost_price || product.purchase_price || 0) || 0;
+      const effectivePrice = row.unitPrice > 0 ? row.unitPrice : catalogCost;
+      const effectiveTotal =
+        Math.round(Math.max(0, (row.quantity || 1) * effectivePrice - (row.discount || 0)) * 100) /
+        100;
+
+      next[explorerRowIndex] = {
+        ...row,
+        matchStatus: 'matched',
+        matchedProductId: product.id,
+        matchedProductName: catalogName,
+        matchedSku: product.sku || '',
+        name: catalogName,
+        partNumber: product.part_number || row.partNumber,
+        brand: product.brand || row.brand,
+        unitPrice: effectivePrice,
+        cost_price: effectivePrice,
+        lineTotal: effectiveTotal,
+        catalogCostPrice: catalogCost,
+      };
+      return next;
+    });
+    setExplorerRowIndex(null);
+  }, [explorerRowIndex]);
 
   const handleAddEmptyRow = () => {
     setExtractedItems(prev => [
@@ -283,42 +343,65 @@ const SmartImportView: React.FC<Props> = ({ mode, onConfirm }) => {
     () => [
       {
         header: 'المطابقة',
-        width: '92px',
+        width: '122px',
         accessor: (row: ExtractedInvoiceItem, idx?: number) => {
           const rowIndex = typeof idx === 'number' ? idx : extractedItems.indexOf(row);
+          const explorerBtn = (
+            <button
+              type="button"
+              onClick={e => {
+                e.stopPropagation();
+                setExplorerRowIndex(rowIndex);
+              }}
+              title="بحث ومطابقة من مستكشف الأصناف الذكي"
+              className="inline-flex h-5 w-5 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-blue-500 dark:hover:text-blue-300"
+            >
+              <Search size={11} />
+            </button>
+          );
+
           if (row.matchStatus === 'matched') {
             return (
-              <button
-                type="button"
-                onClick={() => handleToggleItemMatch(rowIndex)}
-                title={`مربوط بصنف: ${row.matchedProductName ?? ''} — انقر لفك الربط`}
-                className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-black text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300"
-              >
-                <Link2 size={10} /> مطابق
-              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => handleToggleItemMatch(rowIndex)}
+                  title={`مربوط بصنف: ${row.matchedProductName ?? ''} — انقر لفك الربط`}
+                  className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-black text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300"
+                >
+                  <Link2 size={10} /> مطابق
+                </button>
+                {explorerBtn}
+              </div>
             );
           }
           if (row.matchStatus === 'suggested') {
             return (
-              <button
-                type="button"
-                onClick={() => handleToggleItemMatch(rowIndex)}
-                title={`اقتراح: ${row.matchedProductName ?? ''} — انقر للموافقة`}
-                className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-black text-amber-800 hover:bg-amber-200 dark:bg-amber-950/50 dark:text-amber-300"
-              >
-                <Sparkle size={10} /> مقترح
-              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => handleToggleItemMatch(rowIndex)}
+                  title={`اقتراح: ${row.matchedProductName ?? ''} — انقر للموافقة وتعبئة بيانات المخزون`}
+                  className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-black text-amber-800 hover:bg-amber-200 dark:bg-amber-950/50 dark:text-amber-300"
+                >
+                  <Sparkle size={10} /> مقترح
+                </button>
+                {explorerBtn}
+              </div>
             );
           }
           return (
-            <button
-              type="button"
-              onClick={() => handleToggleItemMatch(rowIndex)}
-              title="سيتم إنشاء هذا الصنف تلقائياً في المخزون عند النقل"
-              className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-black text-blue-700 dark:bg-blue-950/50 dark:text-blue-300"
-            >
-              <Plus size={10} /> جديد
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => handleToggleItemMatch(rowIndex)}
+                title="انقر للبحث في مستكشف الأصناف الذكي أو سيُنشأ كصنف جديد"
+                className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-black text-blue-700 hover:bg-blue-200 dark:bg-blue-950/50 dark:text-blue-300"
+              >
+                <Plus size={10} /> جديد
+              </button>
+              {explorerBtn}
+            </div>
           );
         },
       },
@@ -367,14 +450,24 @@ const SmartImportView: React.FC<Props> = ({ mode, onConfirm }) => {
       },
       {
         header: mode === 'invoice' ? `السعر (${detectedCurrency})` : `التكلفة (${detectedCurrency})`,
-        accessor: (row: ExtractedInvoiceItem) => (
-          <span className="font-mono font-bold text-rose-600">
-            {mode === 'invoice' ? row.unitPrice : (row.cost_price ?? row.unitPrice)}
-          </span>
-        ),
+        accessor: (row: ExtractedInvoiceItem) => {
+          const catalogCost = Number(row.catalogCostPrice ?? 0) || 0;
+          return (
+            <div className="flex flex-col items-center leading-tight">
+              <span className="font-mono font-bold text-rose-600">
+                {mode === 'invoice' ? row.unitPrice : (row.cost_price ?? row.unitPrice)}
+              </span>
+              {catalogCost > 0 && (
+                <span className="font-mono text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                  مخزون: {catalogCost}
+                </span>
+              )}
+            </div>
+          );
+        },
         isEditable: true,
         accessorKey: mode === 'invoice' ? 'unitPrice' : 'cost_price',
-        width: '100px',
+        width: '105px',
         className: 'text-center font-mono',
       },
       {
@@ -704,6 +797,23 @@ const SmartImportView: React.FC<Props> = ({ mode, onConfirm }) => {
             </div>
           </div>
         </div>
+      )}
+
+      {explorerRowIndex !== null && (
+        <Suspense fallback={null}>
+          <ProductSelectionModal
+            isOpen={true}
+            onClose={() => setExplorerRowIndex(null)}
+            onSelect={handleSelectProductFromExplorer}
+            initialQuery={
+              extractedItems[explorerRowIndex]?.partNumber ||
+              extractedItems[explorerRowIndex]?.name ||
+              ''
+            }
+            mode="purchase"
+            warehouseId={selectedWarehouseId || null}
+          />
+        </Suspense>
       )}
     </div>
   );

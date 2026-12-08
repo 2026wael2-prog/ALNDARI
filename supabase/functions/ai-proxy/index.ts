@@ -54,6 +54,9 @@ function estimateCostUsd(model: string, promptTokens: number, completionTokens: 
   if (m.includes('gemini-2.5-flash') || m.includes('gemini-2.0-flash')) {
     return Number(((promptTokens * 0.15 + completionTokens * 0.6) / 1_000_000).toFixed(6));
   }
+  if (m.includes('deepseek-reasoner')) {
+    return Number(((promptTokens * 0.55 + completionTokens * 2.19) / 1_000_000).toFixed(6));
+  }
   if (m.includes('deepseek')) {
     return Number(((promptTokens * 0.14 + completionTokens * 0.28) / 1_000_000).toFixed(6));
   }
@@ -235,7 +238,11 @@ serve(async req => {
     const isMultimodal = hasMultimodalImages(finalMessages);
 
     let selectedProvider =
-      typeof provider === 'string' && provider.trim() ? provider.trim() : 'openrouter';
+      typeof provider === 'string' && provider.trim()
+        ? provider.trim()
+        : isMultimodal
+          ? 'openrouter'
+          : 'deepseek';
     if (!Object.hasOwn(ALLOWED_MODELS_BY_PROVIDER, selectedProvider)) {
       return new Response(
         JSON.stringify({ error: 'Unsupported AI provider', code: 'PROVIDER_NOT_ALLOWED' }),
@@ -299,21 +306,29 @@ serve(async req => {
     const safeModel = requestedModel || defaultModel;
 
     const openai = new OpenAI({ apiKey, baseURL, defaultHeaders });
+    const isReasoner = safeModel === 'deepseek-reasoner';
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 60000);
+    const timeoutId = setTimeout(() => controller.abort(), isReasoner ? 90000 : 60000);
 
     const safeMaxTokens = Math.min(Math.max(Math.floor(Number(maxTokens) || 1500), 64), 8192);
     const safeTemperature = Math.min(Math.max(Number(temperature ?? 0.1), 0), 1.5);
 
     try {
+      const completionParams: Record<string, unknown> = {
+        model: safeModel,
+        messages: finalMessages,
+        max_tokens: safeMaxTokens,
+      };
+      // deepseek-reasoner (R1) does not accept temperature or response_format=json_object
+      if (!isReasoner) {
+        completionParams.temperature = safeTemperature;
+        if (jsonMode) {
+          completionParams.response_format = { type: 'json_object' };
+        }
+      }
+
       const response = await openai.chat.completions.create(
-        {
-          model: safeModel,
-          messages: finalMessages,
-          temperature: safeTemperature,
-          max_tokens: safeMaxTokens,
-          response_format: jsonMode ? { type: 'json_object' } : undefined,
-        },
+        completionParams as Parameters<typeof openai.chat.completions.create>[0],
         { signal: controller.signal }
       );
 
@@ -365,7 +380,7 @@ serve(async req => {
       if (error.status === 402) {
         return new Response(
           JSON.stringify({
-            error: 'Insufficient funds in OpenRouter account',
+            error: `Insufficient funds in ${selectedProvider} account`,
             code: 'INSUFFICIENT_FUNDS',
             details: error.message,
           }),

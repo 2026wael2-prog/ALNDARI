@@ -95,6 +95,61 @@ const isSpreadsheetFile = (file: File): boolean => {
 const isPdfFile = (file: File): boolean =>
   file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
 
+const isTextFile = (file: File): boolean =>
+  file.type === 'text/plain' || file.name.toLowerCase().endsWith('.txt');
+
+const readFileAsText = (file: File): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error(`تعذر قراءة الملف النصي: ${file.name}`));
+      }
+    };
+    reader.onerror = () => reject(new Error(`فشل في قراءة الملف النصي: ${file.name}`));
+    reader.readAsText(file, 'utf-8');
+  });
+
+/**
+ * Extracts Arabic + English text from an invoice image inside the browser
+ * via lazy-loaded Tesseract.js so DeepSeek (text/reasoning models) can parse it
+ * with zero external vision API dependencies.
+ */
+const extractTextFromImageOcr = async (dataUrl: string): Promise<string> => {
+  if (typeof window === 'undefined') return '';
+  const { createWorker } = await import('tesseract.js');
+  const worker = await createWorker(['ara', 'eng']);
+  try {
+    const {
+      data: { text },
+    } = await worker.recognize(dataUrl);
+    return (text || '').trim();
+  } finally {
+    await worker.terminate();
+  }
+};
+
+/**
+ * Best-effort embedded text extraction for text-based PDFs without heavy PDF.js workers.
+ */
+const extractEmbeddedPdfText = async (file: File): Promise<string> => {
+  try {
+    const buffer = await readFileAsArrayBuffer(file);
+    const raw = new TextDecoder('latin1').decode(buffer);
+    const matches = raw.match(/\(([^()\\]{2,200})\)/g);
+    if (!matches || matches.length === 0) return '';
+    const cleaned = matches
+      .map(m => m.slice(1, -1).replace(/\\[nrt]/g, ' ').trim())
+      .filter(s => s.length >= 2 && /[A-Za-z0-9\u0600-\u06FF]/.test(s))
+      .join(' ');
+    return cleaned.trim();
+  } catch {
+    return '';
+  }
+};
+
 const parseSpreadsheetToText = async (file: File): Promise<string> => {
   const buffer = await readFileAsArrayBuffer(file);
   const XLSX = await loadXLSX();
@@ -158,29 +213,46 @@ export const prepareDocumentAssets = async (files: File[]): Promise<PreparedDocu
         originalBytes: file.size,
         preparedBytes: textContent.length,
       });
+    } else if (isTextFile(file)) {
+      const textContent = (await readFileAsText(file)).trim();
+      if (!textContent) {
+        throw new Error(`الملف "${file.name}" فارغ ولا يحتوي على نص.`);
+      }
+      prepared.push({
+        kind: 'text',
+        fileName: file.name,
+        mimeType: 'text/plain',
+        textContent,
+        originalBytes: file.size,
+        preparedBytes: textContent.length,
+      });
     } else if (isPdfFile(file)) {
       const dataUrl = await readFileAsDataUrl(file);
+      const pdfText = await extractEmbeddedPdfText(file);
       prepared.push({
         kind: 'pdf',
         fileName: file.name,
         mimeType: 'application/pdf',
         dataUrl,
+        ...(pdfText ? { textContent: pdfText } : {}),
         originalBytes: file.size,
         preparedBytes: file.size,
       });
     } else if (file.type.startsWith('image/') || /\.(png|jpe?g|webp|bmp|heic)$/i.test(file.name)) {
       const { dataUrl, bytes } = await compressImageFile(file);
+      const ocrText = await extractTextFromImageOcr(dataUrl);
       prepared.push({
         kind: 'image',
         fileName: file.name,
         mimeType: 'image/jpeg',
         dataUrl,
+        ...(ocrText ? { textContent: ocrText } : {}),
         originalBytes: file.size,
         preparedBytes: bytes,
       });
     } else {
       throw new Error(
-        `صيغة الملف "${file.name}" غير مدعومة. الصيغ المدعومة: صور (JPG/PNG/WEBP)، PDF، أو Excel/CSV.`
+        `صيغة الملف "${file.name}" غير مدعومة. الصيغ المدعومة: Excel/CSV، صور (JPG/PNG/WEBP)، PDF، أو ملف نصي TXT.`
       );
     }
   }

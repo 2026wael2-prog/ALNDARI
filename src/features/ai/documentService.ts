@@ -1,8 +1,7 @@
 import {
   generateMultimodalAIContent,
-  VISION_FAST_MODEL,
-  VISION_PRO_MODEL,
-  type AIMessageContentPart,
+  SMART_IMPORT_FAST_MODEL,
+  SMART_IMPORT_PRO_MODEL,
   type AIMultimodalMessage,
 } from './core/provider';
 import { prepareDocumentAssets } from '../smart-import/services/invoiceFilePreprocessor';
@@ -197,43 +196,44 @@ const buildMessages = (
   mode: 'invoice' | 'inventory'
 ): AIMultimodalMessage[] => {
   const systemPrompt = mode === 'invoice' ? INVOICE_SYSTEM_PROMPT : INVENTORY_SYSTEM_PROMPT;
-  const userParts: AIMessageContentPart[] = [
-    {
-      type: 'text',
-      text:
-        mode === 'invoice'
-          ? `استخرج كافة بيانات وأصناف فاتورة المشتريات من الملفات المرفقة (${assets.length} ملف/صفحة) بدقة محاسبية عالية وأعد JSON فقط:`
-          : `استخرج قائمة الأصناف والكميات والتكاليف من الملفات المرفقة (${assets.length} ملف) وأعد JSON فقط:`,
-    },
+  const sections: string[] = [
+    mode === 'invoice'
+      ? `استخرج كافة بيانات وأصناف فاتورة المشتريات من المستندات المرفقة (${assets.length} ملف/صفحة) بدقة محاسبية عالية، مع تصحيح أي أخطاء OCR طفيفة إن وُجدت، وأعد JSON فقط:`
+      : `استخرج قائمة الأصناف والكميات والتكاليف من المستندات المرفقة (${assets.length} ملف) وأعد JSON فقط:`,
   ];
 
+  let extractedCharCount = 0;
   for (const asset of assets) {
-    if (asset.kind === 'spreadsheet' && asset.textContent) {
-      userParts.push({
-        type: 'text',
-        text: `محتوى جدول الإكسل (${asset.fileName}):\n${asset.textContent}`,
-      });
-    } else if (asset.dataUrl) {
-      userParts.push({
-        type: 'image_url',
-        image_url: {
-          url: asset.dataUrl,
-          detail: 'high',
-        },
-      });
+    if (asset.textContent && asset.textContent.trim().length > 0) {
+      const sourceLabel =
+        asset.kind === 'spreadsheet'
+          ? 'جدول Excel/CSV'
+          : asset.kind === 'image'
+            ? 'نص مستخرج من صورة الفاتورة (OCR)'
+            : asset.kind === 'pdf'
+              ? 'نص مستخرج من ملف PDF'
+              : 'نص فاتورة مباشر';
+      sections.push(`--- ${sourceLabel} (${asset.fileName}) ---\n${asset.textContent.trim()}`);
+      extractedCharCount += asset.textContent.trim().length;
     }
+  }
+
+  if (extractedCharCount === 0) {
+    throw new Error(
+      'تعذر قراءة نص واضح من الملف المرفق. يرجى رفع ملف Excel/CSV أو صورة أوضح أو لصق نص الفاتورة مباشرة.'
+    );
   }
 
   return [
     { role: 'system', content: systemPrompt },
-    { role: 'user', content: userParts },
+    { role: 'user', content: sections.join('\n\n') },
   ];
 };
 
 export const documentAiService = {
   /**
-   * Multi-file, multi-format (Images, PDF, Excel/CSV) AI invoice extraction engine
-   * with built-in math verification and Fast/Pro model selection.
+   * Multi-file, multi-format (Excel/CSV, OCR Images, PDF, Raw Text) AI invoice extraction engine
+   * powered by DeepSeek (deepseek-chat V3 / deepseek-reasoner R1) with built-in math verification.
    */
   parseDocuments: async (
     files: File[],
@@ -242,7 +242,7 @@ export const documentAiService = {
   ): Promise<{ result: ExtractedInvoiceResult; assets: PreparedDocumentAsset[] }> => {
     const startTime = performance.now();
     const qualityMode: ExtractionQualityMode = options?.qualityMode ?? 'fast';
-    const model = qualityMode === 'high_accuracy' ? VISION_PRO_MODEL : VISION_FAST_MODEL;
+    const model = qualityMode === 'high_accuracy' ? SMART_IMPORT_PRO_MODEL : SMART_IMPORT_FAST_MODEL;
 
     options?.onProgress?.('preprocessing');
     const assets = options?.preparedAssets ?? (await prepareDocumentAssets(files));
@@ -251,7 +251,7 @@ export const documentAiService = {
     const messages = buildMessages(assets, mode);
     const rawResponse = await generateMultimodalAIContent(messages, {
       model,
-      jsonMode: true,
+      jsonMode: qualityMode !== 'high_accuracy',
       temperature: 0.05,
       maxTokens: 8192,
       taskType: mode === 'invoice' ? 'purchase_invoice_extract' : 'inventory_sheet_extract',

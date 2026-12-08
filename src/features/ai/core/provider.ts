@@ -17,8 +17,10 @@ export interface AIMultimodalMessage {
   content: string | AIMessageContentPart[];
 }
 
-export const VISION_FAST_MODEL = 'google/gemini-2.5-flash';
-export const VISION_PRO_MODEL = 'google/gemini-2.5-pro';
+export const SMART_IMPORT_FAST_MODEL = 'deepseek-chat';
+export const SMART_IMPORT_PRO_MODEL = 'deepseek-reasoner';
+export const VISION_FAST_MODEL = SMART_IMPORT_FAST_MODEL;
+export const VISION_PRO_MODEL = SMART_IMPORT_PRO_MODEL;
 
 // ── AI Response Types ─────────────────────────────────
 interface AIResponseChoice {
@@ -189,7 +191,7 @@ export async function generateAIContent(
       // Provide user-friendly error messages
       if (errorType === 'insufficient_funds') {
         throw new Error(
-          'رصيد OpenRouter غير كافٍ لإتمام هذه العملية. يرجى شحن الرصيد أو تقليل عدد النصوص المطلوبة.'
+          'رصيد مزوّد الذكاء الاصطناعي (DeepSeek) غير كافٍ لإتمام هذه العملية. يرجى شحن الرصيد.'
         );
       } else if (errorType === 'rate_limit') {
         throw new Error(
@@ -197,7 +199,7 @@ export async function generateAIContent(
         );
       } else if (errorType === 'config_error') {
         throw new Error(
-          'خطأ في إعدادات الخادم: مفتاح OpenRouter غير مُكوّن. يرجى التواصل مع مسؤول النظام.'
+          'خطأ في إعدادات الخادم: مفتاح DEEPSEEK_API_KEY غير مُكوّن في Supabase Edge Functions.'
         );
       } else if (errorType === 'auth_error') {
         throw new Error('غير مصرح: يرجى تسجيل الدخول مرة أخرى لاستخدام الذكاء الاصطناعي.');
@@ -335,13 +337,13 @@ export async function generateMultimodalAIContent(
       logger.error('provider', 'Multimodal AI Proxy Error:', error);
 
       if (errorType === 'insufficient_funds') {
-        throw new Error('رصيد OpenRouter غير كافٍ لتحليل الفاتورة. يرجى شحن الرصيد.');
+        throw new Error('رصيد DeepSeek غير كافٍ لتحليل الفاتورة. يرجى شحن الرصيد.');
       }
       if (errorType === 'rate_limit') {
         throw new Error('تم تجاوز الحد المسموح من الطلبات. يرجى الانتظار دقيقة والمحاولة مرة أخرى.');
       }
       if (errorType === 'config_error') {
-        throw new Error('خطأ في إعدادات الخادم: مفتاح OpenRouter غير مُكوّن.');
+        throw new Error('خطأ في إعدادات الخادم: مفتاح DEEPSEEK_API_KEY غير مُكوّن في Supabase Edge Functions.');
       }
       if (errorType === 'auth_error') {
         throw new Error('غير مصرح: يرجى تسجيل الدخول مرة أخرى لاستخدام الذكاء الاصطناعي.');

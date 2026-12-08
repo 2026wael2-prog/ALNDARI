@@ -92,7 +92,7 @@ export const SmartImportUploadZone: React.FC<SmartImportUploadZoneProps> = ({
           )}
         >
           <Zap size={13} />
-          <span>سريع وذكي (Gemini 2.5 Flash)</span>
+          <span>سريع وذكي (DeepSeek V3)</span>
         </button>
         <button
           type="button"
@@ -106,7 +106,7 @@ export const SmartImportUploadZone: React.FC<SmartImportUploadZoneProps> = ({
           )}
         >
           <ShieldCheck size={13} />
-          <span>دقة قصوى للخط اليدوي (Gemini 2.5 Pro)</span>
+          <span>تحليل عميق ودقة قصوى (DeepSeek R1)</span>
         </button>
       </div>
 
@@ -140,8 +140,8 @@ export const SmartImportUploadZone: React.FC<SmartImportUploadZoneProps> = ({
               </h3>
               <p className="mt-1 text-[11px] font-bold text-slate-500">
                 {qualityMode === 'high_accuracy'
-                  ? 'يعمل بنموذج Gemini 2.5 Pro عالي الدقة'
-                  : 'يعمل بنموذج Gemini 2.5 Flash السريع'}
+                  ? 'يعمل بنموذج DeepSeek R1 Reasoner للتحليل العميق'
+                  : 'يعمل بنموذج DeepSeek V3 Chat السريع'}
               </p>
             </div>
 
@@ -208,7 +208,7 @@ export const SmartImportUploadZone: React.FC<SmartImportUploadZoneProps> = ({
           ref={fileInputRef}
           type="file"
           multiple
-          accept="image/*,.pdf,.xlsx,.xls,.csv"
+          accept="image/*,.pdf,.xlsx,.xls,.csv,.txt"
           className="hidden"
           onChange={e => {
             const list = Array.from(e.target.files ?? []);

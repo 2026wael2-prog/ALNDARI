@@ -88,12 +88,12 @@ export interface ExtractedInvoiceResult {
 }
 
 export interface PreparedDocumentAsset {
-  kind: 'image' | 'pdf' | 'spreadsheet';
+  kind: 'image' | 'pdf' | 'spreadsheet' | 'text';
   fileName: string;
   mimeType: string;
-  /** Data URL for image/pdf (sent to vision model or rendered in preview) */
+  /** Data URL for image/pdf (rendered in preview) */
   dataUrl?: string;
-  /** Structured CSV/TSV text extracted from Excel/CSV */
+  /** Structured CSV/TSV or OCR/raw text sent to DeepSeek */
   textContent?: string;
   /** Original vs compressed size in bytes */
   originalBytes: number;

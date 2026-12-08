@@ -509,7 +509,7 @@ const SmartImportView: React.FC<Props> = ({ mode, onConfirm }) => {
                 </select>
               </div>
 
-              {/* Re-run with Gemini 2.5 Pro */}
+              {/* Re-run with DeepSeek R1 Reasoner */}
               {preparedAssets.length > 0 && (
                 <button
                   type="button"
@@ -519,10 +519,10 @@ const SmartImportView: React.FC<Props> = ({ mode, onConfirm }) => {
                     void runExtraction([], 'high_accuracy', preparedAssets);
                   }}
                   className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-black text-white transition hover:bg-indigo-500 disabled:opacity-50"
-                  title="إعادة قراءة الفاتورة بدقة أعلى عبر Gemini 2.5 Pro"
+                  title="إعادة قراءة الفاتورة بدقة أعلى عبر DeepSeek R1 Reasoner"
                 >
                   <ShieldCheck size={12} />
-                  <span>{isProcessing ? 'جاري التحليل...' : 'تحليل Pro'}</span>
+                  <span>{isProcessing ? 'جاري التحليل...' : 'تحليل DeepSeek R1'}</span>
                 </button>
               )}
 

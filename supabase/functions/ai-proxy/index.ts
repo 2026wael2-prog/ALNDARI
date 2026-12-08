@@ -346,23 +346,122 @@ serve(async req => {
     const safeTemperature = Math.min(Math.max(Number(temperature ?? 0.1), 0), 1.5);
 
     try {
-      const completionParams: Record<string, unknown> = {
-        model: safeModel,
-        messages: finalMessages,
-        max_tokens: safeMaxTokens,
-      };
-      // deepseek-reasoner (R1) does not accept temperature or response_format=json_object
-      if (!isReasoner) {
-        completionParams.temperature = safeTemperature;
-        if (jsonMode) {
-          completionParams.response_format = { type: 'json_object' };
-        }
-      }
+      let response: any;
 
-      const response = await openai.chat.completions.create(
-        completionParams as Parameters<typeof openai.chat.completions.create>[0],
-        { signal: controller.signal }
-      );
+      if (selectedProvider === 'gemini') {
+        // Call Google Gemini native generateContent API directly (supports images + PDFs + JSON mode natively)
+        const systemTexts: string[] = [];
+        const geminiContents: Array<{ role: string; parts: Array<Record<string, unknown>> }> = [];
+
+        for (const msg of finalMessages) {
+          if (!msg || typeof msg !== 'object') continue;
+          const role = msg.role === 'assistant' ? 'model' : msg.role === 'system' ? 'system' : 'user';
+          const parts: Array<Record<string, unknown>> = [];
+
+          if (typeof msg.content === 'string') {
+            if (role === 'system') {
+              systemTexts.push(msg.content);
+            } else {
+              parts.push({ text: msg.content });
+            }
+          } else if (Array.isArray(msg.content)) {
+            for (const part of msg.content) {
+              if (!part || typeof part !== 'object') continue;
+              if (part.type === 'text' && typeof part.text === 'string') {
+                if (role === 'system') systemTexts.push(part.text);
+                else parts.push({ text: part.text });
+              } else if (part.type === 'image_url' && typeof part.image_url?.url === 'string') {
+                const url: string = part.image_url.url;
+                const dataUriMatch = /^data:([^;]+);base64,(.+)$/s.exec(url);
+                if (dataUriMatch?.[1] && dataUriMatch?.[2]) {
+                  parts.push({
+                    inline_data: {
+                      mime_type: dataUriMatch[1],
+                      data: dataUriMatch[2],
+                    },
+                  });
+                }
+              }
+            }
+          }
+
+          if (role !== 'system' && parts.length > 0) {
+            geminiContents.push({ role, parts });
+          }
+        }
+
+        const geminiBody: Record<string, unknown> = {
+          contents: geminiContents,
+          generationConfig: {
+            temperature: safeTemperature,
+            maxOutputTokens: safeMaxTokens,
+            ...(jsonMode ? { responseMimeType: 'application/json' } : {}),
+          },
+        };
+        if (systemTexts.length > 0) {
+          geminiBody.systemInstruction = { parts: [{ text: systemTexts.join('\n\n') }] };
+        }
+
+        const geminiRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(safeModel)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(geminiBody),
+            signal: controller.signal,
+          }
+        );
+
+        const geminiData = await geminiRes.json().catch(() => ({}));
+        if (!geminiRes.ok) {
+          const errMsg = geminiData?.error?.message || `Gemini HTTP ${geminiRes.status}`;
+          const err: any = new Error(errMsg);
+          err.status = geminiRes.status;
+          throw err;
+        }
+
+        const textOut =
+          geminiData?.candidates?.[0]?.content?.parts
+            ?.map((p: { text?: string }) => p?.text ?? '')
+            .join('') ?? '';
+        const meta = geminiData?.usageMetadata;
+
+        response = {
+          id: `gemini-${Date.now()}`,
+          object: 'chat.completion',
+          model: safeModel,
+          choices: [
+            {
+              index: 0,
+              message: { role: 'assistant', content: textOut },
+              finish_reason: 'stop',
+            },
+          ],
+          usage: {
+            prompt_tokens: meta?.promptTokenCount ?? 0,
+            completion_tokens: meta?.candidatesTokenCount ?? 0,
+            total_tokens: meta?.totalTokenCount ?? 0,
+          },
+        };
+      } else {
+        const completionParams: Record<string, unknown> = {
+          model: safeModel,
+          messages: finalMessages,
+          max_tokens: safeMaxTokens,
+        };
+        // deepseek-reasoner (R1) does not accept temperature or response_format=json_object
+        if (!isReasoner) {
+          completionParams.temperature = safeTemperature;
+          if (jsonMode) {
+            completionParams.response_format = { type: 'json_object' };
+          }
+        }
+
+        response = await openai.chat.completions.create(
+          completionParams as Parameters<typeof openai.chat.completions.create>[0],
+          { signal: controller.signal }
+        );
+      }
 
       clearTimeout(timeoutId);
 

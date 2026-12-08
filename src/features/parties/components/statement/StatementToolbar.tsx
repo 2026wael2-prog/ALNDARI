@@ -9,6 +9,7 @@ import {
   CreditCard,
   Banknote,
   Eye,
+  EyeOff,
   FileSpreadsheet,
   ListFilter,
   X,
@@ -37,6 +38,9 @@ interface StatementToolbarProps {
   };
   displayMode?: 'standard' | 'excel';
   onDisplayModeChange?: (mode: 'standard' | 'excel') => void;
+  hideEditReversals?: boolean;
+  onToggleHideEditReversals?: () => void;
+  hiddenReversalsCount?: number;
 }
 
 const resolveBalanceDirLabel = (isSupplier: boolean, balance: number | undefined): string => {
@@ -58,6 +62,9 @@ export const StatementToolbar: React.FC<StatementToolbarProps> = ({
   settlementStats,
   displayMode,
   onDisplayModeChange,
+  hideEditReversals = true,
+  onToggleHideEditReversals,
+  hiddenReversalsCount = 0,
 }) => {
   const isSupplier = partyType === 'supplier';
   const balanceMap = React.useMemo(() => {
@@ -227,6 +234,31 @@ export const StatementToolbar: React.FC<StatementToolbarProps> = ({
               >
                 <Eye size={11} />
                 <span>+{settlementStats.fullySettledCount} مسددة</span>
+              </button>
+            )}
+
+            {hiddenReversalsCount > 0 && onToggleHideEditReversals && (
+              <button
+                type="button"
+                onClick={onToggleHideEditReversals}
+                title={
+                  hideEditReversals
+                    ? 'تم إخفاء قيود التعديل والعكس المتكافئة لجعل الكشف نظيفاً — انقر لإظهارها للتدقيق'
+                    : 'انقر لإخفاء قيود التعديل والعكس المتكافئة وتنظيف الكشف'
+                }
+                className={cn(
+                  'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] font-bold transition-colors',
+                  hideEditReversals
+                    ? 'border-sky-300 bg-sky-50 text-sky-900 hover:bg-sky-100 dark:border-sky-800/60 dark:bg-sky-950/40 dark:text-sky-300'
+                    : 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300'
+                )}
+              >
+                {hideEditReversals ? <EyeOff size={11} /> : <Eye size={11} />}
+                <span>
+                  {hideEditReversals
+                    ? `كشف نظيف (${hiddenReversalsCount} قيد تعديل مخفي)`
+                    : `إخفاء قيود التعديل (${hiddenReversalsCount})`}
+                </span>
               </button>
             )}
           </div>

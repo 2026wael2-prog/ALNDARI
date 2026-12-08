@@ -14,6 +14,7 @@ import {
   orderStatementNewestFirst,
   resolveEffectivePartyType,
 } from '../utils/statementOrdering';
+import { cleanStatementReversalPairs } from '../utils/statementCleanFilter';
 import { classifyStatementMovement } from '../components/statement/excel/statementExcelHelpers';
 import type { StatementBulkInvoiceModalMode } from '../components/statement/StatementBulkInvoiceModal';
 import { DEFAULT_PERIOD_START } from '../../../core/utils/dateUtils';
@@ -171,6 +172,7 @@ export const useStatementController = ({
   const [endDate, setEndDate] = useState(initialHydrated.endDate);
   const [selectedCurrency, setSelectedCurrency] = useState<string>(initialHydrated.currency);
   const [settlementFilter, setSettlementFilter] = useState<StatementSettlementFilter>('unsettled');
+  const [hideEditReversals, setHideEditReversals] = useState<boolean>(true);
   const [searchQuery, setSearchQuery] = useState('');
   const prevInitialPartyRef = useRef<string | undefined>(initialPartyId);
   const prevInitialCurrencyRef = useRef<string | undefined>(initialCurrency);
@@ -318,7 +320,19 @@ export const useStatementController = ({
     return () => window.removeEventListener('click', handleClickOutside);
   }, [activeColorPickerRowId]);
 
-  const movements = useMemo(() => statement || [], [statement]);
+  const rawMovements = useMemo(() => statement || [], [statement]);
+
+  const cleanedResult = useMemo(
+    () => cleanStatementReversalPairs(rawMovements, effectivePartyType),
+    [rawMovements, effectivePartyType]
+  );
+
+  const movements = useMemo(
+    () => (hideEditReversals ? cleanedResult.cleaned : rawMovements),
+    [hideEditReversals, cleanedResult.cleaned, rawMovements]
+  );
+
+  const hiddenReversalsCount = cleanedResult.hiddenCount;
 
   const isRentParty = useMemo(() => {
     const name = (selectedParty?.name ?? '').toLowerCase();
@@ -646,6 +660,9 @@ export const useStatementController = ({
     setSelectedCurrency,
     settlementFilter,
     setSettlementFilter,
+    hideEditReversals,
+    setHideEditReversals,
+    hiddenReversalsCount,
     settlementStats,
     availableCurrencies,
     searchQuery,

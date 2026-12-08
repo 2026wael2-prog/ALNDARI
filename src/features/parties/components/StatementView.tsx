@@ -92,6 +92,9 @@ const StatementView: React.FC<StatementViewProps> = ({
     setSelectedCurrency,
     settlementFilter,
     setSettlementFilter,
+    hideEditReversals,
+    setHideEditReversals,
+    hiddenReversalsCount,
     settlementStats,
     availableCurrencies,
     searchQuery,
@@ -268,6 +271,9 @@ const StatementView: React.FC<StatementViewProps> = ({
                       setSearchQuery={setSearchQuery}
                       settlementFilter={settlementFilter}
                       setSettlementFilter={setSettlementFilter}
+                      hideEditReversals={hideEditReversals}
+                      onToggleHideEditReversals={() => setHideEditReversals(prev => !prev)}
+                      hiddenReversalsCount={hiddenReversalsCount}
                       settlementStats={settlementStats}
                       displayMode={statementDisplayMode}
                       onDisplayModeChange={setStatementDisplayMode}

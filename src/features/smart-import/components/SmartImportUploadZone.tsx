@@ -92,7 +92,7 @@ export const SmartImportUploadZone: React.FC<SmartImportUploadZoneProps> = ({
           )}
         >
           <Zap size={13} />
-          <span>سريع وذكي (DeepSeek V3)</span>
+          <span>سريع وذكي (Gemini Vision + DeepSeek V3)</span>
         </button>
         <button
           type="button"
@@ -106,7 +106,7 @@ export const SmartImportUploadZone: React.FC<SmartImportUploadZoneProps> = ({
           )}
         >
           <ShieldCheck size={13} />
-          <span>تحليل عميق ودقة قصوى (DeepSeek R1)</span>
+          <span>دقة قصوى للخط اليدوي (Gemini Pro + DeepSeek R1)</span>
         </button>
       </div>
 
@@ -140,8 +140,8 @@ export const SmartImportUploadZone: React.FC<SmartImportUploadZoneProps> = ({
               </h3>
               <p className="mt-1 text-[11px] font-bold text-slate-500">
                 {qualityMode === 'high_accuracy'
-                  ? 'يعمل بنموذج DeepSeek R1 Reasoner للتحليل العميق'
-                  : 'يعمل بنموذج DeepSeek V3 Chat السريع'}
+                  ? 'يعمل بوضع الدقة القصوى (Gemini 2.5 Pro للصور / DeepSeek R1 للجداول)'
+                  : 'يعمل بالوضع السريع (Gemini 2.5 Flash للصور / DeepSeek V3 للجداول)'}
               </p>
             </div>
 

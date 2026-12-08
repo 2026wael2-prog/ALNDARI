@@ -6,8 +6,10 @@
 export const AI_MODELS = [
     { id: 'deepseek-chat', name: 'DeepSeek Chat (سريع - ذكي)', provider: 'deepseek' as const },
     { id: 'deepseek-reasoner', name: 'DeepSeek Reasoner (تحليل عميق)', provider: 'deepseek' as const },
-    { id: 'google/gemini-2.5-pro', name: 'Gemini 2.5 Pro (عالي الجودة)', provider: 'openrouter' as const },
-    { id: 'google/gemini-2.5-flash', name: 'Gemini 2.5 Flash (سريع - افتراضي)', provider: 'openrouter' as const },
+    { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash Vision (قراءة صور سريعة)', provider: 'gemini' as const },
+    { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro Vision (قراءة صور عالية الدقة)', provider: 'gemini' as const },
+    { id: 'google/gemini-2.5-pro', name: 'Gemini 2.5 Pro (OpenRouter)', provider: 'openrouter' as const },
+    { id: 'google/gemini-2.5-flash', name: 'Gemini 2.5 Flash (OpenRouter)', provider: 'openrouter' as const },
     { id: 'google/gemini-2.0-flash-001', name: 'Gemini 2.0 Flash (اقتصادي)', provider: 'openrouter' as const },
     { id: 'openai/gpt-4o', name: 'GPT-4o', provider: 'openrouter' as const },
     { id: 'anthropic/claude-3.5-sonnet', name: 'Claude 3.5 Sonnet', provider: 'openrouter' as const }

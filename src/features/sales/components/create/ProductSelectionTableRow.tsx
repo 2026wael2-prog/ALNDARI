@@ -116,13 +116,44 @@ export const ProductSelectionTableRow: React.FC<ProductSelectionTableRowProps> =
         const salePrice = Number(product.selling_price || product.sale_price) || 0;
 
         if (mode === 'purchase') {
+          if (costPrice <= 0) {
+            return (
+              <div className="flex flex-col items-end leading-tight">
+                <span
+                  dir="ltr"
+                  className="font-mono text-[14px] font-black text-slate-400 dark:text-slate-500"
+                >
+                  0
+                </span>
+                <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                  غير مسعّر
+                </span>
+              </div>
+            );
+          }
+
+          const isAboveSale = salePrice > 0 && costPrice > salePrice + 0.01;
           return (
-            <span
-              dir="ltr"
-              className="font-mono text-[15px] font-black text-violet-800 dark:text-violet-300"
-            >
-              {formatPrice(costPrice)}
-            </span>
+            <div className="flex flex-col items-end leading-tight">
+              <span
+                dir="ltr"
+                className={`font-mono text-[15px] font-black ${
+                  isAboveSale
+                    ? 'text-rose-700 dark:text-rose-400'
+                    : 'text-violet-800 dark:text-violet-300'
+                }`}
+              >
+                {formatPrice(costPrice)}
+              </span>
+              {isAboveSale && (
+                <span
+                  className="text-[10px] font-bold text-rose-600 dark:text-rose-400"
+                  title={`سعر الشراء (${formatPrice(costPrice)}) أعلى من سعر البيع (${formatPrice(salePrice)})`}
+                >
+                  &gt; بيع
+                </span>
+              )}
+            </div>
           );
         }
 

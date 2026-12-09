@@ -135,7 +135,7 @@ function useViewsCache(
   }
 
   // Prune directly during render without an extra post-render useEffect + forceUpdate cycle
-  const openIds = useMemo(() => new Set(tabs.map(t => t.id)), [tabsKey]);
+  const openIds = useMemo(() => new Set(tabsKey.split('|').filter(Boolean)), [tabsKey]);
   const dirtyIds = useMemo(
     () => new Set(tabs.filter(t => t.isDirty === true).map(t => t.id)),
     [tabs]

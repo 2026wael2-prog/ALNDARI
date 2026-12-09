@@ -651,4 +651,26 @@ export const reportsApi = {
       data: res.data.filter(row => row.journal.reference_type !== 'fiscal_year_closing'),
     };
   },
+
+  fetchInvoiceNumbersByIds: async (
+    companyId: string,
+    invoiceIds: string[]
+  ): Promise<Record<string, string>> => {
+    if (!companyId || invoiceIds.length === 0) return {};
+    const entries: Array<[string, string]> = [];
+    const CHUNK_SIZE = 100;
+    for (let i = 0; i < invoiceIds.length; i += CHUNK_SIZE) {
+      const chunk = invoiceIds.slice(i, i + CHUNK_SIZE);
+      const { data, error } = await supabase
+        .from('invoices')
+        .select('id, invoice_number')
+        .eq('company_id', companyId)
+        .in('id', chunk);
+      if (error) throw error;
+      for (const r of data ?? []) {
+        entries.push([r.id, r.invoice_number ?? '']);
+      }
+    }
+    return Object.fromEntries(entries);
+  },
 };

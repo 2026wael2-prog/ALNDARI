@@ -20,8 +20,10 @@ const ROUTE_PREFETCH_MAP: Record<string, PrefetchFn> = {
   '/sales': () => import('../../features/sales/pages/SalesPage'),
   '/accounting': () => import('../../features/accounting/AccountingPage'),
   '/purchases': () => import('../../features/purchases/pages/PurchasesPage'),
+  '/returns': () => import('../../features/returns/pages/ReturnsLogPage'),
   '/expenses': () => import('../../features/expenses/pages/ExpensesPage'),
   '/settings': () => import('../../features/settings/SettingsPage'),
+  '/profile': () => import('../../features/settings/components/PersonalProfile'),
   '/bonds': () => import('../../features/bonds/BondsPage'),
   '/clients': () => import('../../features/parties/PartiesPage'),
   '/suppliers': () => import('../../features/parties/PartiesPage'),
@@ -61,16 +63,17 @@ const prefetched = new Set<string>();
  * Safe to call multiple times — deduplicates automatically.
  */
 export function prefetchRoute(path: string): void {
-  if (prefetched.has(path)) return;
+  const cleanPath = path.split(/[?#]/)[0] || '/';
+  if (prefetched.has(cleanPath)) return;
 
-  const prefetchFn = ROUTE_PREFETCH_MAP[path];
+  const prefetchFn = ROUTE_PREFETCH_MAP[cleanPath];
   if (!prefetchFn) return;
 
-  prefetched.add(path);
+  prefetched.add(cleanPath);
 
-  // ⚡ تنفيذ الجلب المسبق فوراً عند تمرير المؤشر (Hover/Focus) لضمان تحميل الـ Chunk قبل النقر الفعلي
+  // ⚡ تنفيذ الجلب المسبق فوراً عند تمرير المؤشر (Hover/Focus/PointerDown) لضمان تحميل الـ Chunk قبل النقر الفعلي
   prefetchFn().catch(() => {
-    prefetched.delete(path);
+    prefetched.delete(cleanPath);
   });
 }
 

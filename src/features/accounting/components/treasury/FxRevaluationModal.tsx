@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Coins, HelpCircle, ArrowRightLeft } from 'lucide-react';
 import Modal from '../../../../ui/base/Modal';
 import Button from '../../../../ui/base/Button';
 import { formatLocalDate } from '../../../../core/utils/dateUtils';
+import { getDefaultExchangeOperator } from '../../../../core/utils/currencyUtils';
 
 interface Props {
   isOpen: boolean;
@@ -31,13 +32,22 @@ const FxRevaluationModal: React.FC<Props> = ({
   isSubmitting,
 }) => {
   const [rate, setRate] = useState<string>('');
-  const [operator, setOperator] = useState<'multiply' | 'divide'>('multiply');
+  const [operator, setOperator] = useState<'multiply' | 'divide'>(() =>
+    getDefaultExchangeOperator(account?.currency_code || 'SAR')
+  );
   const [periodDate, setPeriodDate] = useState<string>(formatLocalDate(new Date()));
+
+  useEffect(() => {
+    if (isOpen && account?.currency_code) {
+      setOperator(getDefaultExchangeOperator(account.currency_code));
+    }
+  }, [isOpen, account?.currency_code]);
 
   if (!account) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     const numRate = Number.parseFloat(rate);
     if (!numRate || numRate <= 0) return;
 

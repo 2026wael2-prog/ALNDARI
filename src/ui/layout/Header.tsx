@@ -74,7 +74,8 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
           >
             <Menu size={18} />
           </button>
-          <div
+          <button
+            type="button"
             onClick={() => {
               navigate('/');
             }}
@@ -82,7 +83,7 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
             aria-label="الرئيسية"
           >
             <InteractiveCarPartsLogo size={14} interactive={false} />
-          </div>
+          </button>
           <div className="flex min-w-0 flex-col">
             <h1 className="truncate text-xs font-extrabold leading-tight text-[var(--app-text)] sm:text-sm md:text-base">
               {title}
@@ -102,7 +103,6 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
                   onChange={e => {
                     onPageSearchChange(e.target.value);
                   }}
-                  autoFocus
                   className="w-full rounded-xl border border-blue-500/30 bg-blue-50/50 py-1.5 pe-10 ps-9 text-xs font-bold text-[var(--app-text)] shadow-sm shadow-blue-500/5 ring-1 ring-blue-500/10 transition-all placeholder:text-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:bg-blue-900/20 dark:placeholder:text-blue-300"
                 />
                 <Search
@@ -111,6 +111,8 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
                 />
                 {pageSearchValue && (
                   <button
+                    type="button"
+                    aria-label="مسح البحث"
                     onClick={() => {
                       onPageSearchChange('');
                     }}

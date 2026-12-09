@@ -271,6 +271,7 @@ export const useCreatePayment = (): UseMutationResult<
     },
     onSuccess: (): void => {
       showToast('تم تسجيل سند الصرف بنجاح', 'success');
+      invalidateByPreset(queryClient, 'bond');
       invalidateByPreset(queryClient, 'purchase');
     },
     onError: (err: Error, variables): void => {

@@ -1,10 +1,16 @@
 import { logger } from '../../core/utils/logger';
+import { parseError } from '../../core/utils/errorUtils';
 import { formatLocalDate, getLocalYearStart } from '../../core/utils/dateUtils';
 
 import { reportsApi } from './api';
 import type { PartyDebt, ReportsStats } from './types';
 import { supabase } from '../../lib/supabaseClient';
 import { reportService as accountingReportService } from '../accounting/services/reportService';
+import {
+  fetchAllQueryPages,
+  fetchAllRpcPages,
+  runOrderedRangeQuery,
+} from '../../core/utils/dataFetching';
 
 // Type definitions for report data
 
@@ -160,11 +166,16 @@ export const reportsService = {
         p_as_of_date: today,
         ...(branchId ? { p_branch_id: branchId } : {}),
       }),
-      supabase.rpc('report_balance_sheet_detailed', {
-        p_company_id: companyId,
-        p_as_of_date: today,
-        ...(branchId ? { p_branch_id: branchId } : {}),
-      }),
+      fetchAllRpcPages(
+        supabase,
+        'report_balance_sheet_detailed',
+        {
+          p_company_id: companyId,
+          p_as_of_date: today,
+          ...(branchId ? { p_branch_id: branchId } : {}),
+        },
+        ['account_code']
+      ),
     ]);
 
     if (summaryError) throw summaryError;
@@ -441,8 +452,14 @@ export const reportsService = {
       ]
     );
 
-    if (error) logger.warn('service', '[reports] report_cash_flow error:', error?.message);
-    if (liqError) logger.warn('service', '[reports] get_cash_liquidity error:', liqError?.message);
+    if (error) {
+      logger.error('service', '[reports] report_cash_flow error:', error?.message);
+      throw parseError(error);
+    }
+    if (liqError) {
+      logger.error('service', '[reports] get_cash_liquidity error:', liqError?.message);
+      throw parseError(liqError);
+    }
 
     // RPC returns rows: [{category, inflow, outflow}]
     const rows = (cashFlowData || []) as Array<{
@@ -472,40 +489,42 @@ export const reportsService = {
     fromDate?: string,
     toDate?: string
   ) => {
-    let query = supabase
-      .from('journal_entry_lines')
-      .select(
-        `
-        id,
-        debit_amount,
-        credit_amount,
-        journal_entries!inner(
+    const { data, error } = await fetchAllQueryPages<any>((from, to) => {
+      let query = supabase
+        .from('journal_entry_lines')
+        .select(
+          `
           id,
-          entry_date,
-          description,
-          reference_type,
-          reference_id
+          debit_amount,
+          credit_amount,
+          journal_entries!inner(
+            id,
+            entry_date,
+            description,
+            reference_type,
+            reference_id
+          )
+        `
         )
-      `
-      )
-      .eq('account_id', accountId)
-      .eq('journal_entries.company_id', companyId)
-      .eq('journal_entries.status', 'posted')
-      .is('journal_entries.deleted_at', null)
-      .is('deleted_at', null)
-      .order('journal_entries(entry_date)', { ascending: false });
+        .eq('account_id', accountId)
+        .eq('journal_entries.company_id', companyId)
+        .eq('journal_entries.status', 'posted')
+        .is('journal_entries.deleted_at', null)
+        .is('deleted_at', null)
+        .order('journal_entries(entry_date)', { ascending: false });
 
-    if (fromDate) {
-      query = query.gte('journal_entries.entry_date', fromDate);
-    }
-    if (toDate) {
-      query = query.lte('journal_entries.entry_date', toDate);
-    }
+      if (fromDate) {
+        query = query.gte('journal_entries.entry_date', fromDate);
+      }
+      if (toDate) {
+        query = query.lte('journal_entries.entry_date', toDate);
+      }
 
-    const { data, error } = await query;
-    if (error) throw error;
+      return runOrderedRangeQuery(query, from, to, 'id');
+    });
+    if (error) throw parseError(error);
 
-    return (data || []).map((line: any) => ({
+    return data.map((line: any) => ({
       id: line.id,
       date: line.journal_entries?.entry_date,
       description: line.journal_entries?.description,

@@ -3,13 +3,17 @@ import { journalsApi } from '../../../features/accounting/api/journalsApi';
 
 export class PostTransactionUsecase {
   static async execute(
-    data: JournalEntry,
+    data: JournalEntry & { idempotencyKey?: string },
     companyId: string,
     userId: string,
     branchId?: string | null
   ): Promise<string> {
     // 1. التحقق من صحة البيانات (Client-Side Validation)
     const validatedData = journalEntrySchema.parse(data);
+    const callerIdempotencyKey =
+      typeof data.idempotencyKey === 'string' && data.idempotencyKey.trim().length > 0
+        ? data.idempotencyKey.trim()
+        : undefined;
 
     // 2. الترحيل عبر المحرك المركزي (Server-Side Execution)
     const journalId = await journalsApi.postJournalEntryRPC(companyId, userId, {
@@ -26,7 +30,8 @@ export class PostTransactionUsecase {
       currency_code: validatedData.currency_code ?? 'SAR',
       exchange_rate: validatedData.exchange_rate ?? 1,
       ...(branchId != null ? { branchId } : {}),
-    });
+      ...(callerIdempotencyKey !== undefined ? { idempotencyKey: callerIdempotencyKey } : {}),
+    } as Parameters<typeof journalsApi.postJournalEntryRPC>[2]);
 
     return journalId;
   }

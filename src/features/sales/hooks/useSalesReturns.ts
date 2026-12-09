@@ -303,6 +303,7 @@ export const useCreateSalesReturn = () => {
       issueDate?: string | undefined;
       currency?: string | undefined;
       exchangeRate?: number | undefined;
+      idempotencyKey?: string | undefined;
     }) => {
       if (!user?.company_id || !user?.id) {
         throw new Error('جلسة العمل منتهية — يرجى تسجيل الدخول مجدداً');
@@ -330,6 +331,7 @@ export const useCreateSalesReturn = () => {
         p_exchange_rate: exchangeRate,
         p_company_id: user.company_id,
         p_user_id: user.id,
+        p_idempotency_key: data.idempotencyKey || `sale_ret_${Date.now()}_${crypto.randomUUID()}`,
       });
 
       if (error) throw parseError(error);

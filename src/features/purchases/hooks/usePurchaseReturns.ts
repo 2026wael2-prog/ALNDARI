@@ -4,6 +4,7 @@ import { purchasesService, purchasesApi } from '../service';
 import { useAuthStore } from '../../auth/store';
 import { useFeedbackStore } from '../../feedback/store';
 import { parseError } from '../../../core/utils/errorUtils';
+import { invalidateByPreset } from '../../../lib/invalidation';
 import type { CreatePurchaseDTO } from '../types';
 import type { PurchaseListRow } from '../service';
 import { useBranchFilter } from '../../branches/hooks/useBranchFilter';
@@ -68,12 +69,9 @@ export const useCreatePurchaseReturn = (): UseMutationResult<unknown, unknown, C
     },
     onSuccess: () => {
       showToast('تم إنشاء مرتجع المشتريات بنجاح', 'success');
+      invalidateByPreset(queryClient, 'purchase');
       void queryClient.invalidateQueries({ queryKey: ['purchase_returns'] });
       void queryClient.invalidateQueries({ queryKey: ['purchase_returns_stats'] });
-      void queryClient.invalidateQueries({ queryKey: ['purchases'] });
-      void queryClient.invalidateQueries({ queryKey: ['products'] });
-      void queryClient.invalidateQueries({ queryKey: ['accounts'] });
-      void queryClient.invalidateQueries({ queryKey: ['dashboard_raw_data'] });
     },
     onError: (error: unknown) => {
       showToast(parseError(error).message, 'error');

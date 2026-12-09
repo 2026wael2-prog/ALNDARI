@@ -1,8 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/lib/supabaseClient';
 import { useAuthStore } from '@/features/auth/store';
 import { useFeedbackStore } from '@/features/feedback/store';
-import { parseError } from '@/core/utils/errorUtils';
+import { interbranchFulfillmentApi } from '../api/interbranchFulfillmentApi';
 
 export interface InterbranchFulfillmentOrder {
   id: string;
@@ -20,8 +19,8 @@ export interface InterbranchFulfillmentOrder {
   dispatched_at: string | null;
   invoice?: { invoice_number: string | null; party?: { name: string | null } | null } | null;
   product?: { name_ar: string | null; part_number: string | null; sku: string | null } | null;
-  selling_branch?: { name_ar: string | null } | null;
-  fulfilling_branch?: { name_ar: string | null } | null;
+  selling_branch?: { name?: string | null; name_ar?: string | null } | null;
+  fulfilling_branch?: { name?: string | null; name_ar?: string | null } | null;
   fulfilling_warehouse?: { name_ar: string | null } | null;
 }
 
@@ -33,30 +32,7 @@ export const useInterbranchFulfillmentOrders = (branchId?: string | null) => {
     queryKey: ['interbranch_fulfillment_orders', companyId, branchId],
     queryFn: async (): Promise<InterbranchFulfillmentOrder[]> => {
       if (!companyId) return [];
-      let query = supabase
-        .from('interbranch_fulfillment_orders')
-        .select(
-          `
-          id, invoice_id, selling_branch_id, fulfilling_branch_id, fulfilling_warehouse_id,
-          product_id, quantity, unit_cost, total_cost, status, notes, created_at, dispatched_at,
-          invoice:invoices!interbranch_fulfillment_orders_invoice_id_fkey(invoice_number, party:parties(name)),
-          product:products!interbranch_fulfillment_orders_product_id_fkey(name_ar, part_number, sku),
-          selling_branch:branches!interbranch_fulfillment_orders_selling_branch_id_fkey(name_ar),
-          fulfilling_branch:branches!interbranch_fulfillment_orders_fulfilling_branch_id_fkey(name_ar),
-          fulfilling_warehouse:warehouses!interbranch_fulfillment_orders_fulfilling_warehouse_id_fkey(name_ar)
-        `
-        )
-        .eq('company_id', companyId)
-        .order('created_at', { ascending: false })
-        .limit(80);
-
-      if (branchId) {
-        query = query.or(`fulfilling_branch_id.eq.${branchId},selling_branch_id.eq.${branchId}`);
-      }
-
-      const { data, error } = await query;
-      if (error) throw parseError(error);
-      return (data ?? []) as unknown as InterbranchFulfillmentOrder[];
+      return interbranchFulfillmentApi.fetchOrders(companyId, branchId);
     },
     enabled: Boolean(companyId),
     staleTime: 60 * 1000,
@@ -76,15 +52,7 @@ export const useUpdateInterbranchFulfillmentStatus = () => {
       orderId: string;
       status: 'dispatched' | 'delivered';
       notes?: string;
-    }) => {
-      const { data, error } = await supabase.rpc('update_interbranch_fulfillment_status', {
-        p_order_id: orderId,
-        p_status: status,
-        ...(notes ? { p_notes: notes } : {}),
-      });
-      if (error) throw parseError(error);
-      return data;
-    },
+    }) => interbranchFulfillmentApi.updateStatus(orderId, status, notes),
     onSuccess: (_data, vars) => {
       void queryClient.invalidateQueries({ queryKey: ['interbranch_fulfillment_orders'] });
       showToast(

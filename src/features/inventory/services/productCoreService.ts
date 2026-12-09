@@ -60,7 +60,7 @@ export const productCoreService = {
 
       ((data || []) as unknown as CoreProductRow[]).forEach(row => {
         const filteredStock = branchId
-          ? (row.stock || []).filter(s => !s.warehouses || s.warehouses.branch_id === branchId)
+          ? (row.stock || []).filter(s => Boolean(s.warehouses && s.warehouses.branch_id === branchId))
           : row.stock || [];
         const stockQty = filteredStock.reduce(
           (sum: number, s) => sum + (Number(s.quantity) || 0),

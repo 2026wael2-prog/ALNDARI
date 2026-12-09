@@ -58,6 +58,7 @@ const CreatePaymentModal: React.FC<CreatePaymentModalProps> = ({ isOpen, onClose
 
   const handleSubmit = (event: React.SyntheticEvent<HTMLFormElement>): void => {
     event.preventDefault();
+    if (isPending) return;
     const parsedAmount = parseFloat(amount);
     if (
       selectedSupplier === null ||

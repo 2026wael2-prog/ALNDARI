@@ -9,7 +9,7 @@ import {
   History,
   CloudOff,
 } from 'lucide-react';
-import { syncStore } from '../../core/lib/sync-store';
+import { syncStore, SYNC_STORE_CHANGED_EVENT, type PendingMutation } from '../../core/lib/sync-store';
 import { logger } from '../../core/utils/logger';
 
 interface SyncStatusModalProps {
@@ -18,7 +18,7 @@ interface SyncStatusModalProps {
 }
 
 const SyncStatusModal: React.FC<SyncStatusModalProps> = ({ isOpen, onClose }) => {
-  const [pending, setPending] = useState<any[]>([]);
+  const [pending, setPending] = useState<PendingMutation[]>([]);
 
   const loadPending = async () => {
     try {
@@ -32,21 +32,28 @@ const SyncStatusModal: React.FC<SyncStatusModalProps> = ({ isOpen, onClose }) =>
   useEffect(() => {
     if (!isOpen) return undefined;
 
-    loadPending();
-    // Poll for changes while open
-    const interval = setInterval(loadPending, 3000);
-    return () => {
-      clearInterval(interval);
+    void loadPending();
+    const handleSyncChanged = () => {
+      void loadPending();
     };
-  }, [isOpen]);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener(SYNC_STORE_CHANGED_EVENT, handleSyncChanged);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener(SYNC_STORE_CHANGED_EVENT, handleSyncChanged);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, onClose]);
 
   const handleRemove = async (id: string) => {
     await syncStore.dequeue(id);
-    loadPending();
+    void loadPending();
   };
 
-  const getLabel = (mutationKey: any[]) => {
-    const [feature, action] = mutationKey;
+  const getLabel = (mutationKey: unknown[]) => {
+    const [feature, action] = mutationKey.map(String);
     const labels: Record<string, string> = {
       'products:save': 'حفظ منتج',
       'sales:create': 'إنشاء فاتورة مبيعات',
@@ -61,7 +68,12 @@ const SyncStatusModal: React.FC<SyncStatusModalProps> = ({ isOpen, onClose }) =>
   if (!isOpen) return null;
 
   return (
-    <div className="animate-in fade-in fixed inset-0 z-[100] flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm duration-200 sm:items-center sm:p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="مركز المزامنة"
+      className="animate-in fade-in fixed inset-0 z-[100] flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm duration-200 sm:items-center sm:p-4"
+    >
       <div className="animate-in zoom-in-95 flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-[var(--app-border)] bg-[var(--app-surface)] pb-[env(safe-area-inset-bottom)] shadow-2xl duration-200 sm:rounded-2xl sm:pb-0">
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between border-b border-[var(--app-border)] bg-[var(--app-surface-hover)] px-3.5 py-2.5 sm:px-6 sm:py-4">
@@ -77,6 +89,8 @@ const SyncStatusModal: React.FC<SyncStatusModalProps> = ({ isOpen, onClose }) =>
             </div>
           </div>
           <button
+            type="button"
+            aria-label="إغلاق"
             onClick={onClose}
             className="rounded-full p-2 transition-colors hover:bg-slate-200 dark:hover:bg-slate-800"
           >

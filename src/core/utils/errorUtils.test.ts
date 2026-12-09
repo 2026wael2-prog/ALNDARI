@@ -17,7 +17,7 @@ describe('parseError', () => {
 
   it('should handle unique violation (23505)', () => {
     const result = parseError({ code: '23505', message: 'duplicate key' });
-    expect(result.message).toBe('هذا السجل (رقم SKU أو الاسم) موجود مسبقاً في النظام.');
+    expect(result.message).toBe('هذا السجل موجود مسبقاً في النظام.');
 
     const barcodeResult = parseError({
       code: '23505',

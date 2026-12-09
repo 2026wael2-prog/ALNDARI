@@ -35,6 +35,7 @@ export const MENU_ITEMS: MenuItem[] = [
     labelKey: 'internal_chat',
     icon: MessageSquare,
     path: ROUTES.DASHBOARD.CHAT,
+    requiredPermission: 'sales:read',
     color: 'blue',
   },
   {
@@ -42,6 +43,7 @@ export const MENU_ITEMS: MenuItem[] = [
     labelKey: 'invoices',
     icon: ShoppingBag,
     path: ROUTES.DASHBOARD.SALES,
+    requiredPermission: 'sales:read',
     color: 'green',
   },
   {
@@ -49,14 +51,23 @@ export const MENU_ITEMS: MenuItem[] = [
     labelKey: 'receipts',
     icon: FileText,
     path: ROUTES.DASHBOARD.BONDS,
+    requiredPermission: 'bonds:read',
     color: 'yellow',
   },
-  { id: 'debts', labelKey: 'debts', icon: HandCoins, path: ROUTES.DASHBOARD.DEBTS, color: 'red' },
+  {
+    id: 'debts',
+    labelKey: 'debts',
+    icon: HandCoins,
+    path: ROUTES.DASHBOARD.DEBTS,
+    requiredPermission: 'debts:read',
+    color: 'red',
+  },
   {
     id: 'customer_service',
     labelKey: 'customer_service',
     icon: Headphones,
     path: ROUTES.DASHBOARD.CUSTOMER_SERVICE,
+    requiredPermission: 'customers:read',
     color: 'emerald',
   },
   {
@@ -64,6 +75,7 @@ export const MENU_ITEMS: MenuItem[] = [
     labelKey: 'customers',
     icon: Users,
     path: ROUTES.DASHBOARD.CLIENTS,
+    requiredPermission: 'customers:read',
     color: 'emerald',
   },
   {
@@ -71,6 +83,7 @@ export const MENU_ITEMS: MenuItem[] = [
     labelKey: 'suppliers',
     icon: Users,
     path: ROUTES.DASHBOARD.SUPPLIERS,
+    requiredPermission: 'customers:read',
     color: 'blue',
   },
   {
@@ -78,6 +91,7 @@ export const MENU_ITEMS: MenuItem[] = [
     labelKey: 'employees',
     icon: Users,
     path: ROUTES.DASHBOARD.EMPLOYEES,
+    requiredPermission: 'customers:read',
     color: 'purple',
   },
   {
@@ -85,6 +99,7 @@ export const MENU_ITEMS: MenuItem[] = [
     labelKey: 'supplier_portal',
     icon: Building2,
     path: ROUTES.DASHBOARD.SUPPLIER_PORTAL,
+    requiredPermission: 'purchases:read',
     color: 'indigo',
   },
   {
@@ -92,6 +107,7 @@ export const MENU_ITEMS: MenuItem[] = [
     labelKey: 'products',
     icon: Wrench,
     path: ROUTES.DASHBOARD.INVENTORY,
+    requiredPermission: 'inventory:read',
     color: 'orange',
   },
   {
@@ -107,6 +123,7 @@ export const MENU_ITEMS: MenuItem[] = [
     labelKey: 'expenses',
     icon: Receipt,
     path: ROUTES.DASHBOARD.EXPENSES,
+    requiredPermission: 'expenses:read',
     color: 'red',
   },
   {
@@ -114,6 +131,7 @@ export const MENU_ITEMS: MenuItem[] = [
     labelKey: 'accounting',
     icon: Calculator,
     path: ROUTES.DASHBOARD.ACCOUNTING,
+    requiredPermission: 'accounting:read',
     color: 'indigo',
   },
   {
@@ -121,23 +139,40 @@ export const MENU_ITEMS: MenuItem[] = [
     labelKey: 'commission_dashboard',
     icon: Calculator,
     path: ROUTES.DASHBOARD.COMMISSIONS,
+    requiredPermission: 'incentive:manage_plans',
     color: 'teal',
   },
-  { id: 'pos', labelKey: 'pos', icon: Package, path: ROUTES.DASHBOARD.POS, color: 'pink' },
+  {
+    id: 'pos',
+    labelKey: 'pos',
+    icon: Package,
+    path: ROUTES.DASHBOARD.POS,
+    requiredPermission: 'sales:create',
+    color: 'pink',
+  },
   {
     id: 'daily_reconciliation',
     labelKey: 'daily_reconciliation',
     icon: Scale,
     path: ROUTES.DASHBOARD.DAILY_RECONCILIATION,
+    requiredPermission: 'accounting:read',
     color: 'emerald',
   },
-  { id: 'vin', labelKey: 'vin_intelligence', icon: Car, path: ROUTES.DASHBOARD.VIN, color: 'blue' },
+  {
+    id: 'vin',
+    labelKey: 'vin_intelligence',
+    icon: Car,
+    path: ROUTES.DASHBOARD.VIN,
+    requiredPermission: 'inventory:read',
+    color: 'blue',
+  },
 
   {
     id: 'purchases',
     labelKey: 'purchases',
     icon: ShoppingCart,
     path: ROUTES.DASHBOARD.PURCHASES,
+    requiredPermission: 'purchases:read',
     color: 'teal',
   },
   {
@@ -145,6 +180,7 @@ export const MENU_ITEMS: MenuItem[] = [
     labelKey: 'returns_log',
     icon: RotateCcw,
     path: ROUTES.DASHBOARD.RETURNS,
+    requiredPermission: 'sales:read',
     color: 'red',
   },
   {
@@ -152,6 +188,7 @@ export const MENU_ITEMS: MenuItem[] = [
     labelKey: 'reports',
     icon: BarChart3,
     path: ROUTES.DASHBOARD.REPORTS,
+    requiredPermission: 'reports:read',
     color: 'slate',
   },
   {

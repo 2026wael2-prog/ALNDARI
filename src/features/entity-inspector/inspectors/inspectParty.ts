@@ -24,30 +24,39 @@ export async function inspectParty(
   ctx: InspectContext,
   subType?: string
 ): Promise<InspectedEntityData> {
+  let partyQuery = supabase
+    .from('parties')
+    .select('*, party_categories(id, name)')
+    .eq('id', id);
+  let invoicesQuery = supabase
+    .from('invoices')
+    .select(
+      'id, invoice_number, type, issue_date, total_amount, total_document_amount, currency_code, payment_method, status'
+    )
+    .eq('party_id', id)
+    .neq('status', 'void')
+    .is('deleted_at', null)
+    .order('issue_date', { ascending: false })
+    .limit(50);
+  let paymentsQuery = supabase
+    .from('payments')
+    .select('id, payment_number, payment_date, amount, currency_code, payment_method, type, notes, status')
+    .eq('party_id', id)
+    .neq('status', 'void')
+    .is('deleted_at', null)
+    .order('payment_date', { ascending: false })
+    .limit(50);
+
+  if (ctx.companyId) {
+    partyQuery = partyQuery.eq('company_id', ctx.companyId);
+    invoicesQuery = invoicesQuery.eq('company_id', ctx.companyId);
+    paymentsQuery = paymentsQuery.eq('company_id', ctx.companyId);
+  }
+
   const [partyRes, invoicesRes, paymentsRes] = await Promise.all([
-    supabase
-      .from('parties')
-      .select('*, party_categories(id, name)')
-      .eq('id', id)
-      .single(),
-    supabase
-      .from('invoices')
-      .select(
-        'id, invoice_number, type, issue_date, total_amount, total_document_amount, currency_code, payment_method, status'
-      )
-      .eq('party_id', id)
-      .neq('status', 'void')
-      .is('deleted_at', null)
-      .order('issue_date', { ascending: false })
-      .limit(50),
-    supabase
-      .from('payments')
-      .select('id, payment_number, payment_date, amount, currency_code, payment_method, type, notes, status')
-      .eq('party_id', id)
-      .neq('status', 'void')
-      .is('deleted_at', null)
-      .order('payment_date', { ascending: false })
-      .limit(50),
+    partyQuery.single(),
+    invoicesQuery,
+    paymentsQuery,
   ]);
 
   if (partyRes.error || !partyRes.data) {
@@ -194,7 +203,11 @@ export async function inspectParty(
       inv.total_document_amount != null && Number(inv.total_document_amount) > 0
         ? Number(inv.total_document_amount)
         : Number(inv.total_amount) || 0;
-    const canReturnInv = inv.type === 'sale' || inv.type === 'purchase';
+    const canReturnInv =
+      (inv.type === 'sale' || inv.type === 'purchase') &&
+      inv.status !== 'draft' &&
+      inv.status !== 'void' &&
+      inv.status !== 'cancelled';
     return {
       id: inv.id,
       tone: inv.type?.includes('return') ? 'amber' : 'blue',

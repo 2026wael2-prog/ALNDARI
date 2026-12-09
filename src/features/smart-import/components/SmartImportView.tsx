@@ -314,25 +314,35 @@ const SmartImportView: React.FC<Props> = ({ mode, onConfirm }) => {
     ]);
   };
 
-  const handleConfirm = () => {
+  const [isConfirming, setIsConfirming] = useState(false);
+
+  const handleConfirm = async () => {
+    if (isConfirming) return;
     const valid = extractedItems.filter(i => i.name.trim() !== '' || i.partNumber.trim() !== '');
     if (valid.length === 0) {
       showToast('أضف صنفاً واحداً على الأقل قبل النقل', 'warning');
       return;
     }
-    onConfirm({
-      items: valid.map(item => ({
-        ...item,
-        warehouse_id: selectedWarehouseId,
-      })),
-      ...(selectedSupplierId ? { supplierId: selectedSupplierId } : {}),
-      supplierName: detectedSupplier,
-      ...(detectedInvoiceNumber ? { invoiceNumber: detectedInvoiceNumber } : {}),
-      ...(detectedIssueDate ? { issueDate: detectedIssueDate } : {}),
-      paymentMethod: detectedPaymentMethod,
-      currency: detectedCurrency,
-      warehouseId: selectedWarehouseId,
-    });
+    setIsConfirming(true);
+    try {
+      await Promise.resolve(
+        onConfirm({
+          items: valid.map(item => ({
+            ...item,
+            warehouse_id: selectedWarehouseId,
+          })),
+          ...(selectedSupplierId ? { supplierId: selectedSupplierId } : {}),
+          supplierName: detectedSupplier,
+          ...(detectedInvoiceNumber ? { invoiceNumber: detectedInvoiceNumber } : {}),
+          ...(detectedIssueDate ? { issueDate: detectedIssueDate } : {}),
+          paymentMethod: detectedPaymentMethod,
+          currency: detectedCurrency,
+          warehouseId: selectedWarehouseId,
+        })
+      );
+    } finally {
+      setIsConfirming(false);
+    }
   };
 
   const currencyList = Array.isArray(currencies.data)
@@ -786,9 +796,13 @@ const SmartImportView: React.FC<Props> = ({ mode, onConfirm }) => {
                 </span>
               </div>
               <Button
-                onClick={handleConfirm}
+                onClick={() => {
+                  void handleConfirm();
+                }}
                 variant="success"
                 size="md"
+                isLoading={isConfirming}
+                disabled={isConfirming}
                 className="rounded-xl shadow-lg shadow-emerald-500/20"
                 leftIcon={<ArrowRight size={16} />}
               >

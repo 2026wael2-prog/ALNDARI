@@ -28,10 +28,19 @@ function writeStorageItem(key: string, value: string): void {
   }
 }
 
+const LOCAL_OR_PRIVATE_HTTP_RE =
+  /^http:\/\/(127\.0\.0\.1|localhost|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3})(:\d+)?(\/.*)?$/i;
+
+function isSafeEdgeUrl(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (/^https:\/\//i.test(trimmed)) return true;
+  return LOCAL_OR_PRIVATE_HTTP_RE.test(trimmed);
+}
+
 export function resolveInitialEdgeUrl(): string {
   if (typeof window !== 'undefined') {
     const saved = readStorageItem(EDGE_URL_STORAGE_KEY);
-    if (saved !== '' && /^https?:\/\//i.test(saved.trim())) {
+    if (saved !== '' && isSafeEdgeUrl(saved)) {
       return saved.trim().replace(/\/+$/, '');
     }
     if (
@@ -141,7 +150,8 @@ const createEdgeHealthHandlers = (
     });
   },
   setEdgeUrl: url => {
-    const cleaned = url.trim().replace(/\/+$/, '') || 'http://127.0.0.1:8787';
+    const candidate = url.trim().replace(/\/+$/, '');
+    const cleaned = candidate && isSafeEdgeUrl(candidate) ? candidate : 'http://127.0.0.1:8787';
     writeStorageItem(EDGE_URL_STORAGE_KEY, cleaned);
     set({ edgeUrl: cleaned });
   },

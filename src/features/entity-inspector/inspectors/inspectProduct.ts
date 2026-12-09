@@ -59,6 +59,7 @@ export async function inspectProduct(id: string, ctx: InspectContext): Promise<I
           type,
           issue_date,
           status,
+          deleted_at,
           currency_code,
           payment_method,
           party:party_id(id, name)
@@ -88,24 +89,40 @@ export async function inspectProduct(id: string, ctx: InspectContext): Promise<I
   const minLevel = Number(p.min_stock_level ?? 0);
 
   const invoiceLines: any[] = Array.isArray(invoiceItemsRes.data)
-    ? invoiceItemsRes.data.filter((line: any) => line.invoice && line.invoice.status !== 'void')
+    ? invoiceItemsRes.data.filter(
+        (line: any) =>
+          line.invoice &&
+          line.invoice.deleted_at == null &&
+          line.invoice.status !== 'void' &&
+          line.invoice.status !== 'cancelled'
+      )
     : [];
 
   let totalSoldQty = 0;
   let totalPurchasedQty = 0;
   let lastSalePrice: number | null = null;
+  let lastSaleCurrency = 'SAR';
   let lastPurchasePrice: number | null = null;
+  let lastPurchaseCurrency = 'SAR';
 
   for (const line of invoiceLines) {
+    if (line.invoice?.status === 'draft') continue;
     const invType = line.invoice?.type;
+    const invCurrency = String(line.invoice?.currency_code || 'SAR');
     const qty = Number(line.quantity) || 0;
     const price = Number(line.unit_price) || 0;
     if (invType === 'sale') {
       totalSoldQty += qty;
-      if (lastSalePrice === null) lastSalePrice = price;
+      if (lastSalePrice === null) {
+        lastSalePrice = price;
+        lastSaleCurrency = invCurrency;
+      }
     } else if (invType === 'purchase') {
       totalPurchasedQty += qty;
-      if (lastPurchasePrice === null) lastPurchasePrice = price;
+      if (lastPurchasePrice === null) {
+        lastPurchasePrice = price;
+        lastPurchaseCurrency = invCurrency;
+      }
     }
   }
 
@@ -119,7 +136,10 @@ export async function inspectProduct(id: string, ctx: InspectContext): Promise<I
     {
       label: 'سعر البيع',
       value: formatCurrency(salePrice, 'SAR'),
-      subValue: lastSalePrice !== null ? `آخر بيع: ${formatCurrency(lastSalePrice, 'SAR')}` : undefined,
+      subValue:
+        lastSalePrice !== null
+          ? `آخر بيع: ${formatCurrency(lastSalePrice, lastSaleCurrency)}`
+          : undefined,
       tone: 'blue',
     },
     ...(canViewCost
@@ -131,7 +151,7 @@ export async function inspectProduct(id: string, ctx: InspectContext): Promise<I
               purchasePrice > 0
                 ? `هامش الربح: ${marginPct.toFixed(1)}%`
                 : lastPurchasePrice !== null
-                  ? `آخر شراء: ${formatCurrency(lastPurchasePrice, 'SAR')}`
+                  ? `آخر شراء: ${formatCurrency(lastPurchasePrice, lastPurchaseCurrency)}`
                   : undefined,
             tone: 'indigo' as const,
           },
@@ -205,7 +225,11 @@ export async function inspectProduct(id: string, ctx: InspectContext): Promise<I
   const invoiceHistoryRows: InspectorHistoryRow[] = invoiceLines.map((line: any) => {
     const inv = line.invoice;
     const isSale = inv.type === 'sale' || inv.type === 'sale_return';
-    const canReturnLine = inv.type === 'sale' || inv.type === 'purchase';
+    const canReturnLine =
+      (inv.type === 'sale' || inv.type === 'purchase') &&
+      inv.status !== 'draft' &&
+      inv.status !== 'void' &&
+      inv.status !== 'cancelled';
     const curr = inv.currency_code || 'SAR';
     return {
       id: line.id,
@@ -309,7 +333,11 @@ export async function inspectProduct(id: string, ctx: InspectContext): Promise<I
 
   const st = translateStatus(p.status || 'active');
   const latestReturnableLine = invoiceLines.find(
-    (line: any) => line.invoice?.type === 'sale' || line.invoice?.type === 'purchase'
+    (line: any) =>
+      (line.invoice?.type === 'sale' || line.invoice?.type === 'purchase') &&
+      line.invoice?.status !== 'draft' &&
+      line.invoice?.status !== 'void' &&
+      line.invoice?.status !== 'cancelled'
   );
   const editableProduct: Product = {
     id: String(p.id),

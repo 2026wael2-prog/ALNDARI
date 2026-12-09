@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useEffect, startTransition } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { MenuItem } from '../../../core/types';
 import { useTranslation } from '../../../lib/hooks/useTranslation';
@@ -67,6 +67,14 @@ const SidebarNav: React.FC<SidebarNavProps> = ({ isCollapsed }) => {
     }
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (prefetchTimerRef.current) {
+        clearTimeout(prefetchTimerRef.current);
+      }
+    };
+  }, []);
+
   const groupedSections = useMemo(() => {
     const byId = new Map(filteredItems.map(item => [item.id, item]));
     const assigned = new Set<string>();
@@ -108,8 +116,11 @@ const SidebarNav: React.FC<SidebarNavProps> = ({ isCollapsed }) => {
         key={item.id}
         type="button"
         onClick={() => {
-          navigate(item.path);
+          startTransition(() => {
+            navigate(item.path);
+          });
         }}
+        onPointerDown={() => prefetchRoute(item.path)}
         onMouseEnter={() => handleItemHover(item.path)}
         onMouseLeave={handleItemLeave}
         onFocus={() => prefetchRoute(item.path)}

@@ -17693,6 +17693,7 @@ export type Database = {
           total_records: number
         }[]
       }
+      get_super_admins_count: { Args: Record<PropertyKey, never>; Returns: number }
       get_supplier_portal_context: { Args: { p_token: string }; Returns: Json }
       get_supplier_price_comparison: {
         Args: {

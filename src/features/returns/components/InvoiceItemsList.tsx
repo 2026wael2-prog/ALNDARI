@@ -157,9 +157,11 @@ const InvoiceItemsList: React.FC<InvoiceItemsListProps> = ({
           />
           {searchTerm && (
             <button
+              type="button"
               onClick={() => {
                 setSearchTerm('');
               }}
+              aria-label="مسح البحث"
               className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
             >
               <X size={16} />

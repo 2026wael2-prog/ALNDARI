@@ -434,15 +434,25 @@ export const partiesApi = {
   },
 
   deleteParty: async (id: string) => {
-    // Safety check: prevent deleting parties with existing invoices
-    const { count, error: checkError } = await supabase
-      .from('invoices')
-      .select('id', { count: 'exact', head: true })
-      .eq('party_id', id);
+    // Safety check across all financial tables: invoices, payments, journal lines, and opening balances
+    const [invRes, payRes, jelRes, obRes] = await Promise.all([
+      supabase.from('invoices').select('id', { count: 'exact', head: true }).eq('party_id', id).is('deleted_at', null),
+      supabase.from('payments').select('id', { count: 'exact', head: true }).eq('party_id', id).is('deleted_at', null),
+      supabase.from('journal_entry_lines').select('id', { count: 'exact', head: true }).eq('party_id', id).is('deleted_at', null),
+      supabase.from('party_opening_balances').select('id', { count: 'exact', head: true }).eq('party_id', id),
+    ]);
+
+    const checkError = invRes.error ?? payRes.error ?? jelRes.error ?? obRes.error;
     if (checkError !== null) throw checkError;
-    if (typeof count === 'number' && count > 0) {
-      throw new Error('لا يمكن حذف طرف له فواتير مرتبطة. قم بحظره بدلاً من حذفه.');
+
+    const totalLinked =
+      (invRes.count ?? 0) + (payRes.count ?? 0) + (jelRes.count ?? 0) + (obRes.count ?? 0);
+    if (totalLinked > 0) {
+      throw new Error(
+        'لا يمكن حذف طرف له حركات مالية مرتبطة (فواتير أو سندات أو قيود أو رصيد افتتاحي). قم بتعطيله بدلاً من حذفه.'
+      );
     }
+
     return await supabase
       .from('parties')
       .update({ deleted_at: new Date().toISOString() })

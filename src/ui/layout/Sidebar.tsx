@@ -7,7 +7,7 @@ import { useTranslation } from '../../lib/hooks/useTranslation';
 import { cn } from '../../core/utils';
 import { useDevice } from '../../lib/hooks/useDevice';
 import { useOrientation } from '../../lib/hooks/useOrientation';
-import { useCurrentBreakpoint } from '../../lib/hooks/useBreakpoint';
+import { useBreakpoint, useCurrentBreakpoint } from '../../lib/hooks/useBreakpoint';
 import { getCollapsedSidebarWidth, getExpandedSidebarWidth } from './sidebarSizing';
 
 interface SidebarProps {
@@ -30,6 +30,7 @@ const Sidebar: React.FC<SidebarProps> = ({
   const { dir, t } = useTranslation();
   const { isIPad } = useDevice();
   const { isTabletLandscape } = useOrientation();
+  const isDesktop = useBreakpoint('md');
   const breakpoint = useCurrentBreakpoint();
 
   const ChevronForward = dir === 'rtl' ? ChevronLeft : ChevronRight;
@@ -58,7 +59,8 @@ const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      {/* Desktop Sidebar */}
+      {/* Desktop Sidebar — mounted only on md+ so mobile never runs a duplicate SidebarNav */}
+      {isDesktop && (
       <aside
         data-main-sidebar="true"
         className={cn(
@@ -94,8 +96,10 @@ const Sidebar: React.FC<SidebarProps> = ({
           </button>
         )}
       </aside>
+      )}
 
-      {/* Mobile Sidebar - Nimble, Sleek & Compact */}
+      {/* Mobile Sidebar — mounted only below md so desktop never runs a duplicate SidebarNav */}
+      {!isDesktop && (
       <aside
         data-main-sidebar="true"
         className={cn(
@@ -139,6 +143,7 @@ const Sidebar: React.FC<SidebarProps> = ({
           <SidebarFooter isCollapsed={false} />
         </div>
       </aside>
+      )}
     </>
   );
 };

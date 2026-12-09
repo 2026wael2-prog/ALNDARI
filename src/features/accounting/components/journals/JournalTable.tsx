@@ -81,18 +81,41 @@ const JournalTable: React.FC = () => {
       );
     }
 
-    // 2. Transaction Type filter
+    // 2. Transaction Type filter (aligned 1:1 with TYPE_FILTER_MAP in journalsApi.ts)
     if (typeFilter !== 'all') {
       result = result.filter(j => {
         const t = j.reference_type || '';
-        if (typeFilter === 'sale') return t === 'sale' || t === 'invoice' || t === 'sale_return';
+        if (typeFilter === 'sale')
+          return (
+            t === 'sale' ||
+            t === 'sales_invoice' ||
+            t === 'invoice' ||
+            t === 'sale_return' ||
+            t === 'sales_return'
+          );
         if (typeFilter === 'purchase')
-          return t === 'purchase' || t === 'bill' || t === 'purchase_return';
+          return (
+            t === 'purchase' ||
+            t === 'purchase_invoice' ||
+            t === 'bill' ||
+            t === 'purchase_return'
+          );
         if (typeFilter === 'receipt')
-          return t === 'receipt' || t === 'receipt_voucher' || t === 'receipt_bond';
+          return (
+            t === 'receipt' ||
+            t === 'receipt_voucher' ||
+            t === 'receipt_bond' ||
+            t === 'receipt_bond_void'
+          );
         if (typeFilter === 'payment')
-          return t === 'payment' || t === 'payment_voucher' || t === 'payment_bond';
-        if (typeFilter === 'expense') return t === 'expense' || t === 'expenses';
+          return (
+            t === 'payment' ||
+            t === 'payment_voucher' ||
+            t === 'payment_bond' ||
+            t === 'payment_bond_void'
+          );
+        if (typeFilter === 'expense')
+          return t === 'expense' || t === 'expenses' || t === 'expense_void';
         if (typeFilter === 'manual') return t === 'manual' || t === 'journal' || !t;
         return t === typeFilter;
       });

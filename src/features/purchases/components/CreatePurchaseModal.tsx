@@ -63,6 +63,7 @@ const CreatePurchaseModal: React.FC<Props> = ({ onSuccess }) => {
   const { mutate: createPurchase, isPending } = useCreatePurchase();
   const { invoice: invoiceSettings } = useSettingsStore();
   const { showToast } = useFeedbackStore();
+  const purchaseIdempotencyKeyRef = useRef<string>(`pur_${Date.now()}_${crypto.randomUUID()}`);
   const { data: rawCashAccounts } = usePaymentAccounts();
   const { data: rawWarehouses } = useWarehouses();
   const { user } = useAuthStore();
@@ -233,9 +234,11 @@ const CreatePurchaseModal: React.FC<Props> = ({ onSuccess }) => {
         currency,
         exchangeRate: currency === 'SAR' ? 1 : exchangeRate,
         paidAmount: invoiceType === 'credit' ? paidAmount || 0 : 0,
+        idempotencyKey: purchaseIdempotencyKeyRef.current,
       },
       {
         onSuccess: () => {
+          purchaseIdempotencyKeyRef.current = `pur_${Date.now()}_${crypto.randomUUID()}`;
           setShowConfirmModal(false);
           resetCart();
           onSuccess();

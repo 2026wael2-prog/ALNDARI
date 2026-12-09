@@ -23,6 +23,10 @@ export const usePOSCheckout = () => {
       return salesService.processNewSale(user.company_id, user.id, finalData);
     },
     onSuccess: invoice => {
+      if (invoice?.status === 'offline_queued') {
+        showToast('تم حفظ الفاتورة محلياً وسيتم مزامنتها تلقائياً عند عودة الاتصال', 'info');
+        return;
+      }
       showToast(`تمت عملية البيع بنجاح (رقم: ${invoice.invoice_number})`, 'success');
       invalidateByPreset(queryClient, 'sale');
     },

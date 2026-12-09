@@ -177,11 +177,14 @@ export const analyticsService = {
       }));
     }
 
-    // المسار الاحتياطي: إذا كانت الحركات المباشرة فارغة، نقرأ من بنود الفواتير المعتمدة
+    // المسار الاحتياطي: إذا كانت الحركات المباشرة فارغة، نقرأ من بنود الفواتير المعتمدة غير الملغاة
     const { data: invData } = await supabase
       .from('invoice_items')
       .select('id, quantity, created_at, products:products(name_ar), invoice:invoices!inner(type, issue_date, deleted_at, status)')
       .eq('company_id', companyId)
+      .is('invoice.deleted_at', null)
+      .neq('invoice.status', 'void')
+      .neq('invoice.status', 'cancelled')
       .gte('created_at', startDate)
       .order('created_at', { ascending: false })
       .limit(100);

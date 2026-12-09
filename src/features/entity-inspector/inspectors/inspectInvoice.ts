@@ -129,7 +129,11 @@ export async function inspectInvoice(id: string): Promise<InspectedEntityData> {
     ...(inv.notes ? [{ section: 'ملاحظات', label: 'ملاحظات الفاتورة', value: String(inv.notes) }] : []),
   ];
 
-  const canReturnInvoice = inv.type === 'sale' || inv.type === 'purchase';
+  const canReturnInvoice =
+    (inv.type === 'sale' || inv.type === 'purchase') &&
+    inv.status !== 'void' &&
+    inv.status !== 'cancelled' &&
+    inv.status !== 'draft';
   const itemRows: InspectorHistoryRow[] = items.map((it: any) => ({
     id: it.id,
     target: it.product_id

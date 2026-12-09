@@ -1,6 +1,7 @@
 /* eslint-disable max-lines-per-function, complexity, @typescript-eslint/strict-boolean-expressions */
 import React, { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import { useAuthStore } from '@/features/auth/store';
+import { usePermission } from '@/core/hooks/usePermission';
 import { useBranchFilter } from '@/features/branches/hooks/useBranchFilter';
 import { useStockTransferRequests, type StockTransferRequest } from '../../hooks/useStockTransferRequests';
 import { useBranchTransferSubscription } from '../../hooks/useBranchTransferSubscription';
@@ -16,10 +17,9 @@ const TransferDispatchedNotificationModal = lazy(() =>
   }))
 );
 
-export const BranchTransferAlertRunner: React.FC = () => {
+const BranchTransferAlertActive: React.FC<{ branchId: string }> = ({ branchId }) => {
   const { user } = useAuthStore();
   const companyId = user?.company_id;
-  const { branchId } = useBranchFilter();
 
   const [activeIncomingRequests, setActiveIncomingRequests] = useState<StockTransferRequest[] | null>(null);
   const [activeDispatchedRequests, setActiveDispatchedRequests] = useState<StockTransferRequest[] | null>(null);
@@ -155,6 +155,13 @@ export const BranchTransferAlertRunner: React.FC = () => {
       )}
     </>
   );
+};
+
+export const BranchTransferAlertRunner: React.FC = () => {
+  const { hasPermission, isLoading } = usePermission('inventory:read');
+  const { branchId } = useBranchFilter();
+  if (isLoading || !hasPermission || !branchId) return null;
+  return <BranchTransferAlertActive branchId={branchId} />;
 };
 
 export default BranchTransferAlertRunner;

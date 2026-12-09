@@ -385,7 +385,7 @@ async function main() {
   let lastBackupDay = '';
   const backupTimer = setInterval(() => {
     const now = new Date();
-    const today = now.toISOString().slice(0, 10);
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const runtimeCfg = loadRuntimeBackupConfig(config);
     if (!runtimeCfg.enabled) return;
     if (runtimeCfg.frequency === 'weekly' && now.getDay() !== 6) return;

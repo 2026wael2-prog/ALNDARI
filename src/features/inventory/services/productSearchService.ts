@@ -102,7 +102,7 @@ async function searchProductsFallback(
           quantity: number;
           warehouses?: { branch_id?: string | null } | null;
         }>
-      ).filter(s => !s.warehouses || s.warehouses.branch_id === branchId);
+      ).filter(s => Boolean(s.warehouses && s.warehouses.branch_id === branchId));
       return mapSearchRow({ ...row, stock: filteredStock }, branchId);
     }
     return mapSearchRow(row, branchId);

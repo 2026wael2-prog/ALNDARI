@@ -83,46 +83,37 @@ export const settingsApi = {
     const { code, integration_mode, ...rest } = data;
     const normalizedCode = code?.trim() ? code.trim().toUpperCase() : null;
 
-    const rpcFn = (supabase as unknown as {
-      rpc?: (
-        fn: string,
-        args: Record<string, unknown>
-      ) => Promise<{ data: unknown; error: { code?: string; message?: string } | null }>;
-    }).rpc;
-
-    if (typeof rpcFn === 'function') {
-      const { data: rpcData, error: rpcError } = await rpcFn(
-        'create_branch_with_default_warehouse',
-        {
-          p_company_id: companyId,
-          p_name: rest.name,
-          p_code: normalizedCode,
-          p_is_main: rest.is_main ?? false,
-          p_integration_mode: integration_mode ?? 'direct',
-          p_address: rest.address ?? null,
-          p_phone: rest.phone ?? null,
-          p_email: rest.email ?? null,
-          p_status: rest.status ?? 'active',
-        }
-      );
-
-      if (!rpcError && rpcData) {
-        return {
-          data: rpcData as Database['public']['Tables']['branches']['Row'],
-          error: null,
-        };
+    const { data: rpcData, error: rpcError } = await supabase.rpc(
+      'create_branch_with_default_warehouse',
+      {
+        p_company_id: companyId,
+        p_name: rest.name,
+        p_code: normalizedCode ?? '',
+        p_is_main: rest.is_main ?? false,
+        p_integration_mode: integration_mode ?? 'direct',
+        p_address: rest.address ?? '',
+        p_phone: rest.phone ?? '',
+        p_email: rest.email ?? '',
+        p_status: rest.status ?? 'active',
       }
+    );
 
-      if (rpcError) {
-        const errCode = rpcError.code || '';
-        const errMsg = rpcError.message?.toLowerCase() || '';
-        const isMissingRpc =
-          errCode === 'PGRST202' ||
-          errMsg.includes('could not find the function') ||
-          errMsg.includes('404');
-        if (!isMissingRpc) {
-          return { data: null, error: rpcError };
-        }
+    if (!rpcError && rpcData) {
+      return {
+        data: rpcData as unknown as Database['public']['Tables']['branches']['Row'],
+        error: null,
+      };
+    }
+
+    if (rpcError) {
+      const errCode = rpcError.code || '';
+      const errMsg = rpcError.message?.toLowerCase() || '';
+      const isMissingRpc =
+        errCode === 'PGRST202' ||
+        errMsg.includes('could not find the function') ||
+        errMsg.includes('404');
+      if (!isMissingRpc) {
+        return { data: null, error: rpcError };
       }
     }
 

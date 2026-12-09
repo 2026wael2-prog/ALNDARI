@@ -48,6 +48,8 @@ if (!fallbackPolls) {
   registryRef.__ALZ_FALLBACK_INTERVALS__ = fallbackPolls;
 }
 
+let realtimeGeneration = 0;
+
 /**
  * One fallback-poll cycle while the Realtime channel is down.
  */
@@ -70,6 +72,8 @@ const pollNow = async (
   } finally {
     state.running = false;
     clearInterval(state.interval);
+    // Do not reschedule if this poller was stopped or torn down while refetchQueries was in-flight
+    if (fallbackPolls.get(channelId) !== state) return;
     const delay = Math.min(
       FALLBACK_POLL_BASE_MS * 2 ** Math.min(state.failures, 2),
       FALLBACK_POLL_MAX_MS
@@ -110,6 +114,7 @@ const stopFallbackPolling = (channelId: string): void => {
  * لضمان عدم بقاء أي اشتراك لمستخدم سابق في الذاكرة.
  */
 export const teardownAllRealtimeSync = (): void => {
+  realtimeGeneration += 1;
   if (typeof window === 'undefined') return;
   if (registryRef.__ALZ_CHANNELS__) {
     for (const channel of registryRef.__ALZ_CHANNELS__.values()) {
@@ -299,8 +304,13 @@ const setupCompanyRealtimeChannel = (companyId: string, queryClient: QueryClient
       });
       setRealtimeStatus('disconnected');
       // Only start fallback polling if channel stays down beyond a brief transient drop
+      const genAtDisconnect = realtimeGeneration;
       setTimeout(() => {
-        if (useConnectionStore.getState().realtimeStatus !== 'connected') {
+        if (
+          realtimeGeneration === genAtDisconnect &&
+          registry.has(channelId) &&
+          useConnectionStore.getState().realtimeStatus !== 'connected'
+        ) {
           startFallbackPolling(channelId, queryClient);
         }
       }, 6000);
@@ -318,5 +328,15 @@ export const useRealtimeSync = (): void => {
   useEffect(() => {
     if (typeof companyId !== 'string' || companyId.length === 0) return;
     setupCompanyRealtimeChannel(companyId, queryClient);
+    return () => {
+      const channelId = `global-sync-${companyId}`;
+      stopFallbackPolling(channelId);
+      const channels = registryRef.__ALZ_CHANNELS__;
+      const existing = channels?.get(channelId);
+      if (existing && channels) {
+        void supabase.removeChannel(existing).catch(() => undefined);
+        channels.delete(channelId);
+      }
+    };
   }, [queryClient, companyId]);
 };

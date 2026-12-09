@@ -266,7 +266,15 @@ export const useSettingsStore = create<SettingsState>()(
         payment: state.payment,
         pos: state.pos,
         print: state.print,
-        integration: state.integration,
+        // Never persist plaintext API/ZATCA/SMTP secrets to localStorage on shared devices
+        integration: {
+          ...state.integration,
+          zatca_api_key: '',
+          zatca_secret: '',
+          email_password: '',
+          sms_api_key: '',
+          api_secret_key: '',
+        },
         localization: state.localization,
         documentHeader: state.documentHeader,
       }),

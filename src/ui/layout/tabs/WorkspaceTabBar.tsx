@@ -7,7 +7,7 @@
  * @module ui/layout/tabs/WorkspaceTabBar
  */
 
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback, startTransition } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { X, Plus, ChevronLeft, ChevronRight, Layers, Sparkles } from 'lucide-react';
 import { useWorkspaceTabStore, type WorkspaceTab } from '../../../core/store/workspaceTabStore';
@@ -76,10 +76,12 @@ export const WorkspaceTabBar: React.FC = React.memo(() => {
     return () => cancelAnimationFrame(rafId);
   }, [activeTabId]);
 
-  // معالجة النقر على تبويب بانتقال فوري وسريع
+  // معالجة النقر على تبويب بانتقال فوري وسريع: تحديث التبويب النشط فوراً (أقل من 16ms) ثم تبديل المسار داخل startTransition
   const handleTabClick = (tab: WorkspaceTab) => {
     setActiveTab(tab.id);
-    navigate(tab.path);
+    startTransition(() => {
+      navigate(tab.path);
+    });
   };
 
   // معالجة إغلاق التبويب
@@ -90,7 +92,9 @@ export const WorkspaceTabBar: React.FC = React.memo(() => {
       }
       const nextPath = closeTab(tabId);
       if (nextPath) {
-        navigate(nextPath);
+        startTransition(() => {
+          navigate(nextPath);
+        });
       }
     },
     [closeTab, navigate]
@@ -224,6 +228,9 @@ export const WorkspaceTabBar: React.FC = React.memo(() => {
               tabIndex={0}
               onClick={() => {
                 handleTabClick(tab);
+              }}
+              onPointerDown={() => {
+                prefetchRoute(tab.path);
               }}
               onMouseDown={e => {
                 handleMouseDown(e, tab);

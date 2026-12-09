@@ -5,6 +5,7 @@ import { cn } from '../../../../core/utils';
 
 interface Props {
   warehouses: any[] | undefined;
+  fromWarehouses?: any[] | undefined;
   fromWh: string;
   setFromWh: (id: string) => void;
   toWh: string;
@@ -198,11 +199,13 @@ const CustomSelect = ({
 
 const TransferWarehousePicker: React.FC<Props> = ({
   warehouses,
+  fromWarehouses,
   fromWh,
   setFromWh,
   toWh,
   setToWh,
 }) => {
+  const sourceOptions = fromWarehouses ?? warehouses ?? [];
   return (
     <div className="relative grid grid-cols-2 gap-2 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-2 shadow-sm">
       <div className="space-y-1">
@@ -213,7 +216,7 @@ const TransferWarehousePicker: React.FC<Props> = ({
         <CustomSelect
           value={fromWh}
           onChange={setFromWh}
-          options={warehouses || []}
+          options={sourceOptions}
           placeholder="اختر المستودع المصدر..."
           iconColorClass="text-rose-600"
           borderColorClass="border-rose-600"

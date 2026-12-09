@@ -213,27 +213,24 @@ export async function submitQuotationRevision(payload: {
   }
   inflightMutations.add(mutationKey);
   try {
-    const { data, error } = await supabase.rpc(
-      'submit_vendor_quotation_revision' as never,
-      {
-        p_company_id: payload.companyId,
-        p_quotation_id: payload.quotationId,
-        p_items: JSON.stringify(payload.items),
-        p_subtotal: payload.subtotal,
-        p_discount: payload.discount,
-        p_tax: payload.tax,
-        p_total: payload.total,
-        p_currency: payload.currency,
-        p_lead_time_days: payload.leadTimeDays || 0,
-        p_warranty_days: payload.warrantyDays || 0,
-        p_validity_date: payload.validityDate || null,
-        p_terms: payload.terms || null,
-        p_notes: payload.notes || null,
-      } as never
-    );
+    const { data, error } = await supabase.rpc('submit_vendor_quotation_revision', {
+      p_company_id: payload.companyId,
+      p_quotation_id: payload.quotationId,
+      p_items: JSON.stringify(payload.items),
+      p_subtotal: payload.subtotal,
+      p_discount: payload.discount,
+      p_tax: payload.tax,
+      p_total: payload.total,
+      p_currency: payload.currency,
+      p_lead_time_days: payload.leadTimeDays || 0,
+      p_warranty_days: payload.warrantyDays || 0,
+      ...(payload.validityDate ? { p_validity_date: payload.validityDate } : {}),
+      ...(payload.terms ? { p_terms: payload.terms } : {}),
+      ...(payload.notes ? { p_notes: payload.notes } : {}),
+    });
 
     if (error) throw new Error(error.message);
-    return data;
+    return data as unknown as { success: boolean; revision_number: number; total_amount: number };
   } catch (err) {
     logger.error('supplierPortalService.submitQuotationRevision', 'RPC failed', err);
     throw parseError(err);

@@ -296,9 +296,6 @@ const SettingsPage: React.FC = () => {
             <div className="px-4">
               <LocalizationSettings />
             </div>
-            <div className="px-4">
-              <NotificationSettings />
-            </div>
           </div>
         );
       case 'stat_cards':
@@ -311,9 +308,6 @@ const SettingsPage: React.FC = () => {
         return (
           <div className="space-y-8">
             <InvoiceSettings />
-            <div className="px-4">
-              <DocumentHeaderStudio />
-            </div>
             <div className="px-4">
               <PrintSettings />
             </div>
@@ -523,7 +517,7 @@ const SettingsPage: React.FC = () => {
           <div className="border-t border-gray-100 p-3 dark:border-slate-800">
             <div className="rounded-xl border border-blue-100 bg-gradient-to-l from-blue-50 to-indigo-50 p-2.5 dark:border-blue-900/30 dark:from-blue-950/30 dark:to-indigo-950/30">
               <p className="mb-0.5 text-[10px] font-bold uppercase text-blue-800 dark:text-blue-400">
-                سبارك
+                الزهراء ERP
               </p>
               <p className="text-[10px] font-bold text-blue-600/60 dark:text-blue-400/50">
                 v2.0 — نظام إدارة متكامل

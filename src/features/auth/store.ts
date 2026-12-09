@@ -12,6 +12,8 @@ import { teardownAllRealtimeSync } from '../../lib/hooks/useRealtimeSync';
 import { syncStore } from '../../core/lib/sync-store';
 import { useWorkspaceTabStore } from '../../core/store/workspaceTabStore';
 import { partyCache } from '../parties/lib/party-cache';
+import { STORAGE_KEYS } from '../../core/constants';
+import { useChatStore } from '../chat/stores/chatStore';
 
 function clearSessionClientState(): void {
   teardownAllRealtimeSync();
@@ -19,6 +21,7 @@ function clearSessionClientState(): void {
   queryClient.clear();
   useBranchFilterStore.getState().ensureCompany(null);
   useWorkspaceTabStore.getState().closeAllTabs();
+  useChatStore.getState().resetChatState();
   // [AUDIT FIX 16] Clear persisted invoice/purchase/POS drafts & dead-letter queue so the next user/company on this device never sees stale PII
   try {
     const draftKeys = [
@@ -32,6 +35,8 @@ function clearSessionClientState(): void {
       'alzahra_sales_draft',
       'alzahra_purchase_draft',
       'alnadary_sync_dead_letter_v1',
+      'al-zahra-notifications',
+      'alndari_edge_secret',
     ];
     for (const key of draftKeys) {
       localStorage.removeItem(key);
@@ -68,7 +73,10 @@ function hasValidLocalSupabaseSession(): boolean {
   try {
     for (let i = 0; i < window.localStorage.length; i += 1) {
       const key = window.localStorage.key(i);
-      if (!key || !key.startsWith('sb-') || !key.endsWith('-auth-token')) continue;
+      const isSupabaseAuthKey =
+        key === STORAGE_KEYS.AUTH_TOKEN ||
+        (key !== null && key.startsWith('sb-') && key.endsWith('-auth-token'));
+      if (!key || !isSupabaseAuthKey) continue;
       const raw = window.localStorage.getItem(key);
       if (!raw) continue;
       const parsed = JSON.parse(raw) as {

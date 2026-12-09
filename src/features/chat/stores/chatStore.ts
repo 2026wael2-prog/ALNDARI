@@ -74,6 +74,7 @@ interface ChatState {
 
   // Total computed unread count
   getTotalUnreadCount: () => number;
+  resetChatState: () => void;
 }
 
 export const useChatStore = create<ChatState>()(
@@ -478,6 +479,24 @@ export const useChatStore = create<ChatState>()(
 
       getTotalUnreadCount: () => {
         return get().channels.reduce((sum, ch) => sum + (ch.unread_count || 0), 0);
+      },
+
+      resetChatState: () => {
+        set({
+          activeChannelId: null,
+          searchQuery: '',
+          channels: [],
+          isLoadingChannels: false,
+          messagesByChannel: {},
+          isLoadingMessages: false,
+          isLoadingMoreMessages: false,
+          hasMoreMessages: {},
+          replyingTo: null,
+          activeEntityAttachment: null,
+          isFloatingOpen: false,
+          presences: {},
+          typingUsers: {},
+        });
       },
     }),
     {

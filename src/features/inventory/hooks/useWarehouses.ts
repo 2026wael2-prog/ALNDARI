@@ -7,6 +7,7 @@ import { useAuthStore } from '../../auth/store';
 import { useFeedbackStore } from '../../feedback/store';
 import { inventoryApi } from '../api';
 import { useBranchFilter } from '../../branches/hooks/useBranchFilter';
+import { parseError } from '../../../core/utils/errorUtils';
 
 /** جلب قائمة المستودعات (مفلترة تلقائياً حسب الفرع النشط ما لم يُمرر فرع محدد أو null) */
 export const useWarehouses = (branchId?: string | null) => {
@@ -77,7 +78,9 @@ export const useWarehouseMutations = () => {
 
   const remove = useMutation({
     mutationFn: async ({ id }: { id: string }) => {
-      return await inventoryApi.deleteWarehouse(id);
+      const res = await inventoryApi.deleteWarehouse(id);
+      if (res.error) throw parseError(res.error);
+      return res;
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['warehouses'] });

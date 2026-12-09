@@ -2,6 +2,7 @@ import { logger } from '../../../core/utils/logger';
 
 import React, { useState, useEffect } from 'react';
 import { ShieldCheck, AlertTriangle, CheckCircle, Loader2 } from 'lucide-react';
+import Decimal from 'decimal.js';
 import { formatCurrency } from '../../../core/utils';
 import { SOX_BALANCE_TOLERANCE } from '../../../core/utils/decimalUtils';
 import { useAuditJournals } from '../hooks/useReports';
@@ -48,23 +49,21 @@ export const AuditModal: React.FC<Props> = ({ onClose }) => {
     let errorCount = 0;
 
     entries?.forEach((entry: any) => {
-      let totalDebit = 0;
-      let totalCredit = 0;
+      let totalDebitDec = new Decimal(0);
+      let totalCreditDec = new Decimal(0);
 
-      if (entry.journal_entry_lines) {
-        totalDebit = entry.journal_entry_lines.reduce(
-          (sum: number, line: any) => sum + Number(line.debit_amount),
-          0
-        );
-        totalCredit = entry.journal_entry_lines.reduce(
-          (sum: number, line: any) => sum + Number(line.credit_amount),
-          0
-        );
+      if (Array.isArray(entry.journal_entry_lines)) {
+        for (const line of entry.journal_entry_lines) {
+          totalDebitDec = totalDebitDec.plus(new Decimal(Number(line.debit_amount) || 0));
+          totalCreditDec = totalCreditDec.plus(new Decimal(Number(line.credit_amount) || 0));
+        }
       }
 
-      const diff = totalDebit - totalCredit;
-      // Use the same SOX-grade tolerance as the DB balance trigger and journalsApi (R3)
-      const isBalanced = diff > -SOX_BALANCE_TOLERANCE.toNumber() && diff < SOX_BALANCE_TOLERANCE.toNumber();
+      const totalDebit = totalDebitDec.toNumber();
+      const totalCredit = totalCreditDec.toNumber();
+      const diffDec = totalDebitDec.minus(totalCreditDec).abs();
+      // Use exact Decimal SOX-grade tolerance matching the DB balance trigger
+      const isBalanced = diffDec.lessThan(SOX_BALANCE_TOLERANCE);
 
       if (!isBalanced) {
         unbalancedCount++;
@@ -75,7 +74,7 @@ export const AuditModal: React.FC<Props> = ({ onClose }) => {
           debit_amount: totalDebit,
           credit_amount: totalCredit,
           status: 'unbalanced',
-          message: `الفرق: ${formatCurrency(diff < 0 ? -diff : diff)}`,
+          message: `الفرق: ${formatCurrency(diffDec.toNumber())}`,
         });
       } else if (totalDebit === 0 && totalCredit === 0) {
         errorCount++;
@@ -197,7 +196,7 @@ export const AuditModal: React.FC<Props> = ({ onClose }) => {
                 </h3>
                 {results.length === 0 && (
                   <span className="bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700">
-                    نظامك سليم 100%
+                    عينة الفحص ({summary.total} قيد) متوازنة 100%
                   </span>
                 )}
               </div>

@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '../../../lib/supabaseClient';
+import { useAuthStore } from '../../auth/store';
+import { reportsApi } from '../api';
 import { useSalesReturns } from '../../sales/hooks/useSalesReturns';
 import { usePurchaseReturns } from '../../purchases/hooks/usePurchaseReturns';
 import { exportReturnsToExcel } from '../../../core/utils/returnsExcelExporter';
@@ -122,30 +123,16 @@ export const useReturnsReport = () => {
     [salesReturns]
   );
 
+  const companyId = useAuthStore(state => state.user?.company_id);
+
   const { data: referenceNumbers } = useQuery({
-    queryKey: ['returns_reference_invoice_numbers', referenceIds],
-    enabled: referenceIds.length > 0,
+    queryKey: ['returns_reference_invoice_numbers', companyId, referenceIds],
+    enabled: Boolean(companyId) && referenceIds.length > 0,
     staleTime: 5 * 60_000,
     // ⚠️ يجب أن تكون القيمة قابلة للتسلسل: ذاكرة React Query تُحفَظ في IndexedDB
-    // عبر JSON (see lib/persister.ts)، و JSON يحوّل Map إلى {}. إرجاع Map هنا
-    // كان يُسقط التقرير عند أول إعادة تحميل بعد حفظ الذاكرة:
-    // "TypeError: o?.get is not a function".
-    queryFn: async (): Promise<Record<string, string>> => {
-      const entries: Array<[string, string]> = [];
-      const CHUNK_SIZE = 100;
-      for (let i = 0; i < referenceIds.length; i += CHUNK_SIZE) {
-        const chunk = referenceIds.slice(i, i + CHUNK_SIZE);
-        const { data, error } = await supabase
-          .from('invoices')
-          .select('id, invoice_number')
-          .in('id', chunk);
-        if (error) throw error;
-        for (const r of data ?? []) {
-          entries.push([r.id, r.invoice_number ?? '']);
-        }
-      }
-      return Object.fromEntries(entries);
-    },
+    // عبر JSON (see lib/persister.ts)، و JSON يحوّل Map إلى {}.
+    queryFn: async (): Promise<Record<string, string>> =>
+      reportsApi.fetchInvoiceNumbersByIds(companyId ?? '', referenceIds),
   });
 
   // توحيد نوعي البيانات (مبيعات/مشتريات) في مصفوفتين موحدتين

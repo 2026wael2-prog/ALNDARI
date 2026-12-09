@@ -67,7 +67,7 @@ export const productMovementsService = {
         if (typeof rec.warehouse_name === 'string' && branchWhNames.size > 0) {
           return branchWhNames.has(rec.warehouse_name);
         }
-        return true;
+        return branchWhIds.size === 0 && branchWhNames.size === 0;
       });
     }
 

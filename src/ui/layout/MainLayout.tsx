@@ -48,6 +48,31 @@ const AccompanyingInfoWindow = lazy(() =>
   }))
 );
 
+/**
+ * ⚡ Isolated route observer so `MainLayout` never subscribes to `useLocation()`
+ * and therefore never re-renders the entire application shell on route switches.
+ */
+const RouteShellSync: React.FC<{
+  onRouteChange: () => void;
+  mountSecondaryOverlays: boolean;
+}> = React.memo(({ onRouteChange, mountSecondaryOverlays }) => {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    onRouteChange();
+  }, [pathname, onRouteChange]);
+
+  if (!mountSecondaryOverlays || pathname === ROUTES.DASHBOARD.CHAT) {
+    return null;
+  }
+
+  return (
+    <Suspense fallback={null}>
+      <FloatingChatWidget />
+    </Suspense>
+  );
+});
+
 const MainLayout: React.FC = () => {
   const isDesktop = useBreakpoint('md');
   const breakpoint = useCurrentBreakpoint();
@@ -84,7 +109,6 @@ const MainLayout: React.FC = () => {
   const { isTabletLandscape, isTabletPortrait } = useOrientation();
 
   const dir = useI18nStore(s => s.dir);
-  const location = useLocation();
   const initializeTheme = useThemeStore(s => s.initializeTheme);
   const { t } = useTranslation();
   // القشرة الكلاسيكية (قوائم + شريط أوامر) تُفعَّل من الثيم/التفضيل وعلى سطح المكتب فقط
@@ -144,11 +168,6 @@ const MainLayout: React.FC = () => {
   useEffect(() => {
     return startEdgeFailoverMonitor(15_000);
   }, []);
-
-  // تحديث تلقائي للقائمة الجانبية في الموبايل عند تغيير المسار
-  useEffect(() => {
-    setIsMobileSidebarOpen(false);
-  }, [location.pathname]);
 
   return (
     <div
@@ -228,18 +247,19 @@ const MainLayout: React.FC = () => {
           <MultiViewContainer />
         </main>
 
-        <MobileBottomNav
-          isMoreSheetOpen={isMoreSheetOpen}
-          onOpenMoreSheet={handleOpenMoreSheet}
-          onCloseMoreSheet={handleCloseMoreSheet}
-        />
-
-        {/* Global Realtime Floating Chat & Collaboration Dock (deferred until main view settles) */}
-        {mountSecondaryOverlays && location.pathname !== ROUTES.DASHBOARD.CHAT && (
-          <Suspense fallback={null}>
-            <FloatingChatWidget />
-          </Suspense>
+        {!isDesktop && (
+          <MobileBottomNav
+            isMoreSheetOpen={isMoreSheetOpen}
+            onOpenMoreSheet={handleOpenMoreSheet}
+            onCloseMoreSheet={handleCloseMoreSheet}
+          />
         )}
+
+        {/* Isolated route observer: closes mobile sidebar on navigation & mounts floating chat outside /chat */}
+        <RouteShellSync
+          onRouteChange={handleCloseMobileSidebar}
+          mountSecondaryOverlays={mountSecondaryOverlays}
+        />
 
         {/* Global Accompanying Information (المعلومات المرافقة) HUD */}
         {mountSecondaryOverlays && (

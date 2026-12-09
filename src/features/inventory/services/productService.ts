@@ -106,7 +106,8 @@ export const productService = {
       if (error) throw error;
 
       if (product && data.uoms && data.uoms.length > 0) {
-        await inventoryApi.saveProductUoMs(product.id, data.uoms);
+        const { error: uomError } = await inventoryApi.saveProductUoMs(product.id, data.uoms);
+        if (uomError) throw parseError(uomError);
       }
 
       const initialQty = Number(data.stock_quantity) || 0;
@@ -239,7 +240,8 @@ export const productService = {
       }
 
       if (data.uoms) {
-        await inventoryApi.saveProductUoMs(id, data.uoms);
+        const { error: uomError } = await inventoryApi.saveProductUoMs(id, data.uoms);
+        if (uomError) throw parseError(uomError);
       }
 
       logger.debug('ProductService', `Product metadata updated successfully`, product);

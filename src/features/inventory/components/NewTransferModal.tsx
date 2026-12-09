@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
 import { ArrowLeftRight, FileText } from 'lucide-react';
 import { useWarehouses } from '../hooks/useInventoryManagement';
+import { useBranchFilter } from '../../branches/hooks/useBranchFilter';
 import { useProducts } from '../hooks/useProducts';
 import { useNewTransfer } from '../hooks/useNewTransfer';
 import Button from '../../../ui/base/Button';
@@ -15,7 +16,15 @@ interface NewTransferModalProps {
 }
 
 const NewTransferModal: React.FC<NewTransferModalProps> = ({ isOpen, onClose }) => {
+  const { branchId, canSwitchBranches } = useBranchFilter();
   const { data: warehouses } = useWarehouses(null);
+  const sourceWarehouses = useMemo(() => {
+    if (!warehouses) return undefined;
+    if (!canSwitchBranches && branchId) {
+      return warehouses.filter((w: { branch_id?: string | null }) => w.branch_id === branchId);
+    }
+    return warehouses;
+  }, [warehouses, canSwitchBranches, branchId]);
   const {
     fromWh,
     setFromWh,
@@ -39,15 +48,16 @@ const NewTransferModal: React.FC<NewTransferModalProps> = ({ isOpen, onClose }) 
 
   // Auto-select initial warehouses if available and not selected
   useEffect(() => {
-    if (warehouses && warehouses.length > 0) {
-      if (!fromWh) {
-        setFromWh(warehouses[0].id);
-      }
-      if (!toWh && warehouses.length > 1) {
-        setToWh(warehouses[1].id);
-      }
+    const allowedFrom = sourceWarehouses ?? warehouses ?? [];
+    const allowedTo = warehouses ?? [];
+    if (allowedFrom.length > 0 && (!fromWh || !allowedFrom.some((w: { id: string }) => w.id === fromWh))) {
+      setFromWh(allowedFrom[0].id);
     }
-  }, [warehouses, fromWh, toWh, setFromWh, setToWh]);
+    if (!toWh && allowedTo.length > 0) {
+      const candidateTo = allowedTo.find((w: { id: string }) => w.id !== (fromWh || allowedFrom[0]?.id));
+      if (candidateTo) setToWh(candidateTo.id);
+    }
+  }, [sourceWarehouses, warehouses, fromWh, toWh, setFromWh, setToWh]);
 
   const selectedProductIds = useMemo(() => {
     return new Set(selectedItems.map(i => i.product.id));
@@ -85,6 +95,7 @@ const NewTransferModal: React.FC<NewTransferModalProps> = ({ isOpen, onClose }) 
       <div className="flex h-full flex-col space-y-2">
         <TransferWarehousePicker
           warehouses={warehouses}
+          fromWarehouses={sourceWarehouses}
           fromWh={fromWh}
           setFromWh={setFromWh}
           toWh={toWh}

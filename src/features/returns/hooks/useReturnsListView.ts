@@ -195,7 +195,7 @@ const toExportRow = (row: ReturnsListRow, type: 'sales' | 'purchase'): ExportRet
     invoiceNumber: textOrEmpty(row.invoice_number),
     issueDate: exportDate(row),
     ...names,
-    referenceInvoice: '',
+    referenceInvoice: textOrEmpty(row.reference_invoice?.invoice_number ?? null),
     returnReason: textOrEmpty(row.return_reason),
     items: exportItems(row),
     totalAmount: exportAmount(row),

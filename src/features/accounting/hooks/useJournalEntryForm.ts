@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -175,8 +175,11 @@ export const useJournalEntryForm = (
     }
   };
 
+  const idempotencyKeyRef = useRef<string>(`journal_${Date.now()}_${crypto.randomUUID()}`);
+
   useEffect(() => {
     if (isOpen) {
+      idempotencyKeyRef.current = `journal_${Date.now()}_${crypto.randomUUID()}`;
       reset({
         date: formatLocalDate(),
         description: '',
@@ -191,7 +194,10 @@ export const useJournalEntryForm = (
   }, [isOpen, reset]);
 
   const handleFormSubmit = (data: JournalEntryFormData) => {
-    onSubmit(data);
+    onSubmit({
+      ...data,
+      idempotencyKey: idempotencyKeyRef.current,
+    } as JournalEntryFormData);
   };
 
   return {

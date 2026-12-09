@@ -21,6 +21,7 @@ export const adminService = {
   deleteSubscriptionPlan: adminCompaniesAndPlansService.deleteSubscriptionPlan,
   getUsers: adminCompaniesAndPlansService.getUsers,
   getUsersCount: adminCompaniesAndPlansService.getUsersCount,
+  getSuperAdminsCount: adminCompaniesAndPlansService.getSuperAdminsCount,
   toggleSuperAdmin: adminCompaniesAndPlansService.toggleSuperAdmin,
 
   // Security alerts & CSP reports

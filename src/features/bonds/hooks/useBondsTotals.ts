@@ -64,19 +64,38 @@ export function useBondsTotals(
   }, [serverAnalytics, allBondsData, isFiltered]);
 
   const totals = useMemo(() => {
-    // If active filter is applied, compute totals strictly from filtered bonds
+    // If active filter is applied, compute totals strictly from filtered bonds,
+    // while preserving server totals for the opposite bond type when only a single tab is loaded.
     if (isFiltered) {
       const allBonds = allBondsData || [];
       const receiptBonds = allBonds.filter(b => b.type === 'receipt');
       const paymentBonds = allBonds.filter(b => b.type === 'payment');
-      const receiptAmount = receiptBonds.reduce((s, b) => s + toBondBaseAmount(b), 0);
-      const paymentAmount = paymentBonds.reduce((s, b) => s + toBondBaseAmount(b), 0);
+      const hasReceipts = receiptBonds.length > 0;
+      const hasPayments = paymentBonds.length > 0;
+
+      const safeAnalytics = serverAnalytics as Record<string, unknown> | null;
+      const nestedTotals = (safeAnalytics?.totals as Record<string, number> | undefined) ?? undefined;
+      const srvReceiptCount = Number(nestedTotals?.receiptCount ?? safeAnalytics?.receiptCount ?? 0);
+      const srvReceiptAmount = Number(nestedTotals?.receiptAmount ?? safeAnalytics?.receiptAmount ?? 0);
+      const srvPaymentCount = Number(nestedTotals?.paymentCount ?? safeAnalytics?.paymentCount ?? 0);
+      const srvPaymentAmount = Number(nestedTotals?.paymentAmount ?? safeAnalytics?.paymentAmount ?? 0);
+
+      const receiptAmount = hasReceipts
+        ? receiptBonds.reduce((s, b) => s + toBondBaseAmount(b), 0)
+        : hasPayments
+          ? srvReceiptAmount
+          : 0;
+      const paymentAmount = hasPayments
+        ? paymentBonds.reduce((s, b) => s + toBondBaseAmount(b), 0)
+        : hasReceipts
+          ? srvPaymentAmount
+          : 0;
       return {
-        receiptCount: receiptBonds.length,
+        receiptCount: hasReceipts ? receiptBonds.length : hasPayments ? srvReceiptCount : 0,
         receiptAmount,
-        paymentCount: paymentBonds.length,
+        paymentCount: hasPayments ? paymentBonds.length : hasReceipts ? srvPaymentCount : 0,
         paymentAmount,
-        netAmount: receiptAmount - paymentAmount,
+        netAmount: Math.round((receiptAmount - paymentAmount) * 100) / 100,
       };
     }
 

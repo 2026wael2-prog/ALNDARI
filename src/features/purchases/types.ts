@@ -53,6 +53,7 @@ export interface CreatePurchaseDTO {
   // Return-specific fields
   referenceInvoiceId?: string | null | undefined;
   returnReason?: string | null | undefined;
+  idempotencyKey?: string | undefined;
 }
 
 export interface CreatePaymentDTO {

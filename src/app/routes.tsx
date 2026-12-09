@@ -76,6 +76,7 @@ const PublicSupplierPortalPage = lazy(
 const ChatHubPage = lazy(() => import('../features/chat').then(m => ({ default: m.ChatHubPage })));
 const AdminHubPage = lazy(() => import('../features/admin/pages/AdminHubPage'));
 const ChatwootWidgetPage = lazy(() => import('../features/integrations/chatwoot/ChatwootWidgetPage'));
+const PersonalProfilePage = lazy(() => import('../features/settings/components/PersonalProfile'));
 import { SuperAdminGuard } from '../features/admin/components/SuperAdminGuard';
 import { PermissionGuard } from '../features/auth/PermissionGuard';
 import { MaintenanceGuard } from '../features/admin/components/MaintenanceGuard';
@@ -358,11 +359,13 @@ export const AppRoutes: React.FC = () => {
         <Route
           path={ROUTES.DASHBOARD.RETURNS}
           element={
-            <FeatureBoundary name="returns">
-              <DeferredRouteGate variant="table">
-                <ReturnsLogPage />
-              </DeferredRouteGate>
-            </FeatureBoundary>
+            <PermissionGuard permission="sales:read" label="المرتجعات">
+              <FeatureBoundary name="returns">
+                <DeferredRouteGate variant="table">
+                  <ReturnsLogPage />
+                </DeferredRouteGate>
+              </FeatureBoundary>
+            </PermissionGuard>
           }
         />
         <Route
@@ -533,6 +536,18 @@ export const AppRoutes: React.FC = () => {
                 </DeferredRouteGate>
               </FeatureBoundary>
             </PermissionGuard>
+          }
+        />
+        <Route
+          path={ROUTES.DASHBOARD.PROFILE}
+          element={
+            <FeatureBoundary name="profile">
+              <DeferredRouteGate variant="form">
+                <div className="mx-auto max-w-4xl p-4 sm:p-6">
+                  <PersonalProfilePage />
+                </div>
+              </DeferredRouteGate>
+            </FeatureBoundary>
           }
         />
         <Route

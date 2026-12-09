@@ -250,17 +250,34 @@ export const analyticsApi = {
     }> = [];
 
     if (saleInvoiceIds.length > 0) {
-      const CHUNK = 200;
+      const CHUNK = 100;
       const itemBatches: Array<
         Array<{ invoice_id: string; product_id: string | null; quantity: number | null; total: number | null }>
       > = [];
       for (let i = 0; i < saleInvoiceIds.length; i += CHUNK) {
         const chunk = saleInvoiceIds.slice(i, i + CHUNK);
-        const { data: itemRows } = await supabase
-          .from('invoice_items')
-          .select('invoice_id, product_id, quantity, total')
-          .in('invoice_id', chunk);
-        if (itemRows && itemRows.length > 0) itemBatches.push(itemRows);
+        const { data: itemRows, error: itemsError } = await fetchAllQueryPages<{
+          invoice_id: string;
+          product_id: string | null;
+          quantity: number | null;
+          total: number | null;
+        }>((from, to) =>
+          runOrderedRangeQuery(
+            supabase
+              .from('invoice_items')
+              .select('invoice_id, product_id, quantity, total')
+              .in('invoice_id', chunk),
+            from,
+            to,
+            'id'
+          )
+        );
+        if (itemsError) {
+          logger.error('analyticsApi', 'Failed to fetch invoice_items chunk for sales analytics', {
+            error: itemsError,
+          });
+        }
+        if (itemRows.length > 0) itemBatches.push(itemRows);
       }
       const allItemRows = itemBatches.flat();
 

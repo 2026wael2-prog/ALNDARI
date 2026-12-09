@@ -1,5 +1,6 @@
 import { supabase } from '../../../../lib/supabaseClient';
 import { optArg } from '@/core/utils/rpcArgs';
+import { fetchAllQueryPages, runOrderedRangeQuery } from '@/core/utils/dataFetching';
 import type {
   AdminCompany,
   AdminUser,
@@ -88,16 +89,19 @@ export const adminCompaniesAndPlansService = {
 
     const companyCounts = new Map<string, number>();
     try {
-      const { data: companiesData } = await supabase
-        .from('companies')
-        .select('plan_id')
-        .not('plan_id', 'is', null);
+      const { data: companiesData } = await fetchAllQueryPages<{ plan_id: string | null }>(
+        (from, to) =>
+          runOrderedRangeQuery(
+            supabase.from('companies').select('plan_id').not('plan_id', 'is', null),
+            from,
+            to,
+            'id'
+          )
+      );
 
-      if (companiesData) {
-        for (const row of companiesData) {
-          if (row.plan_id) {
-            companyCounts.set(row.plan_id, (companyCounts.get(row.plan_id) ?? 0) + 1);
-          }
+      for (const row of companiesData) {
+        if (row.plan_id) {
+          companyCounts.set(row.plan_id, (companyCounts.get(row.plan_id) ?? 0) + 1);
         }
       }
     } catch {
@@ -224,5 +228,11 @@ export const adminCompaniesAndPlansService = {
       },
       toAdminUser
     );
+  },
+
+  async getSuperAdminsCount(): Promise<number> {
+    const { data, error } = await supabase.rpc('get_super_admins_count');
+    if (error) throw error;
+    return Number(data ?? 0);
   },
 };

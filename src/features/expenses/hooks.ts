@@ -110,9 +110,25 @@ export const useExpensesData = (searchTerm = '') => {
     });
   }, [query.data, searchTerm]);
 
+  const serverStatsQuery = useQuery({
+    queryKey: ['expenses_stats', companyId, branchId],
+    meta: buildQueryScopeMeta(companyId, branchId),
+    queryFn: () =>
+      Boolean(companyId)
+        ? expensesService.getStatsFromServer(companyId ?? '', branchId)
+        : Promise.resolve(expensesService.calculateStats([])),
+    enabled: Boolean(companyId),
+    staleTime: 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    placeholderData: keepPreviousDataIfSameScope(companyId, branchId),
+  });
+
   const stats = useMemo(() => {
-    return expensesService.calculateStats(query.data ?? []);
-  }, [query.data]);
+    if (!searchTerm.trim() && serverStatsQuery.data) {
+      return serverStatsQuery.data;
+    }
+    return expensesService.calculateStats(filteredExpenses);
+  }, [searchTerm, serverStatsQuery.data, filteredExpenses]);
 
   return { ...query, expenses: filteredExpenses, stats };
 };

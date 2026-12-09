@@ -115,9 +115,11 @@ const GlobalItemSearch: React.FC<GlobalItemSearchProps> = ({ invoices, onItemSel
           />
           {globalSearchTerm && (
             <button
+              type="button"
               onClick={() => {
                 setGlobalSearchTerm('');
               }}
+              aria-label="مسح البحث"
               className="absolute end-4 top-1/2 -translate-y-1/2 rounded-full bg-[var(--app-surface)] p-1 text-slate-400 transition-colors hover:text-rose-500 max-md:p-1"
             >
               <X size={16} />

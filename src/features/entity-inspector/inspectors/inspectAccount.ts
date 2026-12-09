@@ -20,10 +20,12 @@ export async function inspectAccount(id: string): Promise<InspectedEntityData> {
         debit_amount,
         credit_amount,
         description,
-        journal_entry:journal_entries(id, entry_number, entry_date, description, reference_id, reference_type)
+        journal_entry:journal_entries!inner(id, entry_number, entry_date, description, reference_id, reference_type, status, deleted_at)
       `
       )
       .eq('account_id', id)
+      .eq('journal_entry.status', 'posted')
+      .is('journal_entry.deleted_at', null)
       .order('id', { ascending: false })
       .limit(80),
   ]);
@@ -37,21 +39,26 @@ export async function inspectAccount(id: string): Promise<InspectedEntityData> {
   const totalDebit = lines.reduce((s, l) => s + (Number(l.debit_amount) || 0), 0);
   const totalCredit = lines.reduce((s, l) => s + (Number(l.credit_amount) || 0), 0);
   const curr = acc.currency_code || 'SAR';
+  // journal_entry_lines.debit_amount / credit_amount are always stored in base currency (SAR)
+  const ledgerCurrency = 'SAR';
 
   const kpis: InspectorKpi[] = [
     {
       label: 'رصيد الحساب',
-      value: formatCurrency(Number(acc.balance) || totalDebit - totalCredit, curr),
+      value: formatCurrency(
+        acc.balance != null ? Number(acc.balance) : totalDebit - totalCredit,
+        ledgerCurrency
+      ),
       tone: 'blue',
     },
     {
       label: 'إجمالي المدين (آخر الحركات)',
-      value: formatCurrency(totalDebit, curr),
+      value: formatCurrency(totalDebit, ledgerCurrency),
       tone: 'emerald',
     },
     {
       label: 'إجمالي الدائن (آخر الحركات)',
-      value: formatCurrency(totalCredit, curr),
+      value: formatCurrency(totalCredit, ledgerCurrency),
       tone: 'rose',
     },
     {
@@ -80,8 +87,8 @@ export async function inspectAccount(id: string): Promise<InspectedEntityData> {
         date: formatDateShort(je?.entry_date),
         entry: `#${je?.entry_number || '—'}`,
         desc: dash(ln.description || je?.description),
-        debit: Number(ln.debit_amount) > 0 ? formatCurrency(Number(ln.debit_amount), curr) : '—',
-        credit: Number(ln.credit_amount) > 0 ? formatCurrency(Number(ln.credit_amount), curr) : '—',
+        debit: Number(ln.debit_amount) > 0 ? formatCurrency(Number(ln.debit_amount), ledgerCurrency) : '—',
+        credit: Number(ln.credit_amount) > 0 ? formatCurrency(Number(ln.credit_amount), ledgerCurrency) : '—',
       },
     };
   });

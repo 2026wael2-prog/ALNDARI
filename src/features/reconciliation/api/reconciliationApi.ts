@@ -58,12 +58,12 @@ export const reconciliationApi = {
         p_opening_float: payload.opening_float,
         p_actual_cash_counted: payload.actual_cash_counted,
         p_cash_denominations: payload.cash_denominations as unknown as Json,
-        ...(payload.cash_rates != null ? { p_cash_rates: payload.cash_rates as unknown as Json } : {}),
+        p_cash_rates: (payload.cash_rates ?? null) as unknown as Json,
         p_card_terminal_receipt_total: payload.card_terminal_receipt_total,
         p_float_retained_for_tomorrow: payload.float_retained_for_tomorrow,
         p_cash_handed_to_owner: payload.cash_handed_to_owner,
-        ...optArg('p_variance_reason', payload.variance_reason),
-        ...optArg('p_notes', payload.notes),
+        p_variance_reason: (payload.variance_reason ?? null) as unknown as string,
+        p_notes: (payload.notes ?? null) as unknown as string,
       });
 
       if (error) {

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useCallback, startTransition } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -46,74 +46,94 @@ export const MobileBottomNav = React.memo<MobileBottomNavProps>(
   const location = useLocation();
   const navigate = useNavigate();
   const visibleMenuItems = useVisibleMenuItems();
-  const visiblePaths = new Set(visibleMenuItems.map(i => i.path));
+  const visiblePaths = useMemo(
+    () => new Set(visibleMenuItems.map(i => i.path)),
+    [visibleMenuItems]
+  );
 
-  const navItems = [
-    { icon: LayoutDashboard, label: t('overview') || 'الرئيسية', path: ROUTES.DASHBOARD.ROOT },
-    { icon: ShoppingBag, label: t('invoices') || 'المبيعات', path: ROUTES.DASHBOARD.SALES },
-    {
-      icon: ShoppingCart,
-      label: t('purchases') || 'المشتريات',
-      path: ROUTES.DASHBOARD.PURCHASES,
-    },
-    { icon: ReceiptText, label: 'السندات', path: ROUTES.DASHBOARD.BONDS },
-    { icon: PackageOpen, label: t('products') || 'المخزون', path: ROUTES.DASHBOARD.INVENTORY },
-  ].filter(item => visiblePaths.has(item.path));
+  const navItems = useMemo(
+    () =>
+      [
+        { icon: LayoutDashboard, label: t('overview') || 'الرئيسية', path: ROUTES.DASHBOARD.ROOT },
+        { icon: ShoppingBag, label: t('invoices') || 'المبيعات', path: ROUTES.DASHBOARD.SALES },
+        {
+          icon: ShoppingCart,
+          label: t('purchases') || 'المشتريات',
+          path: ROUTES.DASHBOARD.PURCHASES,
+        },
+        { icon: ReceiptText, label: 'السندات', path: ROUTES.DASHBOARD.BONDS },
+        { icon: PackageOpen, label: t('products') || 'المخزون', path: ROUTES.DASHBOARD.INVENTORY },
+      ].filter(item => visiblePaths.has(item.path)),
+    [t, visiblePaths]
+  );
 
-  const moreItems = [
-    { icon: Users, label: t('customers') || 'العملاء', path: ROUTES.DASHBOARD.CLIENTS },
-    { icon: Truck, label: t('suppliers') || 'الموردون', path: ROUTES.DASHBOARD.SUPPLIERS },
-    { icon: Store, label: t('pos') || 'نقطة البيع', path: ROUTES.DASHBOARD.POS },
-    { icon: CreditCard, label: t('debts') || 'الديون والتحصيل', path: ROUTES.DASHBOARD.DEBTS },
-    { icon: Wallet, label: t('expenses') || 'المصروفات', path: ROUTES.DASHBOARD.EXPENSES },
-    { icon: DollarSign, label: t('accounting') || 'المحاسبة', path: ROUTES.DASHBOARD.ACCOUNTING },
-    { icon: BarChart3, label: t('reports') || 'التقارير', path: ROUTES.DASHBOARD.REPORTS },
-    {
-      icon: Calculator,
-      label: t('commission_dashboard') || 'العمولات',
-      path: ROUTES.DASHBOARD.COMMISSIONS,
-    },
-    {
-      icon: SlidersHorizontal,
-      label: t('commission_config') || 'إعدادات العمولات',
-      path: ROUTES.DASHBOARD.COMMISSIONS_CONFIG,
-    },
-    {
-      icon: Link2,
-      label: t('commission_assignments') || 'توزيعات المهندسين',
-      path: ROUTES.DASHBOARD.COMMISSIONS_ASSIGNMENTS,
-    },
-    {
-      icon: CalendarDays,
-      label: t('commission_periods') || 'دورة حياة الفترات',
-      path: ROUTES.DASHBOARD.COMMISSIONS_PERIODS,
-    },
-    {
-      icon: BarChart3,
-      label: t('commission_reports') || 'تقارير العمولات',
-      path: ROUTES.DASHBOARD.COMMISSIONS_REPORTS,
-    },
-    { icon: Settings, label: t('settings') || 'الإعدادات', path: ROUTES.DASHBOARD.SETTINGS },
-  ].filter(
-    item =>
-      visiblePaths.has(item.path) ||
-      (item.path.startsWith(ROUTES.DASHBOARD.COMMISSIONS) &&
-        visiblePaths.has(ROUTES.DASHBOARD.COMMISSIONS))
+  const moreItems = useMemo(
+    () =>
+      [
+        { icon: Users, label: t('customers') || 'العملاء', path: ROUTES.DASHBOARD.CLIENTS },
+        { icon: Truck, label: t('suppliers') || 'الموردون', path: ROUTES.DASHBOARD.SUPPLIERS },
+        { icon: Store, label: t('pos') || 'نقطة البيع', path: ROUTES.DASHBOARD.POS },
+        { icon: CreditCard, label: t('debts') || 'الديون والتحصيل', path: ROUTES.DASHBOARD.DEBTS },
+        { icon: Wallet, label: t('expenses') || 'المصروفات', path: ROUTES.DASHBOARD.EXPENSES },
+        { icon: DollarSign, label: t('accounting') || 'المحاسبة', path: ROUTES.DASHBOARD.ACCOUNTING },
+        { icon: BarChart3, label: t('reports') || 'التقارير', path: ROUTES.DASHBOARD.REPORTS },
+        {
+          icon: Calculator,
+          label: t('commission_dashboard') || 'العمولات',
+          path: ROUTES.DASHBOARD.COMMISSIONS,
+        },
+        {
+          icon: SlidersHorizontal,
+          label: t('commission_config') || 'إعدادات العمولات',
+          path: ROUTES.DASHBOARD.COMMISSIONS_CONFIG,
+        },
+        {
+          icon: Link2,
+          label: t('commission_assignments') || 'توزيعات المهندسين',
+          path: ROUTES.DASHBOARD.COMMISSIONS_ASSIGNMENTS,
+        },
+        {
+          icon: CalendarDays,
+          label: t('commission_periods') || 'دورة حياة الفترات',
+          path: ROUTES.DASHBOARD.COMMISSIONS_PERIODS,
+        },
+        {
+          icon: BarChart3,
+          label: t('commission_reports') || 'تقارير العمولات',
+          path: ROUTES.DASHBOARD.COMMISSIONS_REPORTS,
+        },
+        { icon: Settings, label: t('settings') || 'الإعدادات', path: ROUTES.DASHBOARD.SETTINGS },
+      ].filter(
+        item =>
+          visiblePaths.has(item.path) ||
+          (item.path.startsWith(ROUTES.DASHBOARD.COMMISSIONS) &&
+            visiblePaths.has(ROUTES.DASHBOARD.COMMISSIONS))
+      ),
+    [t, visiblePaths]
   );
 
   const [showAllCommissions, setShowAllCommissions] = useState(false);
-  const secondaryPaths = new Set<string>([
-    ROUTES.DASHBOARD.COMMISSIONS_CONFIG,
-    ROUTES.DASHBOARD.COMMISSIONS_ASSIGNMENTS,
-    ROUTES.DASHBOARD.COMMISSIONS_PERIODS,
-    ROUTES.DASHBOARD.COMMISSIONS_REPORTS,
-  ]);
+  const secondaryPaths = useMemo(
+    () =>
+      new Set<string>([
+        ROUTES.DASHBOARD.COMMISSIONS_CONFIG,
+        ROUTES.DASHBOARD.COMMISSIONS_ASSIGNMENTS,
+        ROUTES.DASHBOARD.COMMISSIONS_PERIODS,
+        ROUTES.DASHBOARD.COMMISSIONS_REPORTS,
+      ]),
+    []
+  );
   const hasSecondary = moreItems.some(i => secondaryPaths.has(i.path));
   const shownMoreItems = moreItems.filter(i => showAllCommissions || !secondaryPaths.has(i.path));
 
-  const handleNavigate = (path: string) => {
-    navigate(path);
-  };
+  const handleNavigate = useCallback(
+    (path: string) => {
+      startTransition(() => {
+        navigate(path);
+      });
+    },
+    [navigate]
+  );
 
   return (
     <>

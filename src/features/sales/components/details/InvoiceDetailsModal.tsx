@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { FileText, Loader2, RotateCcw, CheckCircle, AlertTriangle } from 'lucide-react';
+import { FileText, Loader2, CheckCircle, AlertTriangle } from 'lucide-react';
 import { useReactToPrint } from 'react-to-print';
 import Modal from '@/ui/base/Modal';
 import PrintableInvoice from '../PrintableInvoice';
@@ -166,72 +166,61 @@ const InvoiceDetailsModal: React.FC<Props> = ({ invoiceId, onClose, onReturn }) 
           </div>
         ) : invoice ? (
           <div data-clear-black-text="true" className="space-y-3 p-1 sm:p-2">
-            {/* Top Compact Tab Switcher */}
-            <div className="flex rounded-lg bg-slate-100 p-0.5 text-xs font-bold dark:bg-slate-800/80">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('details');
-                }}
-                className={cn(
-                  'flex-1 rounded-md py-1.5 transition-all',
-                  activeTab === 'details'
-                    ? 'bg-white font-black text-blue-600 shadow-xs dark:bg-slate-700 dark:text-blue-400'
-                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-                )}
-              >
-                <span className="hidden sm:inline">تفاصيل البنود والمنتجات</span>
-                <span className="sm:hidden">بنود الفاتورة</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('preview');
-                }}
-                className={cn(
-                  'flex-1 rounded-md py-1.5 transition-all',
-                  activeTab === 'preview'
-                    ? 'bg-white font-black text-blue-600 shadow-xs dark:bg-slate-700 dark:text-blue-400'
-                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-                )}
-              >
-                معاينة الطباعة
-              </button>
-            </div>
+            {/* Top Compact Tab Switcher — hidden while return wizard is active to maximize product list height */}
+            {!showReturnSection && (
+              <div className="flex rounded-lg bg-slate-100 p-0.5 text-xs font-bold dark:bg-slate-800/80">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('details');
+                  }}
+                  className={cn(
+                    'flex-1 rounded-md py-1.5 transition-all',
+                    activeTab === 'details'
+                      ? 'bg-white font-black text-blue-600 shadow-xs dark:bg-slate-700 dark:text-blue-400'
+                      : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                  )}
+                >
+                  <span className="hidden sm:inline">تفاصيل البنود والمنتجات</span>
+                  <span className="sm:hidden">بنود الفاتورة</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('preview');
+                  }}
+                  className={cn(
+                    'flex-1 rounded-md py-1.5 transition-all',
+                    activeTab === 'preview'
+                      ? 'bg-white font-black text-blue-600 shadow-xs dark:bg-slate-700 dark:text-blue-400'
+                      : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                  )}
+                >
+                  معاينة الطباعة
+                </button>
+              </div>
+            )}
 
             {activeTab === 'details' ? (
-              <>
-                <InvoiceDetailsSummaryCards
-                  invoice={invoice}
-                  remainingAmount={paymentInfo?.remaining}
+              showReturnSection ? (
+                <ReturnWizard
+                  invoice={invoice as unknown as Invoice}
+                  onReturn={handleReturnSubmit}
+                  onCancel={() => {
+                    setShowReturnSection(false);
+                  }}
+                  onAlert={handleAlert}
+                  isSubmitting={isReturning || createSalesReturn.isPending}
                 />
-
-                {showReturnSection && (
-                  <div className="animate-in slide-in-from-top-2 rounded-xl border border-rose-200 bg-rose-50 p-3 dark:border-rose-800 dark:bg-rose-900/20">
-                    <div className="mb-1 flex items-center gap-2 text-rose-700 dark:text-rose-400">
-                      <RotateCcw size={16} />
-                      <h3 className="text-xs font-bold">إرجاع جزئي / كلي بنفس سعر الفاتورة</h3>
-                    </div>
-                    <p className="text-[11px] text-rose-600 dark:text-rose-300">
-                      اختر الأصناف والكميات المراد إرجاعها للمخزون واسترداد قيمتها.
-                    </p>
-                  </div>
-                )}
-
-                {showReturnSection ? (
-                  <ReturnWizard
-                    invoice={invoice as unknown as Invoice}
-                    onReturn={handleReturnSubmit}
-                    onCancel={() => {
-                      setShowReturnSection(false);
-                    }}
-                    onAlert={handleAlert}
-                    isSubmitting={isReturning || createSalesReturn.isPending}
+              ) : (
+                <>
+                  <InvoiceDetailsSummaryCards
+                    invoice={invoice}
+                    remainingAmount={paymentInfo?.remaining}
                   />
-                ) : (
                   <InvoiceItemsTable invoice={invoice} />
-                )}
-              </>
+                </>
+              )
             ) : (
               <div className="custom-scrollbar flex max-h-[68dvh] justify-center overflow-auto rounded-xl bg-slate-200 p-1 dark:bg-slate-900 sm:p-3">
                 <div className="w-full max-w-4xl shrink-0 overflow-hidden rounded-lg border border-slate-300 bg-white p-1 shadow-lg sm:rounded-xl sm:p-2">

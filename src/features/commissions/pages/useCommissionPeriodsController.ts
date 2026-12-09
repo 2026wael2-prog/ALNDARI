@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { invalidateByPreset } from '../../../lib/invalidation';
 import { useAuthStore } from '../../auth/store';
 import type { AuthUser } from '../../auth/types';
 import { calculateCommissionPeriod, listCommissionPeriods, transitionCommissionPeriod } from '../api';
@@ -37,6 +38,7 @@ function usePeriodMutations(companyId: string | undefined, selected: CommissionP
 } {
   const queryClient = useQueryClient();
   const invalidate = async (): Promise<void> => {
+    invalidateByPreset(queryClient, 'commission');
     await queryClient.invalidateQueries({ queryKey: ['commission-periods', companyId] });
   };
   const transitionMutation = useMutation({

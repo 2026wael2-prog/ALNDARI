@@ -120,7 +120,7 @@ const HeaderActions: React.FC = () => {
   // const { logout } = useAuthStore();
 
   const handleProfileClick = () => {
-    navigate('/settings');
+    navigate('/profile');
     setIsProfileOpen(false);
   };
 

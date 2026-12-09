@@ -190,6 +190,7 @@ export const useUserMutations = () => {
     onSuccess: (_, vars) => {
       void queryClient.invalidateQueries({ queryKey: ['admin_users'] });
       void queryClient.invalidateQueries({ queryKey: ['is_super_admin'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin_super_admins_count'] });
       showToast(
         vars.makeSuperAdmin
           ? 'تمت ترقية المستخدم إلى سوبر أدمن بنجاح'
@@ -355,22 +356,13 @@ export const useSecurityMutations = () => {
 };
 
 /**
- * عدد السوبر أدمنز الحاليين — يُحتسب من دليل المستخدمين الكامل (بدون RPC جديد).
- *
- * الغرض التشغيلي: إنذار «سوبر أدمن وحيد» — فقدان الوصول للحساب الوحيد يترك المنصة
- * بلا إدارة ويلزم تدخل DBA (بذر seed_super_admins.sql يدوياً).
- *
- * ⚠ عند نمو المنصة لأعداد كبيرة: استبدل الجلب الكامل بـ RPC مخصص
- * (مثل get_super_admins_count) بدل تحميل كل المستخدمين — القرار الحالي مقبول
- * لأن الاستدعاء محصور بشاشة الإدارة ويُخزَّن 60 ثانية.
+ * عدد السوبر أدمنز الحاليين — يُحتسب خادمياً عبر RPC خفيف `get_super_admins_count`
+ * بدلاً من تحميل دليل المستخدمين الكامل.
  */
 export const useSuperAdminCount = () => {
   return useQuery({
     queryKey: ['admin_super_admins_count'],
-    queryFn: async (): Promise<number> => {
-      const users = await adminService.exportAllUsers();
-      return users.filter(user => user.is_super_admin).length;
-    },
+    queryFn: (): Promise<number> => adminService.getSuperAdminsCount(),
     staleTime: 60_000,
   });
 };

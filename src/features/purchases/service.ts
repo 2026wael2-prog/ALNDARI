@@ -30,8 +30,8 @@ export interface PurchaseStatsFilters {
 }
 
 /** Returns base-currency (SAR) purchase amount directly since invoices.total_amount is stored in base SAR. */
-const safeToBase = (purchase: PurchaseListRow): number => {
-  const amt = purchase.total_amount;
+const safeToBase = (purchase: { total_amount?: number | string | null }): number => {
+  const amt = Number(purchase.total_amount);
   return Number.isFinite(amt) ? amt : 0;
 };
 
@@ -176,7 +176,9 @@ export const purchasesService = {
     // - Cash (نقداً): resolved strictly to currency cashbox (SAR -> صندوق الريال السعودي, YER -> صندوق الريال اليمني)
     let finalCashAccountId = data.cashAccountId;
     const hasPartialPayment = (data.paidAmount ?? 0) > 0;
-    if (data.paymentMethod !== 'credit' || hasPartialPayment) {
+    const shouldResolveCashbox =
+      !data.bankAccountId && (data.paymentMethod === 'cash' || hasPartialPayment);
+    if (shouldResolveCashbox) {
       const accounts = await accountsService.getAccounts(companyId);
       finalCashAccountId = resolveStrictPaymentAccount(
         accounts as unknown as RoutableAccount[],
@@ -426,13 +428,31 @@ export const purchasesService = {
   ) => purchasesApi.findDuplicatePurchaseInvoice(companyId, params),
 
   getPurchaseReturnsStats: async (companyId: string, branchId?: string | null) => {
-    const { data, error } = await purchasesApi.getPurchaseReturnsOnly(companyId, branchId);
+    const { data, error } = await fetchAllQueryPages<{
+      id: string;
+      status: string | null;
+      total_amount: number | string | null;
+      total_document_amount: number | string | null;
+      currency_code: string | null;
+      exchange_rate: number | string | null;
+    }>((from, to) => {
+      let query = supabase
+        .from('invoices')
+        .select('id, status, total_amount, total_document_amount, currency_code, exchange_rate')
+        .eq('company_id', companyId)
+        .eq('type', 'purchase_return')
+        .is('deleted_at', null);
+      if (branchId !== null && branchId !== undefined && branchId.trim() !== '') {
+        query = query.eq('branch_id', branchId);
+      }
+      return runOrderedRangeQuery(query, from, to, 'id');
+    });
     if (error) {
       logger.error('PurchaseService', 'Error in getPurchaseReturnsStats', { error });
       throw error;
     }
 
-    const returns = (data || []).filter(
+    const returns = data.filter(
       p => p.status !== 'void' && p.status !== 'cancelled'
     );
     const totalReturns = returns.reduce((sum, purchase) => sum + safeToBase(purchase), 0);

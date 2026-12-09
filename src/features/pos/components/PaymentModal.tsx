@@ -123,18 +123,27 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
     });
   }, [method, paymentCurrency, cashList, exchangeList]);
 
+  // Convert any cart amount to payment currency using the active customRate
+  const toPaymentCurrencyAmount = useCallback(
+    (amountInCartCurrency: number): number => {
+      if (paymentCurrency === currency) return amountInCartCurrency;
+      const rate = customRate > 0 ? customRate : defaultYerRate;
+      if (currency === 'SAR' && paymentCurrency === 'YER') {
+        return Math.round(amountInCartCurrency * rate);
+      }
+      if (currency === 'YER' && paymentCurrency === 'SAR') {
+        return Number((amountInCartCurrency / rate).toFixed(2));
+      }
+      return amountInCartCurrency;
+    },
+    [currency, paymentCurrency, customRate, defaultYerRate]
+  );
+
   // Compute payable total converted to payment currency
-  const payableTotal = useMemo(() => {
-    if (paymentCurrency === currency) return total;
-    const rate = customRate > 0 ? customRate : defaultYerRate;
-    if (currency === 'SAR' && paymentCurrency === 'YER') {
-      return Math.round(total * rate);
-    }
-    if (currency === 'YER' && paymentCurrency === 'SAR') {
-      return Number((total / rate).toFixed(2));
-    }
-    return total;
-  }, [total, currency, paymentCurrency, customRate, defaultYerRate]);
+  const payableTotal = useMemo(
+    () => toPaymentCurrencyAmount(total),
+    [toPaymentCurrencyAmount, total]
+  );
 
   const receivedNum = parseFloat(received) || 0;
   const change = receivedNum - payableTotal;
@@ -373,7 +382,12 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
                     })}{' '}
                     × {item.quantity}
                   </span>
-                  <span dir="ltr">{formatCurrency(item.price * item.quantity, currency)}</span>
+                  <span dir="ltr">
+                    {formatCurrency(
+                      toPaymentCurrencyAmount(item.price * item.quantity),
+                      paymentCurrency
+                    )}
+                  </span>
                 </div>
               ))}
             </div>

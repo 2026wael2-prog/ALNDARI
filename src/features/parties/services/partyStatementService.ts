@@ -1,4 +1,5 @@
 import { optArg } from '@/core/utils/rpcArgs';
+import { fetchAllRpcPages } from '@/core/utils/dataFetching';
 import { logger } from '../../../core/utils/logger';
 import { supabase } from '../../../lib/supabaseClient';
 import type {
@@ -82,13 +83,18 @@ export async function fetchPartyStatement(
   let rows: RawStatementRpcRow[] = [];
 
   if (!statementV2RpcUnavailable) {
-    const { data: v2Data, error: v2Error } = await supabase.rpc('get_party_statement_v2', {
-      ...baseArgs,
-      ...optArg('p_branch_id', options?.branchId),
-    });
+    const { data: v2Data, error: v2Error } = await fetchAllRpcPages<RawStatementRpcRow>(
+      supabase,
+      'get_party_statement_v2',
+      {
+        ...baseArgs,
+        ...optArg('p_branch_id', options?.branchId),
+      },
+      { orderColumns: [] }
+    );
 
     if (!v2Error) {
-      rows = (v2Data as unknown as RawStatementRpcRow[]) || [];
+      rows = v2Data;
       return rows.map((m): StatementMovement => ({
         id: m.line_id,
         date: m.entry_date,
@@ -119,10 +125,15 @@ export async function fetchPartyStatement(
     }
   }
 
-  const { data, error } = await supabase.rpc('get_party_statement', baseArgs);
+  const { data, error } = await fetchAllRpcPages<RawStatementRpcRow>(
+    supabase,
+    'get_party_statement',
+    baseArgs,
+    { orderColumns: [] }
+  );
   if (error) throw error;
 
-  rows = (data as unknown as RawStatementRpcRow[]) || [];
+  rows = data;
   return rows.map((m): StatementMovement => ({
     id: m.line_id,
     date: m.entry_date,

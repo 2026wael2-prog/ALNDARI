@@ -20,7 +20,6 @@ import { invalidateByPreset } from '../../../lib/invalidation';
 import { mapReturnStatus, toReturnPayloadItems } from '../utils/returnHelpers';
 import type { Invoice } from '../types';
 import { logger } from '../../../core/utils/logger';
-import { parseError } from '../../../core/utils/errorUtils';
 
 interface AdvancedReturnModalProps {
   isOpen: boolean;
@@ -85,6 +84,13 @@ export const AdvancedReturnModal: React.FC<AdvancedReturnModalProps> = ({
 }) => {
   const { showToast } = useFeedbackStore();
   const queryClient = useQueryClient();
+  const returnIdempotencyKeyRef = React.useRef<string>(`ret_${Date.now()}_${crypto.randomUUID()}`);
+
+  React.useEffect(() => {
+    if (isOpen) {
+      returnIdempotencyKeyRef.current = `ret_${Date.now()}_${crypto.randomUUID()}`;
+    }
+  }, [isOpen]);
 
   // Need to fetch invoices based on type — only when modal is open and matches the return type
   const { data: salesInvoices, isLoading: isLoadingSales } = useSalesInvoicesForReturn(
@@ -287,6 +293,7 @@ export const AdvancedReturnModal: React.FC<AdvancedReturnModalProps> = ({
                     ? { exchangeRate: selectedInvoice.exchange_rate }
                     : {}),
                   ...(data.notes ? { notes: data.notes } : {}),
+                  idempotencyKey: returnIdempotencyKeyRef.current,
                 });
               } else if (returnType === 'purchase') {
                 // تحويل الأصناف من camelCase (واجهة) إلى snake_case (payload الـ RPC)
@@ -313,9 +320,11 @@ export const AdvancedReturnModal: React.FC<AdvancedReturnModalProps> = ({
                   exchangeRate: selectedInvoice.exchange_rate ?? 1,
                   referenceInvoiceId: data.invoiceId,
                   returnReason: data.returnReason,
+                  idempotencyKey: returnIdempotencyKeyRef.current,
                 });
               }
 
+              returnIdempotencyKeyRef.current = `ret_${Date.now()}_${crypto.randomUUID()}`;
               invalidateByPreset(queryClient, returnType === 'sale' ? 'saleReturn' : 'purchase');
               void queryClient.invalidateQueries({ queryKey: ['sales-returns'] });
               void queryClient.invalidateQueries({ queryKey: ['purchase_returns'] });
@@ -326,7 +335,10 @@ export const AdvancedReturnModal: React.FC<AdvancedReturnModalProps> = ({
               onClose();
             } catch (error) {
               logger.error('AdvancedReturnModal', 'Error saving return:', error);
-              showToast(parseError(error).message, 'error');
+              // Only toast here if error occurred before mutation (mutations already fire onError toast)
+              if (error instanceof Error && error.message === 'الفاتورة الأصلية غير موجودة') {
+                showToast(error.message, 'error');
+              }
             }
           })}
         >

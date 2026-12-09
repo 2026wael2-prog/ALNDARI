@@ -6,6 +6,7 @@ import {
   type UseMutationResult,
 } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabaseClient';
+import { assertPermission } from '@/core/hooks/usePermission';
 import { useAuthStore } from '@/features/auth/store';
 import { useCustomerBranchScope } from '@/features/branches/hooks/useCustomerBranchScope';
 import { useFeedbackStore } from '@/features/feedback/store';
@@ -23,27 +24,20 @@ async function fetchCreditAnalyticsRpc(
   currency: 'SAR' | 'YER',
   periodDays: number
 ): Promise<CustomerCreditAnalyticsResponse | null> {
-  const client = supabase as unknown as {
-    rpc: (
-      fn: string,
-      args: Record<string, unknown>
-    ) => Promise<{ data: unknown; error: { message?: string } | null }>;
-  };
-
-  const { data, error } = await client.rpc('get_customer_credit_analytics_v1', {
+  const { data, error } = await supabase.rpc('get_customer_credit_analytics_v1', {
     p_company_id: companyId,
-    p_branch_id: branchId,
+    ...(branchId !== null && branchId !== '' ? { p_branch_id: branchId } : {}),
     p_currency: currency,
     p_period_days: periodDays,
   });
 
   if (error !== null) {
-    throw new Error(error.message ?? 'تعذر جلب تحليلات الائتمان');
+    throw new Error(error.message || 'تعذر جلب تحليلات الائتمان');
   }
   if (data === null || data === undefined || typeof data !== 'object') {
     return null;
   }
-  return data as CustomerCreditAnalyticsResponse;
+  return data as unknown as CustomerCreditAnalyticsResponse;
 }
 
 export interface UseCustomerCreditAnalyticsResult {
@@ -109,6 +103,7 @@ export function useUpdatePartyCreditPolicy(): UseMutationResult<
   return useMutation<boolean, Error, UpdateCreditPolicyInput>({
     mutationFn: async input => {
       if (companyId.length === 0) throw new Error('جلسة العمل غير صالحة');
+      await assertPermission('customers:update', 'تعديل السياسة الائتمانية للعميل');
       const { error } = await supabase
         .from('parties')
         .update({
@@ -153,6 +148,7 @@ export function useLogCreditPromise(): UseMutationResult<boolean, Error, LogCred
     mutationFn: async input => {
       const companyId = user?.company_id ?? '';
       if (companyId.length === 0) throw new Error('جلسة العمل غير صالحة');
+      await assertPermission('customers:update', 'تسجيل وعد سداد ومتابعة للعميل');
       const { error } = await supabase.from('customer_activities').insert({
         company_id: companyId,
         customer_id: input.customerId,

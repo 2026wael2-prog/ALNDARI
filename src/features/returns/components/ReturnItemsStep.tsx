@@ -58,17 +58,24 @@ export const ReturnItemsStep: React.FC<ReturnItemsStepProps> = ({
   }, [items]);
 
   const handleInvoiceSelect = (id: string, preselectedItemId?: string) => {
+    const isSameInvoice = id === selectedInvoiceId;
     setValue('invoiceId', id, { shouldValidate: true });
     if (preselectedItemId) {
       const inv = invoices.find(i => i.id === id);
       const matchedItem = inv?.invoice_items?.find(it => it.id === preselectedItemId);
       if (matchedItem) {
-        setValue('items', [buildReturnItem(matchedItem, 1)], { shouldValidate: true });
+        // عند اختيار أكثر من صنف من نفس الفاتورة عبر البحث الشامل: نضيف الصنف للقائمة بدل مسح الأصناف السابقة
+        const nextItems = isSameInvoice
+          ? mergeReturnItem(items, buildReturnItem(matchedItem, 1))
+          : [buildReturnItem(matchedItem, 1)];
+        setValue('items', nextItems, { shouldValidate: true });
         return;
       }
     }
-    // Reset items when invoice changes
-    setValue('items', [], { shouldValidate: true });
+    if (!isSameInvoice) {
+      // Reset items only when switching to a different invoice
+      setValue('items', [], { shouldValidate: true });
+    }
   };
 
   /**

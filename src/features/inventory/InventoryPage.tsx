@@ -5,14 +5,12 @@ import { useSearchParams } from 'react-router-dom';
 import { useProductsPaginated } from './hooks/useProductsPaginated';
 import { useProductMutations } from './hooks/useProducts';
 import { useInventoryView } from './hooks/useInventoryView';
-import { useProductImport } from './hooks/useProductImport';
 import type { Product } from './types';
 import ProductDetailPane from './components/ProductDetailPane';
 import MicroHeader from '../../ui/base/MicroHeader';
 
 const ProductDetailModal = lazy(() => import('./components/ProductDetailModal'));
 const AddProductModal = lazy(() => import('./components/AddProductModal'));
-const SmartImportView = lazy(() => import('../smart-import/components/SmartImportView'));
 import {
   Database,
   Plus,
@@ -20,8 +18,6 @@ import {
   LayoutGrid,
   CheckCircle,
   AlertTriangle,
-  Sparkles,
-  X,
 } from 'lucide-react';
 import { useBreakpoint, useCurrentBreakpoint } from '../../lib/hooks/useBreakpoint';
 import ContentContainer from '../../ui/layout/ContentContainer';
@@ -59,7 +55,6 @@ const InventoryPage: React.FC = () => {
   const [isMaximized, setIsMaximized] = useState(false);
   const [isZenMode, setIsZenMode] = useState(false);
   const [isDetailsMaximized, setIsDetailsMaximized] = useState(false);
-  const [showSmartImport, setShowSmartImport] = useState(false);
   const [qualityFilter, setQualityFilter] = useState<'all' | 'loss_priced' | 'zero_cost' | 'zero_sale'>('all');
 
   // ✅ FIX: Split into two separate effects so the global event listener
@@ -113,7 +108,6 @@ const InventoryPage: React.FC = () => {
   };
 
   const { saveProduct, isSaving, deleteProduct } = useProductMutations();
-  const { handleSmartImportConfirm: runSmartImport } = useProductImport(products);
 
   const handleDeleteProduct = async (id: string) => {
     await deleteProduct(id);
@@ -123,16 +117,6 @@ const InventoryPage: React.FC = () => {
   };
 
   const tabs = useMemo(() => getInventoryTabs(t), [t]);
-
-  const handleSmartImportConfirm = async (data: { items: unknown[]; currency?: string }) => {
-    const success = await runSmartImport(
-      data as { items: Parameters<typeof runSmartImport>[0]['items']; currency?: string }
-    );
-    if (success) {
-      setShowSmartImport(false);
-      setActiveView('products');
-    }
-  };
 
   // Stats from current page (server delivers totalCount for the badge)
   const { availableProducts, outOfStockProducts, filteredProducts } = useMemo(
@@ -206,13 +190,6 @@ const InventoryPage: React.FC = () => {
               )}
               <div className="flex gap-2">
                 <button
-                  onClick={() => setShowSmartImport(true)}
-                  className="hidden items-center gap-1 rounded-lg bg-purple-600 px-3 py-1.5 text-[10px] font-bold text-white shadow-md shadow-purple-500/20 active:scale-95 sm:flex"
-                >
-                  <Sparkles size={14} />
-                  <span>استيراد ذكي</span>
-                </button>
-                <button
                   onClick={handleAdd}
                   className="flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-[10px] font-bold text-white shadow-md shadow-blue-500/20 active:scale-95 max-md:px-2 max-md:py-1 max-md:text-[10px]"
                 >
@@ -252,26 +229,7 @@ const InventoryPage: React.FC = () => {
           )}
         >
           <ContentContainer fluid fillHeight className="flex h-full min-h-0 flex-1 flex-col">
-            {showSmartImport ? (
-              <div className="flex h-full flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                <div className="flex items-center justify-between border-b bg-gray-50 p-3 dark:bg-slate-950/50 max-md:p-2">
-                  <h3 className="flex items-center gap-2 font-bold text-purple-600">
-                    <Sparkles size={16} /> الاستيراد الذكي (AI)
-                  </h3>
-                  <button
-                    onClick={() => setShowSmartImport(false)}
-                    className="rounded-lg p-1 text-gray-500 hover:bg-gray-200 dark:hover:bg-slate-800"
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-                <div className="flex-1 overflow-auto">
-                  <Suspense fallback={<div className="flex h-full items-center justify-center p-8"><div className="h-8 w-8 animate-spin rounded-full border-4 border-[var(--accent)] border-t-transparent" /></div>}>
-                    <SmartImportView mode="inventory" onConfirm={handleSmartImportConfirm} />
-                  </Suspense>
-                </div>
-              </div>
-            ) : showSplitDetail ? (
+            {showSplitDetail ? (
               <div className="flex h-full min-h-0 flex-1 gap-0 overflow-hidden">
                 {/* Detail Pane — left side on RTL */}
                 <div className="custom-scrollbar w-[480px] overflow-y-auto border-l border-[var(--app-border)] bg-[var(--app-surface)] 4xl:w-[560px] 5xl:w-[640px]">

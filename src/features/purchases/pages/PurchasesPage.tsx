@@ -7,7 +7,6 @@ import {
   Plus,
   RefreshCw,
   ShoppingCart,
-  Sparkles,
   Scale,
 } from 'lucide-react';
 import PurchaseStats from '../components/PurchaseStats';
@@ -21,10 +20,6 @@ const AuditModal = lazy(() =>
 );
 import MicroHeader from '../../../ui/base/MicroHeader';
 import { useTranslation } from '../../../lib/hooks/useTranslation';
-import type { SmartImportConfirmPayload } from '../../smart-import/components/SmartImportView';
-import { inventoryService } from '../../inventory/service';
-import { useFeedbackStore } from '../../feedback/store';
-import { useQueryClient } from '@tanstack/react-query';
 import { usePurchaseStore } from '../store';
 import { useAuthStore } from '../../auth/store';
 import { useWorkspaceTabStore } from '../../../core/store/workspaceTabStore';
@@ -43,7 +38,6 @@ const isPurchaseTab = (value: string): value is PurchaseTab =>
     'create',
     'list',
     'returns',
-    'smart_import',
     'quotations',
     'bi_suppliers',
     'bi_prices',
@@ -141,9 +135,6 @@ const PurchasesPage: React.FC = () => {
   );
 
   const { data: allPurchases = [], isLoading, isError, refetch } = usePurchases(searchParams);
-  const { bulkLoadItems, setMetadata, setSupplier } = usePurchaseStore();
-  const { showToast } = useFeedbackStore();
-  const queryClient = useQueryClient();
   usePurchasePrefill(setActiveTab);
 
   const handleResetFilters = useCallback(() => {
@@ -159,90 +150,6 @@ const PurchasesPage: React.FC = () => {
     setSortBy('date');
     setSortOrder('desc');
   }, []);
-
-  const handleSmartImportConfirm = useCallback(
-    (data: SmartImportConfirmPayload): void => {
-      const finalizeTransfer = async () => {
-        const companyId = user?.company_id ?? '';
-        const userId = user?.id ?? '';
-        let createdCount = 0;
-
-        const resolvedItems = await Promise.all(
-          data.items.map(async item => {
-            if (item.matchedProductId || !companyId || !userId || !item.name?.trim()) {
-              return item;
-            }
-            try {
-              const autoSku = `AZ-${Date.now().toString(36).slice(-4).toUpperCase()}${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
-              const cost = Number(item.unitPrice ?? item.cost_price ?? 0) || 0;
-              const selling =
-                Number(item.suggestedSellingPrice ?? 0) ||
-                (cost > 0 ? Math.round(cost * 1.25 * 100) / 100 : 0);
-              const created = await inventoryService.createProduct(
-                {
-                  name: item.name.trim(),
-                  sku: autoSku,
-                  part_number: (item.partNumber ?? '').trim(),
-                  brand: (item.brand ?? '').trim(),
-                  size: (item.size ?? '').trim(),
-                  item_type: 'stock',
-                  unit: 'piece',
-                  cost_price: cost,
-                  selling_price: selling,
-                  min_stock_level: 0,
-                  stock_quantity: 0,
-                  category: '',
-                },
-                companyId,
-                userId
-              );
-              if (created?.id) {
-                createdCount += 1;
-                return {
-                  ...item,
-                  matchedProductId: created.id,
-                  matchedSku: created.sku ?? autoSku,
-                  matchStatus: 'matched' as const,
-                };
-              }
-            } catch {
-              // If creation fails (e.g., duplicate constraint), keep item editable in invoice grid
-            }
-            return item;
-          })
-        );
-
-        if (createdCount > 0) {
-          void queryClient.invalidateQueries({ queryKey: ['products'] });
-          showToast(`تم إنشاء ${createdCount} صنف جديد تلقائياً وربطه بفاتورة المشتريات`, 'success');
-        }
-
-        bulkLoadItems(resolvedItems);
-        if (data.supplierName !== undefined && data.supplierName !== '') {
-          setSupplier({ id: data.supplierId ?? '', name: data.supplierName });
-        }
-        if (data.invoiceNumber !== undefined && data.invoiceNumber !== '') {
-          setMetadata('invoiceNumber', data.invoiceNumber);
-        }
-        if (data.issueDate !== undefined && data.issueDate !== '') {
-          setMetadata('issueDate', data.issueDate);
-        }
-        if (data.paymentMethod !== undefined) {
-          setMetadata('invoiceType', data.paymentMethod);
-        }
-        if (data.currency !== undefined && data.currency !== '') {
-          setMetadata('currency', data.currency);
-        }
-        if (data.warehouseId !== undefined && data.warehouseId !== '') {
-          setMetadata('warehouseId', data.warehouseId);
-        }
-        setActiveTab('create');
-      };
-
-      void finalizeTransfer();
-    },
-    [bulkLoadItems, queryClient, setActiveTab, setMetadata, setSupplier, showToast, user?.company_id, user?.id]
-  );
 
   const filteredData = useMemo(() => {
     let result = (allPurchases || []) as any[];
@@ -289,7 +196,6 @@ const PurchasesPage: React.FC = () => {
   const TABS = [
     { id: 'list', label: t('purchases_log'), icon: History },
     { id: 'create', label: t('new_invoice'), icon: Plus },
-    { id: 'smart_import', label: 'استيراد ذكي (AI)', icon: Sparkles },
     { id: 'returns', label: t('supplier_returns'), icon: RefreshCw },
     { id: 'quotations', label: 'عروض الأسعار', icon: FileText },
     { id: 'bi_suppliers', label: 'تحليلات الموردين BI', icon: BarChart3 },
@@ -343,7 +249,7 @@ const PurchasesPage: React.FC = () => {
       />
       <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto px-2 pb-16 pt-2">
         <div className="mx-auto max-w-none space-y-3">
-          {activeTab !== 'create' && activeTab !== 'smart_import' && (
+          {activeTab !== 'create' && (
             <PurchaseStats
               filters={{
                 startDate: dateFrom ?? null,
@@ -410,7 +316,6 @@ const PurchasesPage: React.FC = () => {
               setViewInvoiceId={setViewInvoiceId}
               onEditInvoice={setEditingInvoiceId}
               setActiveTab={setActiveTab}
-              handleSmartImportConfirm={handleSmartImportConfirm}
             />
           </div>
         </div>

@@ -66,7 +66,7 @@ export const RIBBON_GROUPS: readonly RibbonGroupSpec[] = [
     id: 'admin',
     labelKey: 'ribbon_group_admin',
     fallbackLabel: 'الإدارة والنظام',
-    itemIds: ['settings', 'vin', 'supplier_portal'],
+    itemIds: ['settings', 'vin'],
   },
 ];
 

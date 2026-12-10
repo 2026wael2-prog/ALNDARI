@@ -51,12 +51,6 @@ const DebtPromisesPage = lazy(() => import('../features/debts/pages/PromisesPage
 const DebtOutboxPage = lazy(() => import('../features/debts/pages/OutboxPage'));
 const DebtStatementsPage = lazy(() => import('../features/debts/pages/StatementsPage'));
 const DebtSettingsPage = lazy(() => import('../features/debts/pages/SettingsPage'));
-const SupplierPortalPage = lazy(
-  () => import('../features/supplier-portal/pages/SupplierPortalPage')
-);
-const PublicSupplierPortalPage = lazy(
-  () => import('../features/supplier-portal/pages/PublicSupplierPortalPage')
-);
 const ChatHubPage = lazy(() => import('../features/chat').then(m => ({ default: m.ChatHubPage })));
 const AdminHubPage = lazy(() => import('../features/admin/pages/AdminHubPage'));
 const ChatwootWidgetPage = lazy(() => import('../features/integrations/chatwoot/ChatwootWidgetPage'));
@@ -120,20 +114,6 @@ export const AppRoutes: React.FC = () => {
       */}
       <Route path={ROUTES.AUTH.UPDATE_PASSWORD} element={<UpdatePasswordPage />} />
 
-      {/* Public Dedicated Supplier Portal (Token-Based Access) */}
-      <Route
-        path={ROUTES.PUBLIC.SUPPLIER_PORTAL}
-        element={
-          <MaintenanceGuard>
-            <FeatureFlagGate flag="supplier_portal" label="بوابة الموردين">
-              <FeatureBoundary name="public-supplier-portal">
-                <PublicSupplierPortalPage />
-              </FeatureBoundary>
-            </FeatureFlagGate>
-          </MaintenanceGuard>
-        }
-      />
-
       {/* Chatwoot Dashboard App Sidebar Widget (Standalone without MainLayout) */}
       <Route
         path="/chatwoot-widget"
@@ -149,43 +129,6 @@ export const AppRoutes: React.FC = () => {
           </MaintenanceGuard>
         }
       />
-      <Route
-        path="/portal/supplier"
-        element={
-          <MaintenanceGuard>
-            <FeatureFlagGate flag="supplier_portal" label="بوابة الموردين">
-              <FeatureBoundary name="public-supplier-portal">
-                <PublicSupplierPortalPage />
-              </FeatureBoundary>
-            </FeatureFlagGate>
-          </MaintenanceGuard>
-        }
-      />
-      <Route
-        path="/portal/:token"
-        element={
-          <MaintenanceGuard>
-            <FeatureFlagGate flag="supplier_portal" label="بوابة الموردين">
-              <FeatureBoundary name="public-supplier-portal">
-                <PublicSupplierPortalPage />
-              </FeatureBoundary>
-            </FeatureFlagGate>
-          </MaintenanceGuard>
-        }
-      />
-      <Route
-        path="/supplier-portal/:token"
-        element={
-          <MaintenanceGuard>
-            <FeatureFlagGate flag="supplier_portal" label="بوابة الموردين">
-              <FeatureBoundary name="public-supplier-portal">
-                <PublicSupplierPortalPage />
-              </FeatureBoundary>
-            </FeatureFlagGate>
-          </MaintenanceGuard>
-        }
-      />
-
       {/* Super Admin Platform Cockpit (Protected by SuperAdminGuard) */}
       {/* `:tab?` مسار فرعي اختياري يحدد التبويب النشط من الـ URL (deep-linking)،
           بينما يبقى الحُرّاس وFeatureBoundary يغلّفان المسار كاملاً. */}
@@ -498,22 +441,6 @@ export const AppRoutes: React.FC = () => {
           <Route path="statements" element={<DebtStatementsPage />} />
           <Route path="settings" element={<DeferredRouteGate variant="form"><DebtSettingsPage /></DeferredRouteGate>} />
         </Route>
-
-        {/* Supplier Portal & Smart Procurement */}
-        <Route
-          path={ROUTES.DASHBOARD.SUPPLIER_PORTAL}
-          element={
-            <PermissionGuard permission="purchases:read" label="بوابة الموردين">
-              <FeatureBoundary name="supplier-portal">
-                <FeatureFlagGate flag="supplier_portal" label="بوابة الموردين">
-                  <DeferredRouteGate variant="table">
-                    <SupplierPortalPage />
-                  </DeferredRouteGate>
-                </FeatureFlagGate>
-              </FeatureBoundary>
-            </PermissionGuard>
-          }
-        />
 
         {/* Enterprise Chat & Branch Collaboration */}
         <Route

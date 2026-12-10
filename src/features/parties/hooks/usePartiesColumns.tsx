@@ -3,7 +3,6 @@ import {
   Edit,
   Trash2,
   History,
-  Globe,
   MessageCircle,
   FileText,
   AlertTriangle,
@@ -30,7 +29,6 @@ interface UsePartiesColumnsProps {
   onEdit: (party: Party) => void;
   onDelete: (partyId: string) => void;
   onOpenTimeline: (party: Party) => void;
-  onOpenPortal: (party: Party) => void;
   onViewStatement?: (party: Party, currencyCode?: string) => void;
 }
 
@@ -110,7 +108,6 @@ export function usePartiesColumns({
   onEdit,
   onDelete,
   onOpenTimeline,
-  onOpenPortal,
   onViewStatement,
 }: UsePartiesColumnsProps): Array<Column<Party>> {
   const { t } = useTranslation();
@@ -326,19 +323,6 @@ export function usePartiesColumns({
                 <FileText size={14} />
               </button>
             )}
-            {partyType === 'supplier' && (
-              <button
-                type="button"
-                onClick={e => {
-                  e.stopPropagation();
-                  onOpenPortal(row);
-                }}
-                className="rounded-lg border border-transparent p-1.5 text-teal-600 transition-colors hover:border-teal-200 hover:bg-teal-50 dark:hover:border-teal-800/50 dark:hover:bg-teal-900/20"
-                title="رابط بوابة المورد"
-              >
-                <Globe size={14} />
-              </button>
-            )}
             {partyType === 'customer' && (
               <button
                 type="button"
@@ -380,7 +364,7 @@ export function usePartiesColumns({
         align: 'center',
       },
     ],
-    [t, partyType, currencyFilter, onEdit, onDelete, onOpenTimeline, onOpenPortal, onViewStatement]
+    [t, partyType, currencyFilter, onEdit, onDelete, onOpenTimeline, onViewStatement]
   );
 }
 /* eslint-enable max-lines-per-function */

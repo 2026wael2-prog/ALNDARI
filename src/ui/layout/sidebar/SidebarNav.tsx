@@ -36,7 +36,7 @@ const SIDEBAR_SECTIONS: readonly SidebarSection[] = [
     id: 'tools',
     labelKey: 'sidebar_section_tools',
     fallbackLabel: 'الأدوات والإدارة',
-    ids: ['chat', 'customer_service', 'supplier_portal', 'vin', 'settings'],
+    ids: ['chat', 'customer_service', 'vin', 'settings'],
   },
 ];
 

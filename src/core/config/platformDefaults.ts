@@ -13,7 +13,6 @@
 export interface PlatformFeatureFlags {
   ai_assistance: boolean;
   vin_intelligence: boolean;
-  supplier_portal: boolean;
   internal_chat: boolean;
   offline_sync: boolean;
 }
@@ -27,7 +26,6 @@ export interface MaintenanceModeConfig {
 export const DEFAULT_FEATURE_FLAGS: PlatformFeatureFlags = {
   ai_assistance: true,
   vin_intelligence: true,
-  supplier_portal: true,
   internal_chat: true,
   offline_sync: true,
 };

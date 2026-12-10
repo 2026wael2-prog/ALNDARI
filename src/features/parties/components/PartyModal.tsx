@@ -1,7 +1,7 @@
 /* eslint-disable complexity, max-lines-per-function, @typescript-eslint/strict-boolean-expressions, @typescript-eslint/prefer-nullish-coalescing, @typescript-eslint/no-unnecessary-condition, @typescript-eslint/explicit-function-return-type, @typescript-eslint/no-misused-promises, @typescript-eslint/restrict-template-expressions, @typescript-eslint/no-non-null-assertion */
 import React, { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { User, ShieldCheck, Zap, Plus, Phone, Globe, Copy } from 'lucide-react';
+import { User, ShieldCheck, Zap, Plus, Phone } from 'lucide-react';
 import type { PartyFormData, Party, PartyType } from '../types';
 import Button from '../../../ui/base/Button';
 import Input from '../../../ui/base/Input';
@@ -340,43 +340,6 @@ const PartyModal: React.FC<PartyModalProps> = ({
               className="bg-[var(--app-surface)]"
             />
           </div>
-
-          {/* Section 3: Supplier Portal Link */}
-          {partyType === 'supplier' && initialData?.portal_token && (
-            <div className="space-y-3 border-t bg-blue-50/30 p-3.5 dark:border-slate-800 dark:bg-blue-950/20 sm:p-6">
-              <div className="flex items-center justify-between">
-                <h4 className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-blue-500">
-                  <Globe size={14} />
-                  بوابة المورد الإلكترونية (Supplier Portal)
-                </h4>
-                <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
-                  مفعلة
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-2 text-xs dark:border-slate-700 dark:bg-slate-900">
-                <input
-                  type="text"
-                  readOnly
-                  value={`${window.location.origin}/portal/supplier/${initialData.portal_token}`}
-                  className="w-full select-all bg-transparent font-mono text-[11px] font-bold text-slate-800 outline-none dark:text-slate-200"
-                />
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await navigator.clipboard.writeText(
-                      `${window.location.origin}/portal/supplier/${initialData.portal_token}`
-                    );
-                    alert('تم نسخ رابط البوابة بنجاح');
-                  }}
-                  className="flex shrink-0 items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-[10px] font-bold text-white transition-all hover:bg-blue-700"
-                >
-                  <Copy size={13} />
-                  <span>نسخ</span>
-                </button>
-              </div>
-            </div>
-          )}
         </form>
       </Modal>
 

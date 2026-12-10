@@ -274,15 +274,6 @@ export function getTabMeta(pathname: string, translate?: Translator): TabMetaInf
     };
   }
 
-  if (cleanPath === ROUTES.DASHBOARD.SUPPLIER_PORTAL) {
-    return {
-      title: resolveTabTitle(translate, 'supplier_portal', 'بوابة الموردين'),
-      labelKey: 'supplier_portal',
-      iconKey: 'Building2',
-      IconComponent: Building2,
-    };
-  }
-
   if (cleanPath.startsWith(ROUTES.ADMIN.ROOT)) {
     return {
       title: resolveTabTitle(translate, 'admin_hub_title', 'لوحة الإدارة'),

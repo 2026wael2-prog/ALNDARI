@@ -43,7 +43,6 @@ export const ROUTES = {
     DEBTS_OUTBOX: '/debts/outbox',
     DEBTS_STATEMENTS: '/debts/statements',
     DEBTS_SETTINGS: '/debts/settings',
-    SUPPLIER_PORTAL: '/supplier-portal',
     CHAT: '/chat',
     CUSTOMER_SERVICE: '/customer-service',
     DAILY_RECONCILIATION: '/daily-reconciliation',
@@ -63,9 +62,6 @@ export const ROUTES = {
     // المسارات الفرعية ضمن تبويب الأمان (بناءً على الحالة فقط — لا تُستضاف في URL).
     SECURITY_HONEYPOT: '/admin/security/honeypot',
     SECURITY_CSP: '/admin/security/csp',
-  },
-  PUBLIC: {
-    SUPPLIER_PORTAL: '/portal/supplier/:token',
   },
 } as const;
 

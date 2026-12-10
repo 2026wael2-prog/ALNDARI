@@ -85,14 +85,6 @@ export const MENU_ITEMS: MenuItem[] = [
     color: 'orange',
   },
   {
-    id: 'inventory_intelligence',
-    labelKey: 'inventory_intelligence',
-    icon: BrainCircuit,
-    path: ROUTES.DASHBOARD.INVENTORY_INTELLIGENCE,
-    requiredPermission: 'inventory:read',
-    color: 'purple',
-  },
-  {
     id: 'expenses',
     labelKey: 'expenses',
     icon: Receipt,

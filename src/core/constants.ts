@@ -164,3 +164,10 @@ export const STORAGE_KEYS = {
   REMEMBER_ME: 'alz_remember_me',
   REMEMBERED_EMAIL: 'alz_remembered_email',
 } as const;
+
+/** مفتاح الترجمة الرسمي لمسار قائمة معيّن — المصدر الوحيد للتسميات في كل الواجهات. */
+export const getMenuLabelKey = (path: string): string => {
+  const item = MENU_ITEMS.find(i => i.path === path);
+  if (!item) throw new Error(`No MENU_ITEMS entry for path: ${path}`);
+  return item.labelKey;
+};

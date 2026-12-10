@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useChatStore } from '../../../features/chat/stores/chatStore';
 import { ROUTES } from '../../../core/routes/paths';
+import { getMenuLabelKey } from '../../../core/constants';
 import { useTranslation } from '../../../lib/hooks/useTranslation';
 import { cn } from '../../../core/utils';
 import { prefetchRoute } from '../../../core/utils/routePrefetcher';
@@ -48,15 +49,15 @@ export const MobileBottomNav = React.memo<MobileBottomNavProps>(
   const navItems = useMemo(
     () =>
       [
-        { icon: LayoutDashboard, label: t('overview') || 'الرئيسية', path: ROUTES.DASHBOARD.ROOT },
-        { icon: ShoppingBag, label: t('invoices') || 'المبيعات', path: ROUTES.DASHBOARD.SALES },
+        { icon: LayoutDashboard, label: t(getMenuLabelKey(ROUTES.DASHBOARD.ROOT)), path: ROUTES.DASHBOARD.ROOT },
+        { icon: ShoppingBag, label: t(getMenuLabelKey(ROUTES.DASHBOARD.SALES)), path: ROUTES.DASHBOARD.SALES },
         {
           icon: ShoppingCart,
-          label: t('purchases') || 'المشتريات',
+          label: t(getMenuLabelKey(ROUTES.DASHBOARD.PURCHASES)),
           path: ROUTES.DASHBOARD.PURCHASES,
         },
         { icon: ReceiptText, label: 'السندات', path: ROUTES.DASHBOARD.BONDS },
-        { icon: PackageOpen, label: t('products') || 'المخزون', path: ROUTES.DASHBOARD.INVENTORY },
+        { icon: PackageOpen, label: t(getMenuLabelKey(ROUTES.DASHBOARD.INVENTORY)), path: ROUTES.DASHBOARD.INVENTORY },
       ].filter(item => visiblePaths.has(item.path)),
     [t, visiblePaths]
   );
@@ -64,12 +65,12 @@ export const MobileBottomNav = React.memo<MobileBottomNavProps>(
   const moreItems = useMemo(
     () =>
       [
-        { icon: Users, label: t('parties_hub') || 'العملاء', path: ROUTES.DASHBOARD.CLIENTS },
-        { icon: CreditCard, label: t('debts') || 'الديون والتحصيل', path: ROUTES.DASHBOARD.DEBTS },
-        { icon: Wallet, label: t('expenses') || 'المصروفات', path: ROUTES.DASHBOARD.EXPENSES },
-        { icon: DollarSign, label: t('accounting') || 'المحاسبة', path: ROUTES.DASHBOARD.ACCOUNTING },
-        { icon: BarChart3, label: t('reports') || 'التقارير', path: ROUTES.DASHBOARD.REPORTS },
-        { icon: Settings, label: t('settings') || 'الإعدادات', path: ROUTES.DASHBOARD.SETTINGS },
+        { icon: Users, label: t(getMenuLabelKey(ROUTES.DASHBOARD.CLIENTS)), path: ROUTES.DASHBOARD.CLIENTS },
+        { icon: CreditCard, label: t(getMenuLabelKey(ROUTES.DASHBOARD.DEBTS)), path: ROUTES.DASHBOARD.DEBTS },
+        { icon: Wallet, label: t(getMenuLabelKey(ROUTES.DASHBOARD.EXPENSES)), path: ROUTES.DASHBOARD.EXPENSES },
+        { icon: DollarSign, label: t(getMenuLabelKey(ROUTES.DASHBOARD.ACCOUNTING)), path: ROUTES.DASHBOARD.ACCOUNTING },
+        { icon: BarChart3, label: t(getMenuLabelKey(ROUTES.DASHBOARD.REPORTS)), path: ROUTES.DASHBOARD.REPORTS },
+        { icon: Settings, label: t(getMenuLabelKey(ROUTES.DASHBOARD.SETTINGS)), path: ROUTES.DASHBOARD.SETTINGS },
       ].filter(item => visiblePaths.has(item.path)),
     [t, visiblePaths]
   );

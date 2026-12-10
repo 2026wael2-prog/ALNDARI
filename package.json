@@ -20,6 +20,7 @@
     "lint:fix": "eslint . --fix",
     "preview": "vite preview",
     "scan:types": "tsx scripts/type-safety-scanner.ts",
+    "check:i18n-keys": "node scripts/check-i18n-keys.mjs",
     "check:encoding": "tsx scripts/check-encoding.ts",
     "check:classes": "node scripts/check-contradicting-classes.mjs",
     "check:fonts": "node scripts/check-tiny-fonts.mjs",

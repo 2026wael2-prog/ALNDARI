@@ -118,14 +118,6 @@ export const MENU_ITEMS: MenuItem[] = [
     color: 'indigo',
   },
   {
-    id: 'commissions',
-    labelKey: 'commission_dashboard',
-    icon: Calculator,
-    path: ROUTES.DASHBOARD.COMMISSIONS,
-    requiredPermission: 'incentive:manage_plans',
-    color: 'teal',
-  },
-  {
     id: 'pos',
     labelKey: 'pos',
     icon: Package,

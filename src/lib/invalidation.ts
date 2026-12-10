@@ -137,17 +137,6 @@ const DOMAIN_KEYS = {
   ],
   // AI insights
   ai: ['ai_insights', 'pos_ai_suggestions'],
-  // Commissions (incentive engine)
-  commissions: [
-    'commission-plans',
-    'commission-periods',
-    'commission-pending',
-    'commission-calculations',
-    'commission-rules',
-    'commission-tiers',
-    'commission-report-periods',
-    'commission-report-calculations',
-  ],
   // Debts & collection
   debts: [
     'debts',
@@ -257,9 +246,6 @@ const INVALIDATION_PRESETS = {
     ...DOMAIN_KEYS.dashboard,
   ],
 
-  /** After modifying incentive plans/periods/engineer links/calculations */
-  commission: [...DOMAIN_KEYS.commissions, ...DOMAIN_KEYS.dashboard],
-
   /** After modifying debt follow-ups, promises, templates, reminders */
   debts: [...DOMAIN_KEYS.debts, ...DOMAIN_KEYS.parties, ...DOMAIN_KEYS.dashboard],
 } as const;
@@ -286,7 +272,6 @@ const PRESET_PRIMARY_DOMAIN: Partial<Record<InvalidationPreset, keyof typeof DOM
   inventory: 'inventory',
   party: 'parties',
   account: 'accounting',
-  commission: 'commissions',
   debts: 'debts',
 };
 

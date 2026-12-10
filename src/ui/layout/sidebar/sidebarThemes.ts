@@ -142,18 +142,6 @@ export const ITEM_THEMES: Record<string, ItemTheme> = {
     hoverBadge:
       'group-hover:scale-110 group-hover:bg-violet-500/20 dark:group-hover:bg-violet-500/30',
   },
-  commissions: {
-    badgeBg: 'bg-fuchsia-500/10 dark:bg-fuchsia-500/15',
-    badgeBorder: 'border-fuchsia-200/60 dark:border-fuchsia-800/40',
-    iconColor: 'text-fuchsia-600 dark:text-fuchsia-400',
-    activeBadge:
-      'bg-gradient-to-tr from-fuchsia-600 to-pink-600 text-white shadow-md shadow-fuchsia-500/30 ring-2 ring-fuchsia-400/30',
-    activeItemBg:
-      'bg-fuchsia-500/10 dark:bg-fuchsia-500/15 border-fuchsia-200 dark:border-fuchsia-800/60',
-    activeItemText: 'text-fuchsia-950 dark:text-fuchsia-100 font-black',
-    hoverBadge:
-      'group-hover:scale-110 group-hover:bg-fuchsia-500/20 dark:group-hover:bg-fuchsia-500/30',
-  },
   pos: {
     badgeBg: 'bg-pink-500/10 dark:bg-pink-500/15',
     badgeBorder: 'border-pink-200/60 dark:border-pink-800/40',

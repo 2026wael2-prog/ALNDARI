@@ -54,7 +54,7 @@ export const RIBBON_GROUPS: readonly RibbonGroupSpec[] = [
     id: 'finance',
     labelKey: 'ribbon_group_finance',
     fallbackLabel: 'المالية والمصروفات',
-    itemIds: ['expenses', 'accounting', 'commissions', 'daily_reconciliation'],
+    itemIds: ['expenses', 'accounting', 'daily_reconciliation'],
   },
   {
     id: 'parties',
@@ -257,12 +257,6 @@ export const CLASSIC_MENUS: readonly ClassicMenuSpec[] = [
         labelKey: 'daily_reconciliation',
         fallbackLabel: 'المطابقة اليومية',
         path: ROUTES.DASHBOARD.DAILY_RECONCILIATION,
-      },
-      {
-        id: 'commissions-reports',
-        labelKey: 'commission_reports',
-        fallbackLabel: 'تقارير العمولات',
-        path: ROUTES.DASHBOARD.COMMISSIONS_REPORTS,
       },
     ],
   },

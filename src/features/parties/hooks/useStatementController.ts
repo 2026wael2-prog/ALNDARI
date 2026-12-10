@@ -268,11 +268,19 @@ export const useStatementController = ({
   useEffect(() => {
     if (partyType !== 'customer' || isPartiesLoading || rawParties === undefined) return;
     if (selectedPartyId && !parties.some(p => p.id === selectedPartyId)) {
+      // مسح الحالة المحفوظة لمفتاح هذا الفرع أيضاً، وإلا أعاد effect الاستعادة الطرف القديم
+      // (الذي كُتب للمفتاح الجديد عند تبديل الفرع) فتدخل الصفحة في حلقة اهتزاز لا تنتهي.
+      writePersistedStatementState(persistedStateKey, {
+        partyId: '',
+        currency: selectedCurrency,
+        startDate,
+        endDate,
+      });
       setSelectedPartyId('');
       setSelectedRowIds(new Set());
       setExpandedRowIds(new Set());
     }
-  }, [partyType, isPartiesLoading, rawParties, parties, selectedPartyId]);
+  }, [partyType, isPartiesLoading, rawParties, parties, selectedPartyId, persistedStateKey, selectedCurrency, startDate, endDate]);
 
   const selectedParty = useMemo(
     () => parties.find(p => p.id === selectedPartyId),

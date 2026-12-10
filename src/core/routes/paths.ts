@@ -33,11 +33,6 @@ export const ROUTES = {
       PARTIES_SUPPLIERS: '/parties/suppliers',
     },
     REPORTS: '/reports',
-    COMMISSIONS: '/commissions',
-    COMMISSIONS_CONFIG: '/commissions/configuration',
-    COMMISSIONS_ASSIGNMENTS: '/commissions/assignments',
-    COMMISSIONS_PERIODS: '/commissions/periods',
-    COMMISSIONS_REPORTS: '/commissions/reports',
     VIN: '/vin',
     // Debts & Collection module (each main service = its own route)
     DEBTS: '/debts',

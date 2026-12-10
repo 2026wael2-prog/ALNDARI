@@ -35,13 +35,6 @@ const ROUTE_PREFETCH_MAP: Record<string, PrefetchFn> = {
     ]);
   },
   '/appearance': () => import('../../features/appearance/AppearancePage'),
-  '/commissions': () => import('../../features/commissions/pages/CommissionDashboardPage'),
-  '/commissions/config': () =>
-    import('../../features/commissions/pages/CommissionConfigurationPage'),
-  '/commissions/assignments': () =>
-    import('../../features/commissions/pages/CommissionAssignmentsPage'),
-  '/commissions/periods': () => import('../../features/commissions/pages/CommissionPeriodsPage'),
-  '/commissions/reports': () => import('../../features/commissions/pages/CommissionReportsPage'),
   '/daily-reconciliation': () =>
     import('../../features/reconciliation/pages/DailyReconciliationPage'),
   '/vin': () => import('../../features/vin-intelligence/pages/VINPage'),

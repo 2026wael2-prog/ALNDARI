@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback, startTransition } from 'react';
+import React, { useMemo, useCallback, startTransition } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -11,12 +11,8 @@ import {
   Store,
   Wallet,
   DollarSign,
-  Calculator,
   BarChart3,
   Settings,
-  SlidersHorizontal,
-  Link2,
-  CalendarDays,
   CreditCard,
   MessageSquare,
 } from 'lucide-react';
@@ -75,54 +71,10 @@ export const MobileBottomNav = React.memo<MobileBottomNavProps>(
         { icon: Wallet, label: t('expenses') || 'المصروفات', path: ROUTES.DASHBOARD.EXPENSES },
         { icon: DollarSign, label: t('accounting') || 'المحاسبة', path: ROUTES.DASHBOARD.ACCOUNTING },
         { icon: BarChart3, label: t('reports') || 'التقارير', path: ROUTES.DASHBOARD.REPORTS },
-        {
-          icon: Calculator,
-          label: t('commission_dashboard') || 'العمولات',
-          path: ROUTES.DASHBOARD.COMMISSIONS,
-        },
-        {
-          icon: SlidersHorizontal,
-          label: t('commission_config') || 'إعدادات العمولات',
-          path: ROUTES.DASHBOARD.COMMISSIONS_CONFIG,
-        },
-        {
-          icon: Link2,
-          label: t('commission_assignments') || 'توزيعات المهندسين',
-          path: ROUTES.DASHBOARD.COMMISSIONS_ASSIGNMENTS,
-        },
-        {
-          icon: CalendarDays,
-          label: t('commission_periods') || 'دورة حياة الفترات',
-          path: ROUTES.DASHBOARD.COMMISSIONS_PERIODS,
-        },
-        {
-          icon: BarChart3,
-          label: t('commission_reports') || 'تقارير العمولات',
-          path: ROUTES.DASHBOARD.COMMISSIONS_REPORTS,
-        },
         { icon: Settings, label: t('settings') || 'الإعدادات', path: ROUTES.DASHBOARD.SETTINGS },
-      ].filter(
-        item =>
-          visiblePaths.has(item.path) ||
-          (item.path.startsWith(ROUTES.DASHBOARD.COMMISSIONS) &&
-            visiblePaths.has(ROUTES.DASHBOARD.COMMISSIONS))
-      ),
+      ].filter(item => visiblePaths.has(item.path)),
     [t, visiblePaths]
   );
-
-  const [showAllCommissions, setShowAllCommissions] = useState(false);
-  const secondaryPaths = useMemo(
-    () =>
-      new Set<string>([
-        ROUTES.DASHBOARD.COMMISSIONS_CONFIG,
-        ROUTES.DASHBOARD.COMMISSIONS_ASSIGNMENTS,
-        ROUTES.DASHBOARD.COMMISSIONS_PERIODS,
-        ROUTES.DASHBOARD.COMMISSIONS_REPORTS,
-      ]),
-    []
-  );
-  const hasSecondary = moreItems.some(i => secondaryPaths.has(i.path));
-  const shownMoreItems = moreItems.filter(i => showAllCommissions || !secondaryPaths.has(i.path));
 
   const handleNavigate = useCallback(
     (path: string) => {
@@ -202,7 +154,7 @@ export const MobileBottomNav = React.memo<MobileBottomNavProps>(
         height="auto"
       >
         <div className="grid grid-cols-3 gap-2 xs:grid-cols-4">
-          {shownMoreItems.map(item => {
+          {moreItems.map(item => {
             const isActive = location.pathname === item.path;
             return (
               <button
@@ -235,20 +187,6 @@ export const MobileBottomNav = React.memo<MobileBottomNavProps>(
               </button>
             );
           })}
-          {hasSecondary && (
-            <button
-              type="button"
-              onClick={() => { setShowAllCommissions(v => !v); }}
-              className="flex flex-col items-center gap-1.5 rounded-xl bg-[var(--app-bg)] p-2.5 text-[var(--app-text-secondary)] active:scale-95"
-            >
-              <div className="rounded-lg bg-[var(--app-surface)] p-2">
-                <Ellipsis size={19} strokeWidth={1.75} />
-              </div>
-              <span className="line-clamp-2 text-center text-[10px] font-bold leading-tight">
-                {showAllCommissions ? 'إخفاء إعدادات العمولات' : 'إعدادات العمولات والتقارير'}
-              </span>
-            </button>
-          )}
           <button
             type="button"
             onClick={() => {

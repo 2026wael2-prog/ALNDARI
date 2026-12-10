@@ -220,15 +220,6 @@ export function getTabMeta(pathname: string, translate?: Translator): TabMetaInf
     };
   }
 
-  if (cleanPath.startsWith(ROUTES.DASHBOARD.COMMISSIONS)) {
-    return {
-      title: resolveTabTitle(translate, 'commission_dashboard', 'العمولات'),
-      labelKey: 'commission_dashboard',
-      iconKey: 'Calculator',
-      IconComponent: Calculator,
-    };
-  }
-
   if (cleanPath === ROUTES.DASHBOARD.REPORTS) {
     return {
       title: resolveTabTitle(translate, 'reports', 'التقارير'),

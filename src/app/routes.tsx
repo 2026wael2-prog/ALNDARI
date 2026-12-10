@@ -40,21 +40,6 @@ const AppearancePage = lazy(() => import('../features/appearance/AppearancePage'
 const BondsPage = lazy(() => import('../features/bonds/BondsPage'));
 const PartiesPage = lazy(() => import('../features/parties/PartiesPage'));
 const ReportsPage = lazy(() => import('../features/reports/ReportsPage'));
-const CommissionDashboardPage = lazy(
-  () => import('../features/commissions/pages/CommissionDashboardPage')
-);
-const CommissionConfigurationPage = lazy(
-  () => import('../features/commissions/pages/CommissionConfigurationPage')
-);
-const CommissionAssignmentsPage = lazy(
-  () => import('../features/commissions/pages/CommissionAssignmentsPage')
-);
-const CommissionPeriodsPage = lazy(
-  () => import('../features/commissions/pages/CommissionPeriodsPage')
-);
-const CommissionReportsPage = lazy(
-  () => import('../features/commissions/pages/CommissionReportsPage')
-);
 
 // Debts & Collection module — one lazy page per main service
 const DebtsLayout = lazy(() => import('../features/debts/pages/DebtsLayout'));
@@ -404,66 +389,6 @@ export const AppRoutes: React.FC = () => {
               <FeatureBoundary name="reports">
                 <DeferredRouteGate variant="dashboard">
                   <ReportsPage />
-                </DeferredRouteGate>
-              </FeatureBoundary>
-            </PermissionGuard>
-          }
-        />
-        <Route
-          path={ROUTES.DASHBOARD.COMMISSIONS}
-          element={
-            <PermissionGuard permission="incentive:manage_plans" label="العمولات">
-              <FeatureBoundary name="commissions">
-                <DeferredRouteGate variant="dashboard">
-                  <CommissionDashboardPage />
-                </DeferredRouteGate>
-              </FeatureBoundary>
-            </PermissionGuard>
-          }
-        />
-        <Route
-          path={ROUTES.DASHBOARD.COMMISSIONS_CONFIG}
-          element={
-            <PermissionGuard permission="incentive:manage_plans" label="إعدادات العمولات">
-              <FeatureBoundary name="commissions-config">
-                <DeferredRouteGate variant="form">
-                  <CommissionConfigurationPage />
-                </DeferredRouteGate>
-              </FeatureBoundary>
-            </PermissionGuard>
-          }
-        />
-        <Route
-          path={ROUTES.DASHBOARD.COMMISSIONS_ASSIGNMENTS}
-          element={
-            <PermissionGuard permission="incentive:manage_plans" label="تعيينات العمولات">
-              <FeatureBoundary name="commissions-assignments">
-                <DeferredRouteGate variant="table">
-                  <CommissionAssignmentsPage />
-                </DeferredRouteGate>
-              </FeatureBoundary>
-            </PermissionGuard>
-          }
-        />
-        <Route
-          path={ROUTES.DASHBOARD.COMMISSIONS_PERIODS}
-          element={
-            <PermissionGuard permission="incentive:manage_plans" label="فترات العمولات">
-              <FeatureBoundary name="commissions-periods">
-                <DeferredRouteGate variant="table">
-                  <CommissionPeriodsPage />
-                </DeferredRouteGate>
-              </FeatureBoundary>
-            </PermissionGuard>
-          }
-        />
-        <Route
-          path={ROUTES.DASHBOARD.COMMISSIONS_REPORTS}
-          element={
-            <PermissionGuard permission="reports:read" label="تقارير العمولات">
-              <FeatureBoundary name="commissions-reports">
-                <DeferredRouteGate variant="table">
-                  <CommissionReportsPage />
                 </DeferredRouteGate>
               </FeatureBoundary>
             </PermissionGuard>

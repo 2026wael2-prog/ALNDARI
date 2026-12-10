@@ -8,7 +8,6 @@ import {
   Banknote,
   Users,
   FileText,
-  Calculator,
   Package,
   Link,
   Search,
@@ -41,7 +40,6 @@ const NotificationSettings = lazy(() => import('./components/notifications/Notif
 const AppearancePage = lazy(() => import('../appearance/AppearancePage'));
 const BackupPage = lazy(() => import('./components/backup/BackupPage'));
 const InvoiceSettings = lazy(() => import('./components/invoice/InvoiceSettings'));
-const POSSettings = lazy(() => import('./components/pos/POSSettings'));
 const InventorySettings = lazy(() => import('./components/inventory/InventorySettings'));
 const PrintSettings = lazy(() => import('./components/print'));
 const IntegrationsSettings = lazy(() => import('./components/integrations/IntegrationsSettings'));
@@ -76,7 +74,6 @@ const VALID_SETTINGS_SECTIONS = new Set<SettingsSection>([
   'financial',
   'invoice',
   'header_studio',
-  'pos',
   'inventory',
   'integrations',
   'team',
@@ -209,13 +206,6 @@ const SettingsPage: React.FC = () => {
           desc: 'تخصيص الخطوط والشعارات وتعميم ترويسة الفواتير والسندات والواتساب',
           color: 'text-amber-600 bg-amber-50 dark:bg-amber-900/30',
         },
-        {
-          id: 'pos',
-          label: t('pos_settings'),
-          icon: Calculator,
-          desc: t('pos_settings_desc'),
-          color: 'text-pink-600 bg-pink-50 dark:bg-pink-900/30',
-        },
       ],
     },
     {
@@ -315,8 +305,6 @@ const SettingsPage: React.FC = () => {
         );
       case 'header_studio':
         return <DocumentHeaderStudio />;
-      case 'pos':
-        return <POSSettings />;
       case 'inventory':
         return <InventorySettings />;
       case 'integrations':

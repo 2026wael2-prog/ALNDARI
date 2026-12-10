@@ -24,7 +24,7 @@ const SIDEBAR_SECTIONS: readonly SidebarSection[] = [
     id: 'core',
     labelKey: 'sidebar_section_core',
     fallbackLabel: 'العمليات الأساسية',
-    ids: ['dashboard', 'sales', 'purchases', 'bonds', 'inventory', 'clients', 'pos'],
+    ids: ['dashboard', 'sales', 'purchases', 'bonds', 'inventory', 'clients'],
   },
   {
     id: 'finance',

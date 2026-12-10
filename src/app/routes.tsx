@@ -23,7 +23,6 @@ const InventoryPage = lazy(() => import('../features/inventory/InventoryPage'));
 const AuditSessionPage = lazy(() => import('../features/inventory/pages/AuditSessionPage'));
 const QuickAuditPage = lazy(() => import('../features/inventory/pages/QuickAuditPage'));
 
-const POSPage = lazy(() => import('../features/pos/pages/POSPage'));
 const DailyReconciliationPage = lazy(
   () => import('../features/reconciliation/pages/DailyReconciliationPage')
 );
@@ -215,18 +214,6 @@ export const AppRoutes: React.FC = () => {
             <PermissionGuard permission="sales:read" label="المبيعات">
               <FeatureBoundary name="sales">
                 <SalesPage />
-              </FeatureBoundary>
-            </PermissionGuard>
-          }
-        />
-        <Route
-          path={ROUTES.DASHBOARD.POS}
-          element={
-            <PermissionGuard permission="sales:create" label="نقطة البيع">
-              <FeatureBoundary name="pos">
-                <DeferredRouteGate variant="grid">
-                  <POSPage />
-                </DeferredRouteGate>
               </FeatureBoundary>
             </PermissionGuard>
           }

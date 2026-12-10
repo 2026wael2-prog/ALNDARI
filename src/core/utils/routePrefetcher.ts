@@ -16,7 +16,6 @@ const ROUTE_PREFETCH_MAP: Record<string, PrefetchFn> = {
   '/inventory': () => import('../../features/inventory/InventoryPage'),
   '/inventory/quick-audit': () => import('../../features/inventory/pages/QuickAuditPage'),
   '/inventory/audit-session': () => import('../../features/inventory/pages/AuditSessionPage'),
-  '/pos': () => import('../../features/pos/pages/POSPage'),
   '/sales': () => import('../../features/sales/pages/SalesPage'),
   '/accounting': () => import('../../features/accounting/AccountingPage'),
   '/purchases': () => import('../../features/purchases/pages/PurchasesPage'),

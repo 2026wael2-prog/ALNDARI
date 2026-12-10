@@ -11,10 +11,9 @@ describe('tabMeta — توحيد المصطلحات بين الواجهتين', 
     expect(meta.iconKey).toBe('LayoutDashboard');
   });
 
-  it('returns unified titles for sales, purchases, and pos', () => {
+  it('returns unified titles for sales and purchases', () => {
     expect(getTabMeta(ROUTES.DASHBOARD.SALES).title).toBe('المبيعات');
     expect(getTabMeta(ROUTES.DASHBOARD.PURCHASES).title).toBe('المشتريات');
-    expect(getTabMeta(ROUTES.DASHBOARD.POS).title).toBe('نقطة البيع');
   });
 
   it('returns unified titles for bonds and accounting', () => {

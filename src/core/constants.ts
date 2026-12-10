@@ -9,13 +9,11 @@ import {
   Users,
   BarChart3,
   Settings,
-  Package,
   Car,
   HandCoins,
   MessageSquare,
   Scale,
   Headphones,
-  BrainCircuit,
 } from 'lucide-react';
 import type { MenuItem } from './types';
 import { ROUTES } from './routes/paths';
@@ -99,14 +97,6 @@ export const MENU_ITEMS: MenuItem[] = [
     path: ROUTES.DASHBOARD.ACCOUNTING,
     requiredPermission: 'accounting:read',
     color: 'indigo',
-  },
-  {
-    id: 'pos',
-    labelKey: 'pos',
-    icon: Package,
-    path: ROUTES.DASHBOARD.POS,
-    requiredPermission: 'sales:create',
-    color: 'pink',
   },
   {
     id: 'daily_reconciliation',

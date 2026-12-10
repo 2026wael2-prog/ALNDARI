@@ -95,15 +95,6 @@ export function getTabMeta(pathname: string, translate?: Translator): TabMetaInf
     };
   }
 
-  if (cleanPath === ROUTES.DASHBOARD.POS) {
-    return {
-      title: resolveTabTitle(translate, 'pos', 'نقطة البيع'),
-      labelKey: 'pos',
-      iconKey: 'Store',
-      IconComponent: Store,
-    };
-  }
-
   if (cleanPath === ROUTES.DASHBOARD.SALES) {
     return {
       title: resolveTabTitle(translate, 'invoices', 'المبيعات'),
@@ -285,7 +276,6 @@ export function getTabMeta(pathname: string, translate?: Translator): TabMetaInf
 export const QUICK_LAUNCH_ITEMS = [
   { path: ROUTES.DASHBOARD.SALES, labelKey: 'invoices', title: 'المبيعات', iconKey: 'ShoppingBag' },
   { path: ROUTES.DASHBOARD.PURCHASES, labelKey: 'purchases', title: 'المشتريات', iconKey: 'ShoppingCart' },
-  { path: ROUTES.DASHBOARD.POS, labelKey: 'pos', title: 'نقطة البيع', iconKey: 'Store' },
   { path: ROUTES.DASHBOARD.BONDS, labelKey: 'receipts', title: 'السندات المالية', iconKey: 'FileText' },
   { path: ROUTES.DASHBOARD.CLIENTS, labelKey: 'parties_hub', title: 'العملاء والموردون والموظفون', iconKey: 'Users' },
   { path: ROUTES.DASHBOARD.INVENTORY, labelKey: 'products', title: 'المخزون', iconKey: 'Package' },

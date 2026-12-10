@@ -8,7 +8,6 @@ import {
   PackageOpen,
   Ellipsis,
   Users,
-  Store,
   Wallet,
   DollarSign,
   BarChart3,
@@ -66,7 +65,6 @@ export const MobileBottomNav = React.memo<MobileBottomNavProps>(
     () =>
       [
         { icon: Users, label: t('parties_hub') || 'العملاء والموردون والموظفون', path: ROUTES.DASHBOARD.CLIENTS },
-        { icon: Store, label: t('pos') || 'نقطة البيع', path: ROUTES.DASHBOARD.POS },
         { icon: CreditCard, label: t('debts') || 'الديون والتحصيل', path: ROUTES.DASHBOARD.DEBTS },
         { icon: Wallet, label: t('expenses') || 'المصروفات', path: ROUTES.DASHBOARD.EXPENSES },
         { icon: DollarSign, label: t('accounting') || 'المحاسبة', path: ROUTES.DASHBOARD.ACCOUNTING },

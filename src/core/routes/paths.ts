@@ -15,7 +15,6 @@ export const ROUTES = {
     SALES: '/sales',
     PURCHASES: '/purchases',
     RETURNS: '/returns',
-    POS: '/pos',
     EXPENSES: '/expenses',
     SETTINGS: '/settings',
     PROFILE: '/profile',

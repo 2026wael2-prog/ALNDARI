@@ -142,7 +142,7 @@ export function getTabMeta(pathname: string, translate?: Translator): TabMetaInf
 
   if (cleanPath === ROUTES.DASHBOARD.CLIENTS || cleanPath === '/parties') {
     return {
-      title: resolveTabTitle(translate, 'parties_hub', 'العملاء والموردون والموظفون'),
+      title: resolveTabTitle(translate, 'parties_hub', 'العملاء'),
       labelKey: 'parties_hub',
       iconKey: 'Users',
       IconComponent: Users,
@@ -277,7 +277,7 @@ export const QUICK_LAUNCH_ITEMS = [
   { path: ROUTES.DASHBOARD.SALES, labelKey: 'invoices', title: 'المبيعات', iconKey: 'ShoppingBag' },
   { path: ROUTES.DASHBOARD.PURCHASES, labelKey: 'purchases', title: 'المشتريات', iconKey: 'ShoppingCart' },
   { path: ROUTES.DASHBOARD.BONDS, labelKey: 'receipts', title: 'السندات المالية', iconKey: 'FileText' },
-  { path: ROUTES.DASHBOARD.CLIENTS, labelKey: 'parties_hub', title: 'العملاء والموردون والموظفون', iconKey: 'Users' },
+  { path: ROUTES.DASHBOARD.CLIENTS, labelKey: 'parties_hub', title: 'العملاء', iconKey: 'Users' },
   { path: ROUTES.DASHBOARD.INVENTORY, labelKey: 'products', title: 'المخزون', iconKey: 'Package' },
   { path: ROUTES.DASHBOARD.ACCOUNTING, labelKey: 'accounting', title: 'المحاسبة', iconKey: 'Calculator' },
   { path: ROUTES.DASHBOARD.EXPENSES, labelKey: 'expenses', title: 'المصروفات', iconKey: 'ReceiptText' },

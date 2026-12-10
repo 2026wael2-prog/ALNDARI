@@ -5,6 +5,7 @@ import HeaderActions from './header/HeaderActions';
 import RealtimeStatusIndicator from '../common/RealtimeStatusIndicator';
 import { InteractiveCarPartsLogo } from '../common/InteractiveCarPartsLogo';
 import { MENU_ITEMS } from '../../core/constants';
+import { ROUTES } from '../../core/routes/paths';
 
 /**
  * ⚡ Lazy: شريط الذكر وأوقات الصلاة عنصر ديكوري غير حرج. كان استيراده الثابت
@@ -51,10 +52,15 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
     }
   };
 
+  const headerPath = [ROUTES.DASHBOARD.SUPPLIERS, ROUTES.DASHBOARD.EMPLOYEES].some(
+    p => location.pathname === p || location.pathname.startsWith(`${p}/`)
+  )
+    ? ROUTES.DASHBOARD.CLIENTS
+    : location.pathname;
   const currentRoute = MENU_ITEMS.find(item =>
     item.path === '/'
-      ? location.pathname === item.path
-      : location.pathname === item.path || location.pathname.startsWith(`${item.path}/`)
+      ? headerPath === item.path
+      : headerPath === item.path || headerPath.startsWith(`${item.path}/`)
   );
   const title = currentRoute ? t(currentRoute.labelKey) : t('overview');
 

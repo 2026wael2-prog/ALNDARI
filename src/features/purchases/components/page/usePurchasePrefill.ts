@@ -7,7 +7,6 @@ export type PurchaseTab =
   | 'create'
   | 'list'
   | 'returns'
-  | 'smart_import'
   | 'quotations'
   | 'bi_suppliers'
   | 'bi_prices';

@@ -1,6 +1,5 @@
 import React, { Suspense, lazy } from 'react';
 import PurchasesTable from '../PurchasesTable';
-import type { SmartImportConfirmPayload } from '../../../smart-import/components/SmartImportView';
 import InvoiceSearchToolbar from '../../../../ui/common/InvoiceSearchToolbar';
 import type { DatePreset } from '@/core/types/invoiceSearch';
 import type { PurchaseTab } from './usePurchasePrefill';
@@ -8,7 +7,6 @@ import type { PurchaseTab } from './usePurchasePrefill';
 const CreatePurchaseModal = lazy(() => import('../CreatePurchaseModal'));
 const PurchaseReturnsView = lazy(() => import('../Returns/PurchaseReturnsView'));
 const PurchaseQuotationsTab = lazy(() => import('../quotations/PurchaseQuotationsTab'));
-const SmartImportView = lazy(() => import('../../../smart-import/components/SmartImportView'));
 const SupplierBiView = lazy(() =>
   import('../../../reports/components/bi/SupplierBiView').then(m => ({
     default: m.SupplierBiView,
@@ -55,7 +53,6 @@ interface PageContentProps {
   setViewInvoiceId: React.Dispatch<React.SetStateAction<string | null>>;
   onEditInvoice?: ((id: string) => void) | undefined;
   setActiveTab: React.Dispatch<React.SetStateAction<PurchaseTab>>;
-  handleSmartImportConfirm: (data: SmartImportConfirmPayload) => void;
 }
 
 export const PurchasePageContent: React.FC<PageContentProps> = ({
@@ -87,7 +84,6 @@ export const PurchasePageContent: React.FC<PageContentProps> = ({
   setViewInvoiceId,
   onEditInvoice,
   setActiveTab,
-  handleSmartImportConfirm,
 }) => {
   switch (activeTab) {
     case 'create':
@@ -98,12 +94,6 @@ export const PurchasePageContent: React.FC<PageContentProps> = ({
               setActiveTab('list');
             }}
           />
-        </Suspense>
-      );
-    case 'smart_import':
-      return (
-        <Suspense fallback={null}>
-          <SmartImportView mode="invoice" onConfirm={handleSmartImportConfirm} />
         </Suspense>
       );
     case 'list':

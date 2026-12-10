@@ -33,6 +33,10 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { ROUTES } from '../../../core/routes/paths';
+import { getMenuLabelKey } from '../../../core/constants';
+import ar from '../../../lib/locales/ar.json';
+
+const arDict = ar as Record<string, string>;
 
 export interface TabMetaInfo {
   title: string;
@@ -273,15 +277,21 @@ export function getTabMeta(pathname: string, translate?: Translator): TabMetaInf
 /**
  * قائمة الشاشات السريعة لزر الإضافة (+) في شريط التبويبات — موحّدة مع التسميات الرسمية
  */
-export const QUICK_LAUNCH_ITEMS = [
-  { path: ROUTES.DASHBOARD.SALES, labelKey: 'invoices', title: 'المبيعات', iconKey: 'ShoppingBag' },
-  { path: ROUTES.DASHBOARD.PURCHASES, labelKey: 'purchases', title: 'المشتريات', iconKey: 'ShoppingCart' },
-  { path: ROUTES.DASHBOARD.BONDS, labelKey: 'receipts', title: 'السندات المالية', iconKey: 'FileText' },
-  { path: ROUTES.DASHBOARD.CLIENTS, labelKey: 'parties_hub', title: 'العملاء', iconKey: 'Users' },
-  { path: ROUTES.DASHBOARD.INVENTORY, labelKey: 'products', title: 'المخزون', iconKey: 'Package' },
-  { path: ROUTES.DASHBOARD.ACCOUNTING, labelKey: 'accounting', title: 'المحاسبة', iconKey: 'Calculator' },
-  { path: ROUTES.DASHBOARD.EXPENSES, labelKey: 'expenses', title: 'المصروفات', iconKey: 'ReceiptText' },
-  { path: ROUTES.DASHBOARD.REPORTS, labelKey: 'reports', title: 'التقارير', iconKey: 'BarChart3' },
-  { path: ROUTES.DASHBOARD.CHAT, labelKey: 'internal_chat', title: 'المحادثات والتواصل', iconKey: 'MessageSquare' },
-  { path: ROUTES.DASHBOARD.CUSTOMER_SERVICE, labelKey: 'customer_service', title: 'خدمة العملاء والواتساب', iconKey: 'Headphones' },
+const QUICK_LAUNCH_SPECS: ReadonlyArray<{ path: string; iconKey: string }> = [
+  { path: ROUTES.DASHBOARD.SALES, iconKey: 'ShoppingBag' },
+  { path: ROUTES.DASHBOARD.PURCHASES, iconKey: 'ShoppingCart' },
+  { path: ROUTES.DASHBOARD.BONDS, iconKey: 'FileText' },
+  { path: ROUTES.DASHBOARD.CLIENTS, iconKey: 'Users' },
+  { path: ROUTES.DASHBOARD.INVENTORY, iconKey: 'Package' },
+  { path: ROUTES.DASHBOARD.ACCOUNTING, iconKey: 'Calculator' },
+  { path: ROUTES.DASHBOARD.EXPENSES, iconKey: 'ReceiptText' },
+  { path: ROUTES.DASHBOARD.REPORTS, iconKey: 'BarChart3' },
+  { path: ROUTES.DASHBOARD.CHAT, iconKey: 'MessageSquare' },
+  { path: ROUTES.DASHBOARD.CUSTOMER_SERVICE, iconKey: 'Headphones' },
 ];
+
+/** التسميات مشتقة من MENU_ITEMS + ar.json (لا نصوص مكرّرة هنا). */
+export const QUICK_LAUNCH_ITEMS = QUICK_LAUNCH_SPECS.map(spec => {
+  const labelKey = getMenuLabelKey(spec.path);
+  return { ...spec, labelKey, title: (arDict[labelKey] ?? labelKey) as string };
+});

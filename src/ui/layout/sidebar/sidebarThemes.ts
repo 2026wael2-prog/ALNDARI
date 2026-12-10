@@ -132,16 +132,6 @@ export const ITEM_THEMES: Record<string, ItemTheme> = {
     hoverBadge:
       'group-hover:scale-110 group-hover:bg-violet-500/20 dark:group-hover:bg-violet-500/30',
   },
-  pos: {
-    badgeBg: 'bg-pink-500/10 dark:bg-pink-500/15',
-    badgeBorder: 'border-pink-200/60 dark:border-pink-800/40',
-    iconColor: 'text-pink-600 dark:text-pink-400',
-    activeBadge:
-      'bg-gradient-to-tr from-pink-600 to-rose-600 text-white shadow-md shadow-pink-500/30 ring-2 ring-pink-400/30',
-    activeItemBg: 'bg-pink-500/10 dark:bg-pink-500/15 border-pink-200 dark:border-pink-800/60',
-    activeItemText: 'text-pink-950 dark:text-pink-100 font-black',
-    hoverBadge: 'group-hover:scale-110 group-hover:bg-pink-500/20 dark:group-hover:bg-pink-500/30',
-  },
   returns: {
     badgeBg: 'bg-rose-500/10 dark:bg-rose-500/15',
     badgeBorder: 'border-rose-200/60 dark:border-rose-800/40',

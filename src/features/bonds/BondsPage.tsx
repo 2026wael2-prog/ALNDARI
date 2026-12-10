@@ -1,6 +1,6 @@
 /* eslint-disable complexity, max-lines-per-function, @typescript-eslint/explicit-function-return-type, @typescript-eslint/strict-boolean-expressions, @typescript-eslint/prefer-nullish-coalescing, @typescript-eslint/no-explicit-any */
 import React, { Suspense, lazy, useState, useRef, useEffect, useCallback } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import {
   FileText,
   Plus,
@@ -44,7 +44,6 @@ const isBondsPageTab = (value: string): value is BondsPageTab =>
   ['receipt', 'payment', 'transfer', 'journal'].includes(value);
 
 const BondsPage: React.FC = () => {
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const containerRef = useRef<HTMLDivElement>(null);
   const [activeTab, setActiveTabState] = useState<BondsPageTab>(() => {
@@ -318,16 +317,6 @@ const BondsPage: React.FC = () => {
       >
         {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
       </button>
-
-      <Button
-        onClick={() => navigate('/pos')}
-        variant="outline"
-        size="sm"
-        className="hidden sm:inline-flex"
-        leftIcon={<LayoutGrid size={14} />}
-      >
-        نقطة البيع
-      </Button>
 
       {!isJournalTab && (
         <Button

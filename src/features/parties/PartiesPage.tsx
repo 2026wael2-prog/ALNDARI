@@ -186,15 +186,6 @@ const PartiesPage: React.FC<PartiesPageProps> = ({ partyType, title, icon, iconC
   const headerActions = (
     <div className="flex items-center gap-1.5 md:gap-2">
       <Button
-        onClick={() => navigate(ROUTES.DASHBOARD.POS)}
-        variant="outline"
-        size="sm"
-        className="hidden sm:inline-flex"
-        leftIcon={<LayoutGrid size={14} />}
-      >
-        نقطة البيع
-      </Button>
-      <Button
         onClick={handleAddNew}
         variant={partyType === 'customer' ? 'success' : 'primary'}
         size="sm"

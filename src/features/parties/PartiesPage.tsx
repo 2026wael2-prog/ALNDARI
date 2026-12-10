@@ -23,7 +23,6 @@ const StatementView = lazy(() => import('./components/StatementView'));
 const CategoriesView = lazy(() => import('./components/CategoriesView'));
 const PartyAnalyticsView = lazy(() => import('./components/PartyAnalyticsView'));
 const CustomerTimelineModal = lazy(() => import('./components/customers/CustomerTimelineModal'));
-const SupplierPortalShareModal = lazy(() => import('./components/SupplierPortalShareModal'));
 
 interface PartiesPageProps {
   partyType: PartyType;
@@ -138,8 +137,6 @@ const PartiesPage: React.FC<PartiesPageProps> = ({ partyType, title, icon, iconC
   // Modal states
   const [selectedCustomer, setSelectedCustomer] = useState<Party | null>(null);
   const [isTimelineOpen, setIsTimelineOpen] = useState(false);
-  const [selectedSupplierForPortal, setSelectedSupplierForPortal] = useState<Party | null>(null);
-  const [isPortalModalOpen, setIsPortalModalOpen] = useState(false);
 
   // AI Prefill Logic
   const consumePrefill = useAIPrefillStore(s => s.consumePrefill);
@@ -180,10 +177,6 @@ const PartiesPage: React.FC<PartiesPageProps> = ({ partyType, title, icon, iconC
     onOpenTimeline: party => {
       setSelectedCustomer(party);
       setIsTimelineOpen(true);
-    },
-    onOpenPortal: party => {
-      setSelectedSupplierForPortal(party);
-      setIsPortalModalOpen(true);
     },
     onViewStatement: (party, currencyCode) => {
       openPartyStatement(party, currencyCode);
@@ -243,10 +236,6 @@ const PartiesPage: React.FC<PartiesPageProps> = ({ partyType, title, icon, iconC
             onOpenTimeline={party => {
               setSelectedCustomer(party);
               setIsTimelineOpen(true);
-            }}
-            onOpenPortal={party => {
-              setSelectedSupplierForPortal(party);
-              setIsPortalModalOpen(true);
             }}
             onViewStatement={openPartyStatement}
             currencyFilter={currencyFilter}
@@ -404,21 +393,6 @@ const PartiesPage: React.FC<PartiesPageProps> = ({ partyType, title, icon, iconC
                 setSelectedCustomer(null);
               }}
               customer={selectedCustomer}
-            />
-          )}
-
-          {/* Supplier Portal Share Modal */}
-          {isPortalModalOpen && (
-            <SupplierPortalShareModal
-              isOpen={isPortalModalOpen}
-              onClose={() => {
-                setIsPortalModalOpen(false);
-                setSelectedSupplierForPortal(null);
-              }}
-              party={selectedSupplierForPortal}
-              onTokenUpdated={updated => {
-                setSelectedSupplierForPortal(updated);
-              }}
             />
           )}
         </Suspense>

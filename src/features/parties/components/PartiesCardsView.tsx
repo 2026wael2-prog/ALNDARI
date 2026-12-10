@@ -5,7 +5,6 @@ import {
   FileText,
   MessageCircle,
   History,
-  Globe,
   Edit,
   Trash2,
   AlertTriangle,
@@ -40,7 +39,6 @@ interface PartiesCardsViewProps {
   onEdit: (party: Party) => void;
   onDelete?: (partyId: string) => void;
   onOpenTimeline?: (party: Party) => void;
-  onOpenPortal?: (party: Party) => void;
   onViewStatement?: (party: Party, currencyCode?: string) => void;
 }
 
@@ -56,7 +54,6 @@ export const PartiesCardsView: React.FC<PartiesCardsViewProps> = ({
   onEdit,
   onDelete,
   onOpenTimeline,
-  onOpenPortal,
   onViewStatement,
 }) => {
   const { t } = useTranslation();
@@ -408,19 +405,6 @@ export const PartiesCardsView: React.FC<PartiesCardsViewProps> = ({
                       title="مراسلة عبر واتساب (بأرصدة كل عملة على حدة)"
                     >
                       <MessageCircle size={14} />
-                    </button>
-                  )}
-                  {partyType === 'supplier' && onOpenPortal && (
-                    <button
-                      type="button"
-                      onClick={e => {
-                        e.stopPropagation();
-                        onOpenPortal(party);
-                      }}
-                      className="rounded-lg p-1.5 text-teal-600 transition-colors hover:bg-teal-50 dark:hover:bg-teal-900/20"
-                      title="رابط بوابة المورد"
-                    >
-                      <Globe size={14} />
                     </button>
                   )}
                   {partyType === 'customer' && onOpenTimeline && (

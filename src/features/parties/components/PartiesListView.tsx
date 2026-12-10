@@ -45,7 +45,6 @@ interface PartiesListViewProps {
   onEdit: (party: Party) => void;
   onDelete?: (partyId: string) => void;
   onOpenTimeline?: (party: Party) => void;
-  onOpenPortal?: (party: Party) => void;
   onViewStatement?: (party: Party, currencyCode?: string) => void;
   currencyFilter?: PartyCurrencyFilter;
   onCurrencyFilterChange?: (currency: PartyCurrencyFilter) => void;
@@ -62,7 +61,6 @@ export const PartiesListView: React.FC<PartiesListViewProps> = ({
   onEdit,
   onDelete,
   onOpenTimeline,
-  onOpenPortal,
   onViewStatement,
   currencyFilter: controlledCurrencyFilter,
   onCurrencyFilterChange,
@@ -558,7 +556,6 @@ export const PartiesListView: React.FC<PartiesListViewProps> = ({
           onEdit={onEdit}
           {...(onDelete ? { onDelete } : {})}
           {...(onOpenTimeline ? { onOpenTimeline } : {})}
-          {...(onOpenPortal ? { onOpenPortal } : {})}
           {...(onViewStatement ? { onViewStatement } : {})}
         />
       ) : (

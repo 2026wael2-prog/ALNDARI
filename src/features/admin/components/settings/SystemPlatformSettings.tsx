@@ -7,7 +7,6 @@ import {
   Layers,
   Bot,
   Car,
-  Store,
   MessageSquare,
   WifiOff,
 } from 'lucide-react';
@@ -262,28 +261,6 @@ export const SystemPlatformSettings: React.FC = () => {
                 className={`text-lg transition-colors disabled:opacity-50 ${flags.vin_intelligence ? 'text-emerald-500' : 'text-slate-400'}`}
               >
                 {flags.vin_intelligence ? <ToggleRight size={26} /> : <ToggleLeft size={26} />}
-              </button>
-            </div>
-
-            {/* Supplier Portal Flag */}
-            <div className="bg-[var(--app-surface-hover)]/60 flex items-center justify-between rounded-xl border border-[var(--app-border)] p-2.5">
-              <div className="flex items-center gap-2">
-                <Store size={15} className="text-amber-500" />
-                <div>
-                  <p className="font-bold text-[var(--app-text)]">
-                    بوابة الموردين المخصصة (Supplier Portal)
-                  </p>
-                  <span className="text-[10px] text-[var(--app-text-secondary)]">
-                    روابط التسعير العامة للموردين
-                  </span>
-                </div>
-              </div>
-              <button
-                disabled={isUpdating}
-                onClick={() => handleToggleFlag('supplier_portal')}
-                className={`text-lg transition-colors disabled:opacity-50 ${flags.supplier_portal ? 'text-emerald-500' : 'text-slate-400'}`}
-              >
-                {flags.supplier_portal ? <ToggleRight size={26} /> : <ToggleLeft size={26} />}
               </button>
             </div>
 

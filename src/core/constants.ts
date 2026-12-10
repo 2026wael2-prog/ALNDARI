@@ -12,7 +12,6 @@ import {
   Package,
   Car,
   HandCoins,
-  Building2,
   MessageSquare,
   Scale,
   Headphones,
@@ -76,14 +75,6 @@ export const MENU_ITEMS: MenuItem[] = [
     path: ROUTES.DASHBOARD.CLIENTS,
     requiredPermission: 'customers:read',
     color: 'emerald',
-  },
-  {
-    id: 'supplier_portal',
-    labelKey: 'supplier_portal',
-    icon: Building2,
-    path: ROUTES.DASHBOARD.SUPPLIER_PORTAL,
-    requiredPermission: 'purchases:read',
-    color: 'indigo',
   },
   {
     id: 'inventory',

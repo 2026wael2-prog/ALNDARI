@@ -98,16 +98,6 @@ export const ITEM_THEMES: Record<string, ItemTheme> = {
     hoverBadge:
       'group-hover:scale-110 group-hover:bg-indigo-500/20 dark:group-hover:bg-indigo-500/30',
   },
-  supplier_portal: {
-    badgeBg: 'bg-cyan-500/10 dark:bg-cyan-500/15',
-    badgeBorder: 'border-cyan-200/60 dark:border-cyan-800/40',
-    iconColor: 'text-cyan-600 dark:text-cyan-400',
-    activeBadge:
-      'bg-gradient-to-tr from-cyan-600 to-blue-600 text-white shadow-md shadow-cyan-500/30 ring-2 ring-cyan-400/30',
-    activeItemBg: 'bg-cyan-500/10 dark:bg-cyan-500/15 border-cyan-200 dark:border-cyan-800/60',
-    activeItemText: 'text-cyan-950 dark:text-cyan-100 font-black',
-    hoverBadge: 'group-hover:scale-110 group-hover:bg-cyan-500/20 dark:group-hover:bg-cyan-500/30',
-  },
   inventory: {
     badgeBg: 'bg-orange-500/10 dark:bg-orange-500/15',
     badgeBorder: 'border-orange-200/60 dark:border-orange-800/40',

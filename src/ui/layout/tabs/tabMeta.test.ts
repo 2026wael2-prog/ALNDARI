@@ -17,10 +17,9 @@ describe('tabMeta — توحيد المصطلحات بين الواجهتين', 
     expect(getTabMeta(ROUTES.DASHBOARD.POS).title).toBe('نقطة البيع');
   });
 
-  it('returns unified titles for bonds, accounting, and inventory intelligence', () => {
+  it('returns unified titles for bonds and accounting', () => {
     expect(getTabMeta(ROUTES.DASHBOARD.BONDS).title).toBe('السندات المالية');
     expect(getTabMeta(ROUTES.DASHBOARD.ACCOUNTING).title).toBe('المحاسبة');
-    expect(getTabMeta(ROUTES.DASHBOARD.INVENTORY_INTELLIGENCE).title).toBe('ذكاء المخزون');
   });
 
   it('strips query parameters when determining tab meta', () => {

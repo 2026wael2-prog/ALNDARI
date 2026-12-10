@@ -176,15 +176,6 @@ export function getTabMeta(pathname: string, translate?: Translator): TabMetaInf
     };
   }
 
-  if (cleanPath === ROUTES.DASHBOARD.INVENTORY_INTELLIGENCE) {
-    return {
-      title: resolveTabTitle(translate, 'inventory_intelligence', 'ذكاء المخزون'),
-      labelKey: 'inventory_intelligence',
-      iconKey: 'BrainCircuit',
-      IconComponent: BrainCircuit,
-    };
-  }
-
   if (cleanPath.startsWith(ROUTES.DASHBOARD.INVENTORY)) {
     if (cleanPath.includes('audit')) {
       return {

@@ -40,8 +40,6 @@ const ROUTE_PREFETCH_MAP: Record<string, PrefetchFn> = {
   '/vin': () => import('../../features/vin-intelligence/pages/VINPage'),
   '/customer-service': () => import('../../features/integrations/chatwoot/ChatwootWidgetPage'),
   '/chat': () => import('../../features/chat'),
-  '/inventory-intelligence': () =>
-    import('../../features/inventory-intelligence/components/InventoryIntelligencePage'),
   '/admin': () => import('../../features/admin/pages/AdminHubPage'),
   '/admin/hub': () => import('../../features/admin/pages/AdminHubPage'),
 };

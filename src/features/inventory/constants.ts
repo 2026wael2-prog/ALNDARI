@@ -12,6 +12,7 @@ import {
   BarChart3,
   TrendingUp,
   GitMerge,
+  RotateCcw,
 } from 'lucide-react';
 
 export interface TabItem {
@@ -52,6 +53,7 @@ export const getInventoryTabGroups = (t: (key: string, params?: any) => string):
       { id: 'transfers', label: t('transfers'), icon: ArrowLeftRight },
       { id: 'audit', label: t('audit'), icon: History },
       { id: 'history', label: t('history'), icon: FileSearch },
+      { id: 'returns', label: 'المرتجعات', icon: RotateCcw },
     ],
   },
 
@@ -76,4 +78,5 @@ export const getInventoryTabs = (t: (key: string, params?: any) => string) => [
   { id: 'bi_inventory', label: 'تحليلات المخزون والفروع', icon: BarChart3 },
   { id: 'bi_products', label: 'ربحية وركود الأصناف', icon: TrendingUp },
   { id: 'duplicates', label: 'دمج المكررات', icon: GitMerge },
+  { id: 'returns', label: 'المرتجعات', icon: RotateCcw },
 ];

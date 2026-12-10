@@ -34,7 +34,6 @@ const VINPage = lazy(() => import('../features/vin-intelligence/pages/VINPage'))
 const SalesPage = lazy(() => import('../features/sales/pages/SalesPage'));
 const AccountingPage = lazy(() => import('../features/accounting/AccountingPage'));
 const PurchasesPage = lazy(() => import('../features/purchases/pages/PurchasesPage'));
-const ReturnsLogPage = lazy(() => import('../features/returns/pages/ReturnsLogPage'));
 const ExpensesPage = lazy(() => import('../features/expenses/pages/ExpensesPage'));
 const SettingsPage = lazy(() => import('../features/settings/SettingsPage'));
 const AppearancePage = lazy(() => import('../features/appearance/AppearancePage'));
@@ -356,17 +355,10 @@ export const AppRoutes: React.FC = () => {
             </PermissionGuard>
           }
         />
+        {/* سجل المرتجعات صار تبويباً داخل المخزون — المسار القديم يحوّل إليه */}
         <Route
           path={ROUTES.DASHBOARD.RETURNS}
-          element={
-            <PermissionGuard permission="sales:read" label="المرتجعات">
-              <FeatureBoundary name="returns">
-                <DeferredRouteGate variant="table">
-                  <ReturnsLogPage />
-                </DeferredRouteGate>
-              </FeatureBoundary>
-            </PermissionGuard>
-          }
+          element={<Navigate to={`${ROUTES.DASHBOARD.INVENTORY}?tab=returns`} replace />}
         />
         <Route
           path={ROUTES.DASHBOARD.EXPENSES}

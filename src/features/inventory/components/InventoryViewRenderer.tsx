@@ -11,6 +11,7 @@ const AuditLogView = lazy(() => import('./AuditLogView'));
 const CategoriesManagementView = lazy(() => import('./CategoriesManagementView'));
 const CoreProductsView = lazy(() => import('./CoreProductsView'));
 const DuplicateProductsMergeView = lazy(() => import('./DuplicateProductsMergeView'));
+const ReturnsLogPage = lazy(() => import('../../returns/pages/ReturnsLogPage'));
 const InventoryBiView = lazy(() =>
   import('../../reports/components/bi/InventoryBiView').then(m => ({
     default: m.InventoryBiView,
@@ -112,6 +113,14 @@ const InventoryViewRenderer: React.FC<InventoryViewRendererProps> = ({
         <Suspense fallback={null}>
           <div className="custom-scrollbar h-full overflow-y-auto p-3 pb-16">
             <InventoryBiView />
+          </div>
+        </Suspense>
+      );
+    case 'returns':
+      return (
+        <Suspense fallback={null}>
+          <div className="custom-scrollbar h-full overflow-y-auto">
+            <ReturnsLogPage />
           </div>
         </Suspense>
       );

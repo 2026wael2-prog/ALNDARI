@@ -7,7 +7,8 @@ export type InventoryView =
   | 'transfers'
   | 'audit'
   | 'analysis'
-  | 'core_products';
+  | 'core_products'
+  | 'returns';
 
 /** سجل توافق منتج مع مركبة (VIN / طراز) */
 export interface CarCompatibility {

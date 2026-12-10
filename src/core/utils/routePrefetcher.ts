@@ -20,7 +20,6 @@ const ROUTE_PREFETCH_MAP: Record<string, PrefetchFn> = {
   '/sales': () => import('../../features/sales/pages/SalesPage'),
   '/accounting': () => import('../../features/accounting/AccountingPage'),
   '/purchases': () => import('../../features/purchases/pages/PurchasesPage'),
-  '/returns': () => import('../../features/returns/pages/ReturnsLogPage'),
   '/expenses': () => import('../../features/expenses/pages/ExpensesPage'),
   '/settings': () => import('../../features/settings/SettingsPage'),
   '/profile': () => import('../../features/settings/components/PersonalProfile'),

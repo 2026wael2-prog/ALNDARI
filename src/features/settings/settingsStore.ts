@@ -11,7 +11,6 @@ import {
   type InvoiceSettings,
   type InventorySettings,
   type PaymentSettings,
-  type POSSettings,
   type PrintSettings,
   type IntegrationSettings,
   type LocalizationSettings,
@@ -19,7 +18,6 @@ import {
   DEFAULT_INVOICE_SETTINGS,
   DEFAULT_INVENTORY_SETTINGS,
   DEFAULT_PAYMENT_SETTINGS,
-  DEFAULT_POS_SETTINGS,
   DEFAULT_PRINT_SETTINGS,
   DEFAULT_INTEGRATION_SETTINGS,
   DEFAULT_LOCALIZATION_SETTINGS,
@@ -37,7 +35,6 @@ interface SettingsState {
   invoice: InvoiceSettings;
   inventory: InventorySettings;
   payment: PaymentSettings;
-  pos: POSSettings;
   print: PrintSettings;
   integration: IntegrationSettings;
   localization: LocalizationSettings;
@@ -47,7 +44,6 @@ interface SettingsState {
   setInvoiceSettings: (settings: Partial<InvoiceSettings>) => void;
   setInventorySettings: (settings: Partial<InventorySettings>) => void;
   setPaymentSettings: (settings: Partial<PaymentSettings>) => void;
-  setPOSSettings: (settings: Partial<POSSettings>) => void;
   setPrintSettings: (settings: Partial<PrintSettings>) => void;
   setIntegrationSettings: (settings: Partial<IntegrationSettings>) => void;
   setLocalizationSettings: (settings: Partial<LocalizationSettings>) => void;
@@ -73,7 +69,6 @@ interface SettingsActions {
   setInvoiceSettings: (settings: Partial<InvoiceSettings>) => void;
   setInventorySettings: (settings: Partial<InventorySettings>) => void;
   setPaymentSettings: (settings: Partial<PaymentSettings>) => void;
-  setPOSSettings: (settings: Partial<POSSettings>) => void;
   setPrintSettings: (settings: Partial<PrintSettings>) => void;
   setIntegrationSettings: (settings: Partial<IntegrationSettings>) => void;
   setLocalizationSettings: (settings: Partial<LocalizationSettings>) => void;
@@ -98,7 +93,6 @@ export const useSettingsStore = create<SettingsState>()(
       invoice: DEFAULT_INVOICE_SETTINGS,
       inventory: DEFAULT_INVENTORY_SETTINGS,
       payment: DEFAULT_PAYMENT_SETTINGS,
-      pos: DEFAULT_POS_SETTINGS,
       print: DEFAULT_PRINT_SETTINGS,
       integration: DEFAULT_INTEGRATION_SETTINGS,
       localization: DEFAULT_LOCALIZATION_SETTINGS,
@@ -120,12 +114,6 @@ export const useSettingsStore = create<SettingsState>()(
       setPaymentSettings: settings =>
         set(state => ({
           payment: { ...state.payment, ...settings },
-        })),
-
-      // POS settings
-      setPOSSettings: settings =>
-        set(state => ({
-          pos: { ...state.pos, ...settings },
         })),
 
       // Print settings
@@ -236,7 +224,6 @@ export const useSettingsStore = create<SettingsState>()(
           invoice: DEFAULT_INVOICE_SETTINGS,
           inventory: DEFAULT_INVENTORY_SETTINGS,
           payment: DEFAULT_PAYMENT_SETTINGS,
-          pos: DEFAULT_POS_SETTINGS,
           print: DEFAULT_PRINT_SETTINGS,
           integration: DEFAULT_INTEGRATION_SETTINGS,
           localization: DEFAULT_LOCALIZATION_SETTINGS,
@@ -249,7 +236,6 @@ export const useSettingsStore = create<SettingsState>()(
           invoice: DEFAULT_INVOICE_SETTINGS,
           inventory: DEFAULT_INVENTORY_SETTINGS,
           payment: DEFAULT_PAYMENT_SETTINGS,
-          pos: DEFAULT_POS_SETTINGS,
           print: DEFAULT_PRINT_SETTINGS,
           integration: DEFAULT_INTEGRATION_SETTINGS,
           localization: DEFAULT_LOCALIZATION_SETTINGS,
@@ -264,7 +250,6 @@ export const useSettingsStore = create<SettingsState>()(
         invoice: state.invoice,
         inventory: state.inventory,
         payment: state.payment,
-        pos: state.pos,
         print: state.print,
         // Never persist plaintext API/ZATCA/SMTP secrets to localStorage on shared devices
         integration: {
@@ -288,7 +273,6 @@ export const useSettingsStore = create<SettingsState>()(
 export const useInvoiceSettings = () => useSettingsStore(state => state.invoice);
 export const useInventorySettings = () => useSettingsStore(state => state.inventory);
 export const usePaymentSettings = () => useSettingsStore(state => state.payment);
-export const usePOSSettings = () => useSettingsStore(state => state.pos);
 export const usePrintSettings = () => useSettingsStore(state => state.print);
 export const useIntegrationSettings = () => useSettingsStore(state => state.integration);
 export const useLocalizationSettings = () => useSettingsStore(state => state.localization);
@@ -299,7 +283,6 @@ export type {
   InvoiceSettings,
   InventorySettings,
   PaymentSettings,
-  POSSettings,
   PrintSettings,
   IntegrationSettings,
   LocalizationSettings,

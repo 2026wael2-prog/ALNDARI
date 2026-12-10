@@ -9,7 +9,6 @@ export type SettingsSection =
   | 'notifications'
   | 'team'
   | 'invoice'
-  | 'pos'
   | 'inventory'
   | 'print'
   | 'integrations'

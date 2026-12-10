@@ -13,10 +13,6 @@ export { DEFAULT_INVENTORY_SETTINGS } from './inventorySettings';
 export type { PaymentSettings, PaymentMethod, BankAccount } from './paymentSettings';
 export { DEFAULT_PAYMENT_SETTINGS } from './paymentSettings';
 
-// POS Settings
-export type { POSSettings } from './posSettings';
-export { DEFAULT_POS_SETTINGS } from './posSettings';
-
 // Print Settings
 export type { PrintSettings } from './printSettings';
 export { DEFAULT_PRINT_SETTINGS } from './printSettings';

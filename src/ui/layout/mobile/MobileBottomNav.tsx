@@ -64,7 +64,7 @@ export const MobileBottomNav = React.memo<MobileBottomNavProps>(
   const moreItems = useMemo(
     () =>
       [
-        { icon: Users, label: t('parties_hub') || 'العملاء والموردون والموظفون', path: ROUTES.DASHBOARD.CLIENTS },
+        { icon: Users, label: t('parties_hub') || 'العملاء', path: ROUTES.DASHBOARD.CLIENTS },
         { icon: CreditCard, label: t('debts') || 'الديون والتحصيل', path: ROUTES.DASHBOARD.DEBTS },
         { icon: Wallet, label: t('expenses') || 'المصروفات', path: ROUTES.DASHBOARD.EXPENSES },
         { icon: DollarSign, label: t('accounting') || 'المحاسبة', path: ROUTES.DASHBOARD.ACCOUNTING },

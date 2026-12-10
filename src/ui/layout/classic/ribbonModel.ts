@@ -48,7 +48,7 @@ export const RIBBON_GROUPS: readonly RibbonGroupSpec[] = [
     id: 'stock',
     labelKey: 'ribbon_group_stock',
     fallbackLabel: 'المشتريات والمخزون',
-    itemIds: ['purchases', 'inventory', 'inventory_intelligence', 'suppliers'],
+    itemIds: ['purchases', 'inventory', 'inventory_intelligence'],
   },
   {
     id: 'finance',
@@ -60,7 +60,7 @@ export const RIBBON_GROUPS: readonly RibbonGroupSpec[] = [
     id: 'parties',
     labelKey: 'ribbon_group_parties',
     fallbackLabel: 'الأطراف والتحليل',
-    itemIds: ['clients', 'employees', 'reports'],
+    itemIds: ['clients', 'reports'],
   },
   {
     id: 'admin',

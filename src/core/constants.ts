@@ -72,27 +72,11 @@ export const MENU_ITEMS: MenuItem[] = [
   },
   {
     id: 'clients',
-    labelKey: 'customers',
+    labelKey: 'parties_hub',
     icon: Users,
     path: ROUTES.DASHBOARD.CLIENTS,
     requiredPermission: 'customers:read',
     color: 'emerald',
-  },
-  {
-    id: 'suppliers',
-    labelKey: 'suppliers',
-    icon: Users,
-    path: ROUTES.DASHBOARD.SUPPLIERS,
-    requiredPermission: 'customers:read',
-    color: 'blue',
-  },
-  {
-    id: 'employees',
-    labelKey: 'employees',
-    icon: Users,
-    path: ROUTES.DASHBOARD.EMPLOYEES,
-    requiredPermission: 'customers:read',
-    color: 'purple',
   },
   {
     id: 'supplier_portal',

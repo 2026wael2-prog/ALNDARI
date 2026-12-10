@@ -4,6 +4,7 @@ import { MenuItem } from '../../../core/types';
 import { useTranslation } from '../../../lib/hooks/useTranslation';
 import { cn } from '../../../core/utils';
 import { prefetchRoute } from '../../../core/utils/routePrefetcher';
+import { ROUTES } from '../../../core/routes/paths';
 import { useVisibleMenuItems } from '../useVisibleMenuItems';
 import { ITEM_THEMES, defaultTheme } from './sidebarThemes';
 
@@ -23,7 +24,7 @@ const SIDEBAR_SECTIONS: readonly SidebarSection[] = [
     id: 'core',
     labelKey: 'sidebar_section_core',
     fallbackLabel: 'العمليات الأساسية',
-    ids: ['dashboard', 'sales', 'purchases', 'returns', 'bonds', 'inventory', 'clients', 'suppliers', 'pos'],
+    ids: ['dashboard', 'sales', 'purchases', 'returns', 'bonds', 'inventory', 'clients', 'pos'],
   },
   {
     id: 'finance',
@@ -35,7 +36,7 @@ const SIDEBAR_SECTIONS: readonly SidebarSection[] = [
     id: 'tools',
     labelKey: 'sidebar_section_tools',
     fallbackLabel: 'الأدوات والإدارة',
-    ids: ['chat', 'customer_service', 'supplier_portal', 'vin', 'commissions', 'employees', 'settings'],
+    ids: ['chat', 'customer_service', 'supplier_portal', 'vin', 'commissions', 'settings'],
   },
 ];
 
@@ -103,10 +104,16 @@ const SidebarNav: React.FC<SidebarNavProps> = ({ isCollapsed }) => {
   }, [filteredItems, t]);
 
   const renderItem = (item: MenuItem) => {
+    const isPartiesAlias =
+      item.path === ROUTES.DASHBOARD.CLIENTS &&
+      [ROUTES.DASHBOARD.SUPPLIERS, ROUTES.DASHBOARD.EMPLOYEES].some(
+        p => location.pathname === p || location.pathname.startsWith(`${p}/`)
+      );
     const isActive =
-      item.path === '/'
+      isPartiesAlias ||
+      (item.path === '/'
         ? location.pathname === item.path
-        : location.pathname === item.path || location.pathname.startsWith(`${item.path}/`);
+        : location.pathname === item.path || location.pathname.startsWith(`${item.path}/`));
 
     const theme = ITEM_THEMES[item.id] || defaultTheme;
     const IconComponent = item.icon;

@@ -182,6 +182,20 @@ export const dashboardApi = {
         .abortSignal(activeSignal),
     ]);
 
+    // لو فشل ملخص الداشبورد في المسارين (الحزمة + RPC المباشر) لا نُطبّع الفشل
+    // إلى بطاقة أصفار تبدو حقيقية وتُخزَّن في الكاش: نرمي الخطأ ليعرض React Query
+    // حالة خطأ مع زر إعادة المحاولة. الفشل أثناء الإلغاء (abort) لا يصل هنا عملياً
+    // لأن الاستعلام المُلغى يتجاهل النتيجة، والـhook يعيد null عند signal.aborted.
+    const summaryCallFailed =
+      summaryRes.status === 'rejected' ||
+      (summaryRes.status === 'fulfilled' && summaryRes.value.error != null);
+    if (summaryCallFailed) {
+      const failedDetail =
+        summaryRes.status === 'rejected' ? summaryRes.reason : summaryRes.value.error;
+      logger.warn('DashboardApi', 'dashboard summary unavailable in bundle and fallback', failedDetail);
+      throw new Error('تعذّر تحميل ملخص لوحة التحكم');
+    }
+
     let trialBalanceRows: unknown[] = [];
     const plFailed =
       plRes.status === 'rejected' || (plRes.status === 'fulfilled' && plRes.value.error != null);

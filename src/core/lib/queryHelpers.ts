@@ -1,13 +1,16 @@
 /**
  * Builds a canonical scope identifier for React Query `meta` so `placeholderData`
  * never flashes rows/KPIs from a previously selected company or branch.
+ * `extraScope` (e.g. a dashboard period) can tighten the scope further.
  */
 export function buildQueryScopeMeta(
   companyId?: string | null,
-  branchId?: string | null
+  branchId?: string | null,
+  extraScope?: string | null
 ): { scopeToken: string } {
+  const base = `${companyId ?? ''}:${branchId ?? 'all'}`;
   return {
-    scopeToken: `${companyId ?? ''}:${branchId ?? 'all'}`,
+    scopeToken: extraScope != null && extraScope !== '' ? `${base}:${extraScope}` : base,
   };
 }
 
@@ -17,12 +20,14 @@ export function buildQueryScopeMeta(
  */
 export function keepPreviousDataIfSameScope(
   companyId?: string | null,
-  branchId?: string | null
+  branchId?: string | null,
+  extraScope?: string | null
 ): <T>(
   previousData: T | undefined,
   previousQuery?: { meta?: Record<string, unknown> | undefined }
 ) => T | undefined {
-  const expectedToken = `${companyId ?? ''}:${branchId ?? 'all'}`;
+  const base = `${companyId ?? ''}:${branchId ?? 'all'}`;
+  const expectedToken = extraScope != null && extraScope !== '' ? `${base}:${extraScope}` : base;
   return <T>(
     previousData: T | undefined,
     previousQuery?: { meta?: Record<string, unknown> | undefined }

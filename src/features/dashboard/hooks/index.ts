@@ -31,7 +31,12 @@ export const useDashboardData = (period: DashboardPeriod = 'today'): UseDashboar
 
   const rawDataQuery = useQuery({
     queryKey: ['dashboard_raw_data', companyId, branchId, period],
-    meta: buildQueryScopeMeta(companyId, branchId),
+    // الفترة جزء من نطاق الـplaceholder: بدونها كان التبديل من «اليوم» إلى
+    // «جميع الأوقات» يعرض أرقام اليوم (أصفاراً حقيقية أحياناً) تحت تسمية
+    // «جميع الأوقات» طوال مدة استعلام التجميع البطيء، فيبدو الداشبورد عالقاً
+    // على 0.00 رغم أن البيانات موجودة. مع تضمين الفترة يظهر التحميل بدل
+    // أرقام فترة أخرى.
+    meta: buildQueryScopeMeta(companyId, branchId, period),
     queryFn: async ({ signal }): Promise<RawDashboardData | null> => {
       if (!companyId) return null;
       try {
@@ -54,7 +59,7 @@ export const useDashboardData = (period: DashboardPeriod = 'today'): UseDashboar
       }
     },
     enabled: !!companyId,
-    placeholderData: keepPreviousDataIfSameScope(companyId, branchId),
+    placeholderData: keepPreviousDataIfSameScope(companyId, branchId, period),
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
     retry: 1,
